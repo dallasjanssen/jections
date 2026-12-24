@@ -12,6 +12,8 @@ import androidx.compose.material.icons.outlined.Insights
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Vaccines
 import androidx.compose.material3.Icon
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
@@ -166,7 +168,15 @@ fun JectionsNavHost(vm: MainViewModel) {
         ) { inner ->
             NavHost(
                 controller, startDestination = start,
-                modifier = Modifier.padding(bottom = inner.calculateBottomPadding()),
+                // Padding alone leaves the inset unconsumed, so the per-screen Scaffold inside
+                // adds the navigation bar inset a second time and every screen's content stops
+                // short of the tab bar by that much -- 48dp on a phone with three-button
+                // navigation. Consume the bottom inset here, where it has just been paid for.
+                // Only the bottom: the screens still need the status bar inset for their own
+                // top bars.
+                modifier = Modifier
+                    .padding(bottom = inner.calculateBottomPadding())
+                    .consumeWindowInsets(PaddingValues(bottom = inner.calculateBottomPadding())),
                 enterTransition = { fadeIn() }, exitTransition = { fadeOut() },
             ) {
                 composable(Routes.ONBOARDING) { OnboardingScreen(vm) { nav.finishOnboarding() } }
