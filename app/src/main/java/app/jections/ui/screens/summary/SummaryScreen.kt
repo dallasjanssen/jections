@@ -83,8 +83,8 @@ fun SummaryScreen(vm: MainViewModel, nav: Nav) {
         ContentColumn(padding) {
             LazyColumn(
                 Modifier.fillMaxWidth(),
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp, 4.dp, 16.dp, 96.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(12.dp, 4.dp, 12.dp, 96.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 if (d.shots.isEmpty()) item {
                     SectionCard(null) {

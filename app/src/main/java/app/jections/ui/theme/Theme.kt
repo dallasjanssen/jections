@@ -98,14 +98,25 @@ fun schemeFor(seed: Color, dark: Boolean): ColorScheme = if (!dark) {
     )
 }
 
+// A step below Material's default scale. The defaults are tuned for reading prose, and this app is
+// mostly dense, glanceable records: at 16sp body on a 384dp screen the day editor spent a whole
+// screen on six fields. Every size here is still at or above the 12sp that Android treats as the
+// floor for legible body text, and all of it scales with the system font setting, so a reader who
+// needs larger text still gets it.
 private val AppTypography = Typography().let { t ->
     t.copy(
-        displaySmall = t.displaySmall.copy(fontWeight = FontWeight.SemiBold),
-        headlineMedium = t.headlineMedium.copy(fontWeight = FontWeight.SemiBold),
-        headlineSmall = t.headlineSmall.copy(fontWeight = FontWeight.SemiBold),
-        titleLarge = t.titleLarge.copy(fontWeight = FontWeight.SemiBold),
-        titleMedium = t.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-        labelLarge = t.labelLarge.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 0.2.sp),
+        displaySmall = t.displaySmall.copy(fontSize = 30.sp, lineHeight = 36.sp, fontWeight = FontWeight.SemiBold),
+        headlineMedium = t.headlineMedium.copy(fontSize = 24.sp, lineHeight = 30.sp, fontWeight = FontWeight.SemiBold),
+        headlineSmall = t.headlineSmall.copy(fontSize = 20.sp, lineHeight = 26.sp, fontWeight = FontWeight.SemiBold),
+        titleLarge = t.titleLarge.copy(fontSize = 19.sp, lineHeight = 25.sp, fontWeight = FontWeight.SemiBold),
+        titleMedium = t.titleMedium.copy(fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold),
+        titleSmall = t.titleSmall.copy(fontSize = 13.sp, lineHeight = 18.sp),
+        bodyLarge = t.bodyLarge.copy(fontSize = 15.sp, lineHeight = 20.sp),
+        bodyMedium = t.bodyMedium.copy(fontSize = 13.sp, lineHeight = 18.sp),
+        bodySmall = t.bodySmall.copy(fontSize = 12.sp, lineHeight = 16.sp),
+        labelLarge = t.labelLarge.copy(fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.2.sp),
+        labelMedium = t.labelMedium.copy(fontSize = 11.sp, lineHeight = 15.sp),
+        labelSmall = t.labelSmall.copy(fontSize = 10.sp, lineHeight = 14.sp),
     )
 }
 

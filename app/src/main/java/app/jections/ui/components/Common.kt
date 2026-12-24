@@ -54,12 +54,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
@@ -98,7 +94,11 @@ fun ScreenScaffold(
     val fabScroll = remember {
         object : NestedScrollConnection {
             override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                if (available.y < -4f) fabVisible = false else if (available.y > 4f) fabVisible = true
+                // Only a real drag counts. Laying the screen out dispatches scroll events of its
+                // own, and reacting to those hid the button before the user had touched anything.
+                if (source == NestedScrollSource.UserInput) {
+                    if (available.y < -4f) fabVisible = false else if (available.y > 4f) fabVisible = true
+                }
                 return Offset.Zero
             }
         }
@@ -126,9 +126,10 @@ fun ScreenScaffold(
             )
         },
         floatingActionButton = {
-            AnimatedVisibility(fabVisible, enter = scaleIn() + fadeIn(), exit = scaleOut() + fadeOut()) {
-                floatingActionButton()
-            }
+            // Shown or not shown outright, rather than animated: AnimatedVisibility collapses to
+            // nothing inside the Scaffold's button slot, and a graphicsLayer scale kept the button
+            // out of the accessibility tree, which would cost a screen-reader user the action.
+            if (fabVisible) floatingActionButton()
         },
         snackbarHost = snackbarHost,
         content = content,
@@ -153,13 +154,15 @@ fun SectionCard(
 ) {
     val cardModifier = modifier.fillMaxWidth()
     val body: @Composable ColumnScope.() -> Unit = {
-        Column(Modifier.padding(16.dp)) {
+        // 12dp, not Material's 16dp: these cards are stacked several to a screen and the inset is
+        // paid twice on every one of them, top and bottom.
+        Column(Modifier.padding(12.dp)) {
             if (title != null || trailing != null) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (title != null) Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                     trailing?.invoke()
                 }
-                Spacer(Modifier.padding(top = 8.dp))
+                Spacer(Modifier.padding(top = 6.dp))
             }
             content()
         }

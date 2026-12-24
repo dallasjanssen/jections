@@ -168,7 +168,7 @@ fun DayEditScreen(date: LocalDate, vm: MainViewModel, nav: Nav) {
         val d = data ?: return@ScreenScaffold
         if (!loaded) return@ScreenScaffold
         ContentColumn(padding) {
-            Column(Modifier.verticalScroll(rememberScrollState()).imePadding().padding(16.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()).imePadding().padding(12.dp)) {
                 if (date.isAfter(LocalDate.now())) {
                     Text(stringResource(R.string.day_future_note), style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -177,7 +177,7 @@ fun DayEditScreen(date: LocalDate, vm: MainViewModel, nav: Nav) {
                 WeightInput(weightKg, d.settings.weightUnit, { weightKg = it },
                     Modifier.fillMaxWidth().bringIntoViewRequester(weightAnchor),
                     onInvalidChange = { weightInvalid = it })
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(8.dp))
                 Row(Modifier.bringIntoViewRequester(energyAnchor)) {
                     NumberField(calories, { calories = it }, stringResource(R.string.field_calories), Modifier.weight(1f),
                         suffix = stringResource(R.string.unit_kcal),
@@ -187,7 +187,7 @@ fun DayEditScreen(date: LocalDate, vm: MainViewModel, nav: Nav) {
                         suffix = stringResource(R.string.unit_g),
                         error = if (proteinInvalid) stringResource(R.string.error_number_range) else null, decimal = false)
                 }
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(8.dp))
                 Row(Modifier.bringIntoViewRequester(fiberAnchor)) {
                     NumberField(carbs, { carbs = it }, stringResource(R.string.field_carbs), Modifier.weight(1f),
                         suffix = stringResource(R.string.unit_g),
@@ -197,7 +197,7 @@ fun DayEditScreen(date: LocalDate, vm: MainViewModel, nav: Nav) {
                         suffix = stringResource(R.string.unit_g),
                         error = if (fiberInvalid) stringResource(R.string.error_number_range) else null, decimal = false)
                 }
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(8.dp))
                 FluidInput(waterMl, d.settings.fluidUnit, { waterMl = it },
                     Modifier.fillMaxWidth().bringIntoViewRequester(waterAnchor),
                     onInvalidChange = { waterInvalid = it })
