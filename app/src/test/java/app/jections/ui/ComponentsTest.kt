@@ -91,7 +91,7 @@ class ComponentsTest {
                 WeightInput(null, WeightUnit.LB, { kg = it }, label = "Weight")
             }
         }
-        compose.onNodeWithText("Weight").performTextInput("200")
+        compose.onNodeWithText("Weight", substring = true).performTextInput("200")
         assertEquals(90.718, kg!!, 0.001)
     }
 
@@ -104,7 +104,7 @@ class ComponentsTest {
                 WeightInput(null, WeightUnit.KG, { kg = it }, label = "Weight", onInvalidChange = { invalid = it })
             }
         }
-        compose.onNodeWithText("Weight").performTextInput("5")
+        compose.onNodeWithText("Weight", substring = true).performTextInput("5")
         compose.waitForIdle()
         assertEquals(1.0, kg!!, 0.0)
         assertTrue(invalid)
@@ -118,12 +118,12 @@ class ComponentsTest {
                 WeightInput(null, WeightUnit.KG, { kg = it }, label = "Range", minKg = 0.2, maxKg = 25.0)
             }
         }
-        compose.onNodeWithText("Range").performTextInput("1.0")
+        compose.onNodeWithText("Range", substring = true).performTextInput("1.0")
         assertEquals(1.0, kg!!, 0.001)
         compose.onNodeWithText("That value looks out of range").assertDoesNotExist()
 
-        compose.onNodeWithText("Range").performTextClearance()
-        compose.onNodeWithText("Range").performTextInput("0.1")
+        compose.onNodeWithText("Range", substring = true).performTextClearance()
+        compose.onNodeWithText("Range", substring = true).performTextInput("0.1")
         assertNull(kg)
         compose.onNodeWithText("That value looks out of range").assertIsDisplayed()
     }
@@ -153,7 +153,7 @@ class ComponentsTest {
                 WeightInput(null, WeightUnit.ST, { kg = it }, label = "Weight")
             }
         }
-        compose.onNodeWithText("Weight").performTextInput("1")
+        compose.onNodeWithText("Weight", substring = true).performTextInput("1")
         assertEquals(70.0, kg!!, 0.0)
         compose.onNodeWithText("That value looks out of range").assertIsDisplayed()
     }
@@ -166,7 +166,7 @@ class ComponentsTest {
                 HeightInput(null, HeightUnit.CM, { inches = it })
             }
         }
-        compose.onNodeWithText("Height").performTextInput("10")
+        compose.onNodeWithText("Height", substring = true).performTextInput("10")
         assertEquals(68.0, inches!!, 0.0)
         compose.onNodeWithText("That value looks out of range").assertIsDisplayed()
     }
@@ -179,7 +179,7 @@ class ComponentsTest {
                 FluidInput(null, FluidUnit.ML, { ml = it })
             }
         }
-        compose.onNodeWithText("Water").performTextInput("50000")
+        compose.onNodeWithText("Water", substring = true).performTextInput("50000")
         assertEquals(500.0, ml!!, 0.0)
         compose.onNodeWithText("That value looks out of range").assertIsDisplayed()
     }

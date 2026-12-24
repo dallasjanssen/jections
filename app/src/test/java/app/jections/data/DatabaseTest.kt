@@ -52,7 +52,8 @@ class DatabaseTest {
         assertEquals(10, meds.size)
         assertEquals(6, catalog.types().size)
         assertEquals(15, catalog.sites().size)
-        assertEquals(19, catalog.sideEffects().size)
+        // 15 visible + 4 hidden + the 5 red flags.
+        assertEquals(24, catalog.sideEffects().size)
         // Zepbound, Mounjaro and Tirzepatide each carry the six tirzepatide doses.
         assertEquals(6, catalog.dosagesFor(meds.first { it.name == "Zepbound" }.id).size)
         assertEquals(listOf(0.25, 0.5, 1.0, 2.0), catalog.dosagesFor(meds.first { it.name == "Ozempic" }.id).map { it.strengthMg })
@@ -66,8 +67,33 @@ class DatabaseTest {
     fun `seeded side effects are visible except the optional extras`() = runTest {
         catalog.ensureSeeded(testNames)
         val defs = catalog.sideEffects()
-        assertEquals(15, defs.count { it.visible })
+        assertEquals(20, defs.count { it.visible })
         assertEquals(4, defs.count { !it.visible })
+    }
+
+    @Test
+    fun `red flag side effects are seeded, visible and marked`() = runTest {
+        catalog.ensureSeeded(testNames)
+        val flagged = catalog.sideEffects().filter { it.isRedFlag }
+        assertEquals(Catalog.sideEffectsRedFlag.size, flagged.size)
+        assertTrue(flagged.all { it.visible && it.isBuiltIn })
+    }
+
+    @Test
+    fun `red flags are added to a catalog seeded before they existed`() = runTest {
+        // The people who most need them already have a seeded database, so seeding has to top up
+        // rather than only populate an empty table.
+        (Catalog.sideEffectsVisible + Catalog.sideEffectsHidden).forEach { key ->
+            catalog.addSideEffect(testNames.name("side_effect", key))
+        }
+        assertEquals(0, catalog.sideEffects().count { it.isRedFlag })
+
+        catalog.ensureSeeded(testNames)
+
+        assertEquals(Catalog.sideEffectsRedFlag.size, catalog.sideEffects().count { it.isRedFlag })
+        // and running it again adds nothing further
+        catalog.ensureSeeded(testNames)
+        assertEquals(Catalog.sideEffectsRedFlag.size, catalog.sideEffects().count { it.isRedFlag })
     }
 
     @Test

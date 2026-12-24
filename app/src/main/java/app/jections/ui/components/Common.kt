@@ -34,7 +34,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MediumTopAppBar
+import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -84,7 +84,7 @@ fun ScreenScaffold(
     collapsedTitle: String? = null,
     content: @Composable (PaddingValues) -> Unit,
 ) {
-    val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val scroll = TopAppBarDefaults.pinnedScrollBehavior()
     // The floating action button sits over the content, so on a list whose rows carry their own
     // controls at the right edge -- a medication's switch, an injection site's edit button -- it
     // covers the very thing being reached for. Hide it while the user drags the content up and
@@ -103,15 +103,15 @@ fun ScreenScaffold(
             }
         }
     }
-    // A medium app bar, not a large one. The large bar sets its title in 28sp over a 152dp header,
-    // which a full date ("Wednesday, December 23, 2026") overflowed: it used to be cut off at
-    // "...December 23, 20…". The medium bar's 24sp title fits the longest title the app produces
-    // on one line, in a header that takes noticeably less of the screen, and it keeps Material's
-    // collapse animation rather than a hand-rolled one.
+    // A single-row app bar. The large bar spent 152dp, and the medium one 112dp, of every screen on
+    // a header holding one word -- on a 384dp-wide phone that is a tenth of the screen before any
+    // content. The small bar is 64dp and still fits the longest title the app produces, a full date
+    // like "Wednesday, December 24, 2026", because the title sits beside the icons rather than
+    // under them. It keeps Material's scroll behaviour.
     Scaffold(
         modifier = Modifier.nestedScroll(scroll.nestedScrollConnection).nestedScroll(fabScroll),
         topBar = {
-            MediumTopAppBar(
+            TopAppBar(
                 title = {
                     val collapsed = collapsedTitle != null && scroll.state.collapsedFraction > 0.5f
                     Text(if (collapsed) collapsedTitle!! else title, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -307,10 +307,15 @@ fun NumberField(
     error: String? = null,
     decimal: Boolean = true,
 ) {
+    // The unit goes in the label, not only in the suffix. Material hides a suffix while the field
+    // is empty and unfocused, so every empty field read "Weight", "Protein", "Water" with no unit
+    // anywhere -- and the level estimate is scaled by the weight entered, so a figure typed in the
+    // wrong unit quietly corrupts it. Skipped where the label already is the unit.
+    val labelled = if (suffix != null && !label.equals(suffix, ignoreCase = true)) "$label ($suffix)" else label
     OutlinedTextField(
         value = value,
         onValueChange = { v -> if (v.length <= 9 && v.all { it.isDigit() || (decimal && (it == '.' || it == ',')) }) onValueChange(v) },
-        label = { Text(label) },
+        label = { Text(labelled) },
         suffix = suffix?.let { { Text(it) } },
         isError = error != null,
         supportingText = error?.let { { Text(it) } },

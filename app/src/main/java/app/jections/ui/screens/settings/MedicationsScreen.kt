@@ -18,6 +18,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -85,8 +86,21 @@ fun MedicationsScreen(vm: MainViewModel, nav: Nav) {
                                             ColorDot(dose.colorHex, modifier = Modifier.padding(end = 4.dp), size = 10.dp)
                                         }
                                         Spacer(Modifier.width(4.dp))
-                                        Text(doses.joinToString(", ") { fmt.dose(it.strengthMg) }, style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                                        // A count and a range, not the whole list. Spelled out, the
+                                        // six tirzepatide strengths overran the row and were cut
+                                        // mid-number -- "2.5 mg, 5 mg, 7.5" -- with no ellipsis to
+                                        // show anything was missing. The full list is one tap away
+                                        // in the editor.
+                                        val sorted = doses.map { it.strengthMg }.sorted()
+                                        Text(
+                                            pluralStringResource(
+                                                R.plurals.medication_dose_range, sorted.size, sorted.size,
+                                                fmt.dose(sorted.first()), fmt.dose(sorted.last()),
+                                            ),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                        )
                                     }
                                 }
                             }

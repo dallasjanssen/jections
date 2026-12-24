@@ -211,10 +211,15 @@ private fun LevelsCard(d: TrackerData, nav: Nav) {
         // The label sits under the figure rather than beside it. Alongside, a name as long as
         // "Tirzepatide, estimated now" broke across two lines mid-phrase on a 1080px screen and
         // ran under the floating action button; stacked, it reads as one line at any width.
-        Text(fmt.level(summary.currentMg), style = MaterialTheme.typography.displaySmall, maxLines = 1)
+        Text(fmt.levelApprox(summary.currentMg), style = MaterialTheme.typography.displaySmall, maxLines = 1)
         Text(stringResource(R.string.levels_estimated_now, d.typesById[typeId]?.name.orEmpty()),
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        // The caveat belongs beside the figure, not under the chart. A clinical reviewer found the
+        // number travelled without it: the general disclaimer sat below the fold, so the largest
+        // text on the home screen read as a blood measurement.
+        Text(stringResource(R.string.levels_estimate_caveat), style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(4.dp))
         ChartView(spec, stringResource(R.string.levels_chart_description, fmt.level(summary.currentMg)), height = 140.dp,
             describe = { x, y -> fmt.dateTime(x) + " · " + fmt.level(y) })
@@ -244,7 +249,7 @@ private fun ResultsCard(d: TrackerData, nav: Nav) {
             }
             Column(Modifier.weight(1f)) {
                 Text(fmt.weightChange(m.changeKg, s.weightUnit), style = MaterialTheme.typography.headlineSmall, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                Text(stringResource(R.string.results_total_change), style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(R.string.results_total_change_all), style = MaterialTheme.typography.bodySmall)
             }
         }
         m.goalProgress?.let { p ->

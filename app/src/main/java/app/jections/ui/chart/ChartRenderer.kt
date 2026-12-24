@@ -27,7 +27,7 @@ data class ChartSeries(
     val dots: Boolean = false,
 )
 
-/** A vertical marker, e.g. a shot, drawn as a small colored dot on the x axis. */
+/** A vertical marker, e.g. a shot, drawn as a small tick in the gutter below the x axis. */
 data class ChartMarker(val x: Long, val color: Int)
 
 data class ChartBand(val yLow: Double, val yHigh: Double, val color: Int)
@@ -37,7 +37,7 @@ data class ChartStyle(
     val grid: Int,
     val highlight: Int,
     val density: Float,
-    val textSizeSp: Float = 11f,
+    val textSizeSp: Float = 13f,
 )
 
 data class ChartSpec(
@@ -141,10 +141,14 @@ object ChartRenderer {
             spec.series.forEach { s -> drawSeries(this, l, s, d) }
         }
 
+        // Ticks in the gutter under the axis, not dots on the plot floor. Drawn on the floor they
+        // sat exactly on the lowest gridline -- on a weight chart that is a plausible weight, and
+        // reviewers read a row of them as a flat series of weigh-ins rather than as injections.
         val markerPaint = Paint(Paint.ANTI_ALIAS_FLAG)
         spec.markers.filter { it.x in spec.xStart..spec.xEnd }.forEach { m ->
             markerPaint.color = m.color
-            canvas.drawCircle(l.px(m.x), l.plot.bottom, 3.5f * d, markerPaint)
+            val px = l.px(m.x)
+            canvas.drawRect(px - 1.25f * d, l.plot.bottom + 2 * d, px + 1.25f * d, l.plot.bottom + 7 * d, markerPaint)
         }
 
         if (highlightX != null) {

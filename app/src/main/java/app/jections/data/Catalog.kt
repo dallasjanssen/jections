@@ -10,6 +10,14 @@ object Catalog {
     const val TIRZEPATIDE = "tirzepatide"
     const val SEMAGLUTIDE = "semaglutide"
     const val RETATRUTIDE = "retatrutide"
+
+    /**
+     * Types with no approved product anywhere. They are kept, because someone taking one is better
+     * served by a record than by a tool that pretends it does not exist, but choosing one is gated
+     * behind an explicit acknowledgement: presented plainly beside Zepbound and Ozempic, complete
+     * with a dose ladder and a modelled curve, the app would read as endorsement.
+     */
+    val investigationalTypeIds = setOf(RETATRUTIDE)
     const val LIRAGLUTIDE = "liraglutide"
     const val DULAGLUTIDE = "dulaglutide"
     const val CUSTOM = "custom"
@@ -137,4 +145,14 @@ object Catalog {
         "hair_loss", "fatigue", "migraine",
     )
     val sideEffectsHidden = listOf("injection_anxiety", "loose_skin", "muscle_loss", "other")
+
+    /**
+     * Symptoms that are a reason to speak to a prescriber rather than simply to record. A clinical
+     * reviewer found these either missing or folded into "Stomach pain", which left pancreatitis and
+     * gallbladder disease indistinguishable from ordinary queasiness. Selecting one shows an
+     * escalation note; the app still offers no diagnosis and no advice beyond "ask someone".
+     */
+    val sideEffectsRedFlag = listOf(
+        "vomiting", "severe_abdominal_pain", "upper_right_pain", "low_blood_sugar", "injection_site_lump",
+    )
 }

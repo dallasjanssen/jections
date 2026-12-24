@@ -46,7 +46,15 @@
     <string name="field_pain">Pain</string>
     <string name="field_notes">Notes</string>
     <string name="field_name">Name</string>
+    <string name="chart_legend_shot">Shot</string>
+    <plurals name="medication_dose_range">
+        <item quantity="one">%1$d dose · %2$s</item>
+        <item quantity="other">%1$d doses · %2$s–%3$s</item>
+    </plurals>
     <string name="field_type">Medication type</string>
+    <string name="investigational_title">%1$s is investigational</string>
+    <string name="investigational_body">There is no approved %1$s product, and no licensed dose. It has not been through the safety review an approved medicine has, and what is sold is not regulated for strength or purity.\n\nThe estimates shown here are rougher than for approved medicines: only the half-life is published, so absorption is assumed. Nothing here is a dose recommendation.\n\nRecord it if you are taking it, and tell your prescriber.</string>
+    <string name="investigational_confirm">I understand</string>
     <string name="field_note_optional">Note (optional)</string>
     <string name="field_weight">Weight</string>
     <string name="field_height">Height</string>
@@ -74,6 +82,8 @@
     <string name="calendar_edit_day">Edit day</string>
     <string name="calendar_level">Estimated level around midday: %1$s</string>
     <string name="day_side_effects">Side effects</string>
+    <string name="day_red_flag_note">This can be serious. Contact your prescriber, or seek urgent care if it is severe or getting worse.</string>
+    <string name="day_red_flag_label">%1$s — worth telling your prescriber</string>
     <string name="day_manage_effects">Manage the list</string>
     <string name="day_severity_value">%1$d / 10</string>
     <string name="day_clear">Clear day</string>
@@ -88,6 +98,7 @@
     <string name="levels_peak_past">Peaked %1$s</string>
     <string name="levels_peak_future">Peaks %1$s</string>
     <string name="levels_estimated_now">%1$s, estimated now</string>
+    <string name="levels_estimate_caveat">A population estimate, not a measurement of your blood.</string>
     <string name="levels_chart_description">Estimated medication level over time. Currently %1$s.</string>
     <string name="levels_dashed_note">The dashed line projects forward, including any planned shots.</string>
     <string name="levels_empty_title">No estimates yet</string>
@@ -119,6 +130,8 @@
     <string name="results_weight_description">Weight over time. Currently %1$s.</string>
     <string name="results_current">Current</string>
     <string name="results_total_change">Total change</string>
+    <string name="results_total_change_scoped">Total change · %1$s</string>
+    <string name="results_total_change_all">Total change · all time</string>
     <string name="results_percent_change">Percent of start</string>
     <string name="results_avg_week">Average per week</string>
     <string name="results_bmi">BMI</string>

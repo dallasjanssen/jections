@@ -89,7 +89,7 @@ class MigrationTest {
     /** Opens the file with Room, which runs any pending migration and validates the schema. */
     private fun openWithRoom(): JectionsDatabase =
         Room.databaseBuilder(context, JectionsDatabase::class.java, dbFile.path)
-            .addMigrations(JectionsDatabase.MIGRATION_1_2, JectionsDatabase.MIGRATION_2_3)
+            .addMigrations(JectionsDatabase.MIGRATION_1_2, JectionsDatabase.MIGRATION_2_3, JectionsDatabase.MIGRATION_3_4)
             .build()
             .also { room = it }
 

@@ -164,7 +164,7 @@ private fun ChartsTab(d: TrackerData, period: Period, nav: Nav) {
                 ChartView(spec, stringResource(R.string.results_weight_description, fmt.weight(m.currentKg, s.weightUnit)),
                     describe = { x, y -> fmt.date(fmt.localDate(x)) + " · " + fmt.number(y, 1) + " " + fmt.weightUnitLabel(s.weightUnit) })
                 Spacer(Modifier.height(12.dp))
-                WeightMetricsGrid(m, d, fmt)
+                WeightMetricsGrid(m, d, fmt, period)
             }
         }
         Spacer(Modifier.height(12.dp))
@@ -262,12 +262,16 @@ private fun ChartsTab(d: TrackerData, period: Period, nav: Nav) {
 }
 
 @Composable
-private fun WeightMetricsGrid(m: app.jections.domain.WeightMetrics, d: TrackerData, fmt: Fmt) {
+private fun WeightMetricsGrid(m: app.jections.domain.WeightMetrics, d: TrackerData, fmt: Fmt, period: Period) {
     val s = d.settings
     val hidden = s.hiddenMetrics
     val items = buildList {
         add(stringResource(R.string.results_current) to fmt.weight(m.currentKg, s.weightUnit))
-        add(stringResource(R.string.results_total_change) to fmt.weightChange(m.changeKg, s.weightUnit))
+        // Scoped to the selected window, which is not the same figure the summary shows over all
+        // time. Both were labelled "Total change", so two screens two taps apart disagreed.
+        val changeLabel = if (period == Period.ALL) stringResource(R.string.results_total_change_all)
+            else stringResource(R.string.results_total_change_scoped, stringResource(period.labelRes))
+        add(changeLabel to fmt.weightChange(m.changeKg, s.weightUnit))
         if (ResultsMetric.PERCENT !in hidden) add(stringResource(R.string.results_percent_change) to fmt.percent(m.percentChange))
         if (ResultsMetric.AVG_PER_WEEK !in hidden) {
             add(stringResource(R.string.results_avg_week) to (m.avgChangePerWeekKg?.let { fmt.weightChange(it, s.weightUnit) } ?: "—"))
@@ -354,45 +358,45 @@ private fun fmtMg(v: Double) = String.format(java.util.Locale.ROOT, "%.3f", v).t
 private fun StatsTable(stats: List<GroupStats>, d: TrackerData, showSeverity: Boolean, showWeight: Boolean, avgDose: Map<String, Double>? = null) {
     val fmt = rememberFmt()
     val unit = d.settings.weightUnit
-    Box(Modifier.horizontalScroll(rememberScrollState())) {
-        Column {
-            Row(Modifier.padding(vertical = 6.dp)) {
-                HeaderCell(stringResource(R.string.results_col_group), 160.dp)
-                HeaderCell(stringResource(R.string.results_col_shots), 70.dp)
-                HeaderCell(stringResource(R.string.results_col_days), 70.dp)
-                if (avgDose != null) HeaderCell(stringResource(R.string.results_col_avg_dose), 100.dp)
+    // One block per group rather than a table. The table was 810dp wide on a 384dp screen, so it
+    // scrolled sideways: the header row disappeared and the last column was cut mid-value ("10 m"),
+    // leaving columns of unlabelled numbers. Stacked, every value keeps its own label at any width
+    // and at any font scale.
+    Column {
+        stats.forEach { g ->
+            val cells = buildList {
+                add(stringResource(R.string.results_col_shots) to g.shots.toString())
+                add(stringResource(R.string.results_col_days) to fmt.number(g.daysActive, 1))
+                if (avgDose != null) add(stringResource(R.string.results_col_avg_dose) to (avgDose[g.key]?.let { fmt.dose(it) } ?: "—"))
                 if (showWeight) {
-                    HeaderCell(stringResource(R.string.results_col_per_week), 130.dp)
-                    HeaderCell(stringResource(R.string.results_col_total), 110.dp)
-                    HeaderCell(stringResource(R.string.results_col_percent), 80.dp)
+                    add(stringResource(R.string.results_col_per_week) to (g.avgChangePerWeekKg?.let { fmt.weightChange(it, unit) } ?: "—"))
+                    add(stringResource(R.string.results_col_total) to (g.totalChangeKg?.let { fmt.weightChange(it, unit) } ?: "—"))
+                    add(stringResource(R.string.results_col_percent) to (g.percentChange?.let { fmt.percent(it) } ?: "—"))
                 }
-                if (showSeverity) HeaderCell(stringResource(R.string.results_col_severity), 90.dp)
+                if (showSeverity) add(stringResource(R.string.results_col_severity) to (g.avgSideEffectSeverity?.let { fmt.number(it, 1) } ?: "—"))
             }
+            Row(Modifier.padding(top = 10.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                app.jections.ui.components.ColorDot(g.colorHex)
+                Spacer(Modifier.width(8.dp))
+                Text(g.label, style = MaterialTheme.typography.titleMedium)
+            }
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(20.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                cells.forEach { (label, value) ->
+                    Column {
+                        Text(label, style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(value, style = MaterialTheme.typography.bodyLarge)
+                    }
+                }
+            }
+            if (showSeverity && g.sideEffectCounts.isNotEmpty()) {
+                Text(g.sideEffectCounts.entries.sortedByDescending { it.value }.joinToString(" · ") { "${it.key} ×${it.value}" },
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 8.dp, bottom = 8.dp))
+            }
+            Spacer(Modifier.height(6.dp))
             HorizontalDivider()
-            stats.forEach { g ->
-                Row(Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Row(Modifier.width(160.dp), verticalAlignment = Alignment.CenterVertically) {
-                        app.jections.ui.components.ColorDot(g.colorHex)
-                        Spacer(Modifier.width(8.dp))
-                        Text(g.label, style = MaterialTheme.typography.bodyMedium, maxLines = 2)
-                    }
-                    Cell(g.shots.toString(), 70.dp)
-                    Cell(fmt.number(g.daysActive, 1), 70.dp)
-                    if (avgDose != null) Cell(avgDose[g.key]?.let { fmt.dose(it) } ?: "—", 100.dp)
-                    if (showWeight) {
-                        Cell(g.avgChangePerWeekKg?.let { fmt.weightChange(it, unit) } ?: "—", 130.dp)
-                        Cell(g.totalChangeKg?.let { fmt.weightChange(it, unit) } ?: "—", 110.dp)
-                        Cell(g.percentChange?.let { fmt.percent(it) } ?: "—", 80.dp)
-                    }
-                    if (showSeverity) Cell(g.avgSideEffectSeverity?.let { fmt.number(it, 1) } ?: "—", 90.dp)
-                }
-                if (showSeverity && g.sideEffectCounts.isNotEmpty()) {
-                    Text(g.sideEffectCounts.entries.sortedByDescending { it.value }.joinToString(" · ") { "${it.key} ×${it.value}" },
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(start = 20.dp, bottom = 8.dp))
-                }
-                HorizontalDivider()
-            }
         }
     }
 }

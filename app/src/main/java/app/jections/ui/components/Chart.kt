@@ -3,6 +3,14 @@ package app.jections.ui.components
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.res.stringResource
+import app.jections.R
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -48,8 +56,17 @@ fun ChartView(
         grid = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f).toArgb(),
         highlight = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f).toArgb(),
         density = density,
-        textSizeSp = 11f * fontScale.coerceAtMost(1.4f),
+        textSizeSp = 13f * fontScale.coerceAtMost(1.4f),
     )
+    // One reserved colour for every shot marker. They used to take the injection site's colour,
+    // which meant the same purple stood for a 10mg dose on one screen, a site on another and "a
+    // shot happened" on a third; a reader had no way to know which.
+    val markerColor = MaterialTheme.colorScheme.tertiary
+    val markerArgb = markerColor.toArgb()
+    val spec = remember(spec, markerArgb) {
+        if (spec.markers.isEmpty()) spec
+        else spec.copy(markers = spec.markers.map { it.copy(color = markerArgb) })
+    }
     val currentStyle by rememberUpdatedState(style)
     var highlight by remember(spec) { mutableStateOf<Long?>(null) }
     var width by remember { mutableFloatStateOf(0f) }
@@ -83,6 +100,19 @@ fun ChartView(
         ) {
             width = size.width; heightPx = size.height
             drawIntoCanvas { c -> ChartRenderer.draw(c.nativeCanvas, spec, size.width, size.height, style, highlight) }
+        }
+        // A key, whenever anything is plotted that is not the line itself. Without one the ticks
+        // were simply unexplained: reviewers guessed at them, and guessed wrong.
+        if (spec.markers.isNotEmpty()) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
+                Canvas(Modifier.size(width = 3.dp, height = 10.dp)) { drawRect(markerColor) }
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    stringResource(R.string.chart_legend_shot),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }

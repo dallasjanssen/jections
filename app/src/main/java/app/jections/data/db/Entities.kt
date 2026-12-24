@@ -91,6 +91,8 @@ data class SideEffectDefinitionEntity(
     val visible: Boolean = true,
     val isBuiltIn: Boolean = false,
     val sortOrder: Int = 0,
+    /** Worth raising with a prescriber rather than only recording. See [app.jections.data.Catalog]. */
+    val isRedFlag: Boolean = false,
 )
 
 /**

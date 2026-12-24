@@ -102,6 +102,25 @@ fun MedicationEditScreen(medicationId: Long?, nav: Nav) {
                 )
                 Spacer(Modifier.height(12.dp))
                 var expanded by remember { mutableStateOf(false) }
+                var pendingInvestigational by remember { mutableStateOf<Pair<String, String>?>(null) }
+                pendingInvestigational?.let { (id, name) ->
+                    AlertDialog(
+                        onDismissRequest = { pendingInvestigational = null },
+                        title = { Text(stringResource(R.string.investigational_title, name)) },
+                        text = { Text(stringResource(R.string.investigational_body, name)) },
+                        confirmButton = {
+                            TextButton(onClick = {
+                                vm.update { it.copy(typeId = id) }
+                                pendingInvestigational = null
+                            }) { Text(stringResource(R.string.investigational_confirm)) }
+                        },
+                        dismissButton = {
+                            TextButton(onClick = { pendingInvestigational = null }) {
+                                Text(stringResource(R.string.action_cancel))
+                            }
+                        },
+                    )
+                }
                 ExposedDropdownMenuBox(expanded, { if (f.canChangeType) expanded = it }) {
                     OutlinedTextField(
                         value = f.types.firstOrNull { it.id == f.typeId }?.name.orEmpty(),
@@ -112,7 +131,16 @@ fun MedicationEditScreen(medicationId: Long?, nav: Nav) {
                     )
                     ExposedDropdownMenu(expanded, { expanded = false }) {
                         f.types.forEach { t ->
-                            DropdownMenuItem(text = { Text(t.name) }, onClick = { vm.update { it.copy(typeId = t.id) }; expanded = false })
+                            DropdownMenuItem(text = { Text(t.name) }, onClick = {
+                                // An investigational type is confirmed before it is applied, not
+                                // warned about afterwards: by then it is already the medication.
+                                if (t.id in Catalog.investigationalTypeIds && t.id != f.typeId) {
+                                    pendingInvestigational = t.id to t.name
+                                } else {
+                                    vm.update { it.copy(typeId = t.id) }
+                                }
+                                expanded = false
+                            })
                         }
                     }
                 }

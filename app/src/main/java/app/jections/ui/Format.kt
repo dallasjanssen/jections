@@ -33,6 +33,21 @@ class Fmt(private val context: Context) {
     fun dose(mg: Double): String = context.getString(R.string.fmt_mg, number(mg, 3))
     fun level(mg: Double): String = context.getString(R.string.fmt_mg, number(mg, 2, 2))
 
+    /**
+     * The headline figure, rounded and marked approximate. Two decimals on a population estimate
+     * claim a precision the model does not have, and a clinical reviewer found "10.87 mg" set in
+     * the largest type on the screen reads as a blood measurement. Precision is kept by magnitude
+     * so that a 0.25 mg semaglutide dose does not round away to nothing.
+     */
+    fun levelApprox(mg: Double): String {
+        val decimals = when {
+            mg >= 10 -> 0
+            mg >= 1 -> 1
+            else -> 2
+        }
+        return context.getString(R.string.fmt_mg_approx, number(mg, decimals, decimals))
+    }
+
     fun weight(kg: Double, unit: WeightUnit): String = when (unit) {
         WeightUnit.KG -> context.getString(R.string.fmt_kg, number(kg, 1))
         WeightUnit.LB -> context.getString(R.string.fmt_lb, number(Units.kgToLb(kg), 1))

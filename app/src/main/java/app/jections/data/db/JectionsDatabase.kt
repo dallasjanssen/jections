@@ -13,7 +13,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         InjectionSiteEntity::class, SideEffectDefinitionEntity::class, ShotEntity::class,
         DayRecordEntity::class, DaySideEffectEntity::class,
     ],
-    version = 3,
+    version = 4,
     exportSchema = true,
 )
 abstract class JectionsDatabase : RoomDatabase() {
@@ -61,10 +61,20 @@ abstract class JectionsDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * Marks a side effect as one to raise with a prescriber. Existing rows default to false;
+         * the red-flag definitions themselves are added by seeding, which has the localised names.
+         */
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE side_effect_definition ADD COLUMN isRedFlag INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
         fun build(context: Context): JectionsDatabase =
             Room.databaseBuilder(context, JectionsDatabase::class.java, NAME)
                 // Future schema changes must ship explicit Migrations; never destructive fallback.
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                 .addCallback(SecureDeleteCallback)
                 .build()
 

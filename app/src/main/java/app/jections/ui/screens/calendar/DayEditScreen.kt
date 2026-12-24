@@ -17,6 +17,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.Button
+import androidx.compose.foundation.background
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -212,7 +215,37 @@ fun DayEditScreen(date: LocalDate, vm: MainViewModel, nav: Nav) {
                                 effects = if (effects.containsKey(def.name)) effects - def.name else effects + (def.name to 5)
                             },
                             label = { Text(def.name) },
+                            // A leading icon, not a colour, so the distinction survives both themes
+                            // and colour blindness. The content description carries it to a screen
+                            // reader, which a chip's shape alone would not.
+                            leadingIcon = if (def.isRedFlag) {
+                                {
+                                    Icon(
+                                        Icons.Outlined.Info,
+                                        contentDescription = stringResource(R.string.day_red_flag_label, def.name),
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                }
+                            } else null,
                         )
+                    }
+                }
+                // Shown only once, however many are selected: repeating it per symptom would turn a
+                // genuine prompt into wallpaper. It names no diagnosis -- the app is a journal, and
+                // the judgement belongs to the person who can examine the patient.
+                if (defs.any { it.isRedFlag && effects.containsKey(it.name) }) {
+                    Spacer(Modifier.height(8.dp))
+                    Row(
+                        Modifier.fillMaxWidth()
+                            .background(MaterialTheme.colorScheme.errorContainer, MaterialTheme.shapes.medium)
+                            .padding(12.dp),
+                    ) {
+                        Icon(Icons.Outlined.Info, contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onErrorContainer, modifier = Modifier.size(20.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.day_red_flag_note),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onErrorContainer)
                     }
                 }
                 TextButton(onClick = { nav.go(Routes.SIDE_EFFECTS) }) { Text(stringResource(R.string.day_manage_effects)) }

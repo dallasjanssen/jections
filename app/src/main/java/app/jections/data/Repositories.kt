@@ -67,6 +67,19 @@ class CatalogRepository(private val db: JectionsDatabase) {
                     ))
                 }
         }
+        // Topped up rather than seeded only on a fresh install: these were added after release, and
+        // the people who most need them are the ones already a year into a medication. Matched by
+        // name so a reinstall or a restored backup does not duplicate them.
+        val existingEffects = dao.sideEffects().map { it.name.lowercase() }.toSet()
+        var order = dao.sideEffects().maxOfOrNull { it.sortOrder } ?: 0
+        Catalog.sideEffectsRedFlag.forEach { key ->
+            val name = names.name("side_effect", key)
+            if (name.lowercase() !in existingEffects) {
+                dao.insertSideEffect(SideEffectDefinitionEntity(
+                    name = name, visible = true, isBuiltIn = true, sortOrder = ++order, isRedFlag = true,
+                ))
+            }
+        }
     }
 
     suspend fun types() = dao.types()

@@ -94,12 +94,12 @@ fun LevelsScreen(vm: MainViewModel, nav: Nav) {
                 SectionCard(null) {
                     Row {
                         Column(Modifier.weight(1f)) {
-                            Text(fmt.level(summary.currentMg), style = MaterialTheme.typography.headlineMedium)
+                            Text(fmt.levelApprox(summary.currentMg), style = MaterialTheme.typography.headlineMedium)
                             Text(stringResource(R.string.levels_current), style = MaterialTheme.typography.bodySmall)
                         }
                         summary.peakMg?.let { peak ->
                             Column(Modifier.weight(1f)) {
-                                Text(fmt.level(peak), style = MaterialTheme.typography.headlineMedium)
+                                Text(fmt.levelApprox(peak), style = MaterialTheme.typography.headlineMedium)
                                 Text(
                                     summary.peakAtEpochMs?.let {
                                         stringResource(if (it > now) R.string.levels_peak_future else R.string.levels_peak_past, fmt.dateTimeKeepingTime(it))
@@ -109,6 +109,12 @@ fun LevelsScreen(vm: MainViewModel, nav: Nav) {
                             }
                         }
                     }
+                    // Next to the figures, where the number is read. The fuller explanation is
+                    // still below, but a reviewer found a user could take the headline and leave
+                    // before reaching it.
+                    Spacer(Modifier.height(6.dp))
+                    Text(stringResource(R.string.levels_estimate_caveat), style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.height(12.dp))
                     ChartView(spec, stringResource(R.string.levels_chart_description, fmt.level(summary.currentMg)), height = 230.dp,
                         describe = { x, y -> fmt.dateTime(x) + " · " + fmt.level(y) })

@@ -35,5 +35,10 @@
     <string name="side_effect_injection_anxiety">Injection anxiety</string>
     <string name="side_effect_loose_skin">Loose skin</string>
     <string name="side_effect_muscle_loss">Muscle loss</string>
+    <string name="side_effect_vomiting">Vomiting</string>
+    <string name="side_effect_severe_abdominal_pain">Severe abdominal pain</string>
+    <string name="side_effect_upper_right_pain">Upper right pain or jaundice</string>
+    <string name="side_effect_low_blood_sugar">Low blood sugar</string>
+    <string name="side_effect_injection_site_lump">Injection site lump</string>
     <string name="side_effect_other">Other</string>
 </resources>
