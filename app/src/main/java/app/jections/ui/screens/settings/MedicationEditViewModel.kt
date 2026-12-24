@@ -30,6 +30,8 @@ data class MedicationForm(
     val sortOrder: Int = 0,
     val doses: List<DosageEntity> = emptyList(),
     val types: List<MedicationTypeEntity> = emptyList(),
+    /** Scales the pharmacokinetic summary, so the editor quotes the same figures as the charts. */
+    val latestWeightKg: Double? = null,
     val otherNames: List<String> = emptyList(),
     val errors: Map<String, ValidationError> = emptyMap(),
     val failedSaves: Int = 0,
@@ -64,6 +66,7 @@ class MedicationEditViewModel(private val c: AppContainer) : ViewModel() {
                 sortOrder = existing?.sortOrder ?: 0,
                 doses = existing?.let { c.catalog.dosagesFor(it.id) }.orEmpty(),
                 types = types,
+                latestWeightKg = c.days.latestWeightKg(),
                 otherNames = all.filter { it.id != existing?.id }.map { it.name },
             )
         }

@@ -216,7 +216,6 @@
     <string name="medication_doses">Doses</string>
     <string name="medication_no_doses">No doses yet. Add the strengths you use, or enter a custom dose when logging a shot.</string>
     <string name="medication_add_dose">Add dose</string>
-    <string name="medication_type_note">%1$s%% reaches circulation · peaks about %2$s h after the shot · half-life about %3$s days</string>
     <string name="medication_history_note">Each shot stores its own medication name, dose and colour, so editing or deleting here never changes your history.</string>
     <string name="medication_delete_dose_title">Delete %1$s?</string>
     <string name="medication_delete_dose_body">The dose is removed from the quick-pick list.</string>
@@ -235,6 +234,7 @@
     <string name="sites_mode_ordered_help">Follows your list: the site after the one you used last, skipping any that are switched off.</string>
     <string name="sites_mode_least_recent_help">Suggests whichever enabled site has gone unused the longest. Useful if you don\'t always follow the order.</string>
     <string name="sites_hint">The next site is pre-selected when you log a shot. You can always pick a different one.</string>
+    <string name="shot_dose_increase">This is a step up from your last recorded dose (%1$s to %2$s). Dose changes are your prescriber&#8217;s to make, not this app&#8217;s.</string>
     <string name="sites_actions">More actions for %1$s</string>
     <string name="sites_next_up">Next in rotation</string>
     <string name="sites_unknown_note">Never suggested</string>

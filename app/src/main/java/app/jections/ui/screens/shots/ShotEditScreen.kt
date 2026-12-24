@@ -58,6 +58,7 @@ import app.jections.data.db.InjectionSiteEntity
 import app.jections.ui.components.ColorDot
 import app.jections.ui.components.ConfirmDialog
 import app.jections.ui.components.ContentColumn
+import app.jections.domain.Validators
 import app.jections.ui.components.InfoNote
 import app.jections.ui.components.NumberField
 import app.jections.ui.components.ScreenScaffold
@@ -174,6 +175,24 @@ fun ShotEditScreen(shotId: Long?, planned: Boolean, copyFrom: Long?, initialDate
                         NumberField(f.customMg, { v -> vm.update { it.copy(customMg = v) } }, stringResource(R.string.field_dose_mg),
                             Modifier.fillMaxWidth(), suffix = stringResource(R.string.unit_mg), error = errorText(f.errors["dose"]))
                     } else errorText(f.errors["dose"])?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+
+                    // "Never change a dose based on this app" already exists, three screens away,
+                    // under the level explainer -- which is not where the dose is chosen. A
+                    // clinician reading the app put it plainly: a patient who has read online that
+                    // they can go straight to the top of the ladder taps once, and the app then
+                    // draws them a confident curve at the new dose.
+                    //
+                    // Shown only on a step up from the last dose actually recorded, so it marks the
+                    // decision rather than greeting every routine log. Said once, it is a caution;
+                    // said every week, it is wallpaper and nobody reads it on the week it counts.
+                    val lastMg = remember(d, f.medicationId) {
+                        d.taken.lastOrNull { f.medicationId == null || it.medicationId == f.medicationId }?.dosageStrengthMg
+                    }
+                    val chosenMg = f.presetMg ?: Validators.parseDecimal(f.customMg)
+                    if (lastMg != null && chosenMg != null && chosenMg > lastMg + 1e-9) {
+                        Spacer(Modifier.height(8.dp))
+                        InfoNote(stringResource(R.string.shot_dose_increase, fmt.dose(lastMg), fmt.dose(chosenMg)))
+                    }
                 }
 
                 Column(anchor("site")) {

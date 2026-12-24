@@ -97,6 +97,54 @@ class DatabaseTest {
     }
 
     @Test
+    fun `each red flag is seeded next to the symptom it qualifies`() = runTest {
+        catalog.ensureSeeded(testNames)
+        assertRedFlagsAreAnchored()
+    }
+
+    @Test
+    fun `red flags appended to the end of an older catalog are moved beside their anchors`() = runTest {
+        // Reproduces what the first release of the red flags actually did: append them, which left
+        // them below the fold where a clinician reviewing the app concluded they did not exist.
+        (Catalog.sideEffectsVisible + Catalog.sideEffectsHidden).forEach { key ->
+            catalog.addSideEffect(testNames.name("side_effect", key))
+        }
+        Catalog.sideEffectsRedFlag.forEach { key ->
+            catalog.addSideEffect(testNames.name("side_effect", key))
+        }
+        catalog.updateSideEffects(
+            catalog.sideEffects().map { if (it.name in redFlagNames()) it.copy(isRedFlag = true, isBuiltIn = true) else it },
+        )
+        assertTrue(catalog.sideEffects().takeLast(Catalog.sideEffectsRedFlag.size).all { it.isRedFlag })
+
+        catalog.ensureSeeded(testNames)
+
+        assertRedFlagsAreAnchored()
+    }
+
+    @Test
+    fun `an order the user has chosen is left alone`() = runTest {
+        catalog.ensureSeeded(testNames)
+        val reversed = catalog.sideEffects().reversed()
+        catalog.reorderSideEffects(reversed)
+
+        catalog.ensureSeeded(testNames)
+
+        assertEquals(reversed.map { it.name }, catalog.sideEffects().map { it.name })
+    }
+
+    private fun redFlagNames() = Catalog.sideEffectsRedFlag.map { testNames.name("side_effect", it) }.toSet()
+
+    private suspend fun assertRedFlagsAreAnchored() {
+        val names = catalog.sideEffects().map { it.name }
+        Catalog.redFlagAfter.forEach { (anchorKey, flagKey) ->
+            val anchor = names.indexOf(testNames.name("side_effect", anchorKey))
+            val flag = names.indexOf(testNames.name("side_effect", flagKey))
+            assertTrue("$flagKey should follow $anchorKey, got $anchor then $flag", anchor >= 0 && flag == anchor + 1)
+        }
+    }
+
+    @Test
     fun `deleting a medication keeps its shots with their snapshots`() = runTest {
         catalog.ensureSeeded(testNames)
         val med = catalog.medications().first { it.name == "Zepbound" }

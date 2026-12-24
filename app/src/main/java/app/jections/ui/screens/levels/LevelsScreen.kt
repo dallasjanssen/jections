@@ -40,6 +40,7 @@ import app.jections.ui.components.ChartView
 import app.jections.ui.components.ContentColumn
 import app.jections.ui.components.EmptyState
 import app.jections.ui.components.InfoNote
+import app.jections.ui.components.PkSummaryText
 import app.jections.ui.components.ScreenScaffold
 import app.jections.domain.pk.TwoCompartmentCurve
 import app.jections.ui.components.SectionCard
@@ -147,17 +148,9 @@ fun LevelsScreen(vm: MainViewModel, nav: Nav) {
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         Spacer(Modifier.height(12.dp))
+                        // Shared with the medication editor, so the two screens cannot drift apart.
+                        PkSummaryText(t, d.latestWeightKg, fmt)
                         if (curve is TwoCompartmentCurve) {
-                            Text(
-                                stringResource(
-                                    R.string.levels_params_poppk, t.name,
-                                    fmt.number(t.bioavailability * 100, 0),
-                                    fmt.number(curve.peakTimeHours, 0),
-                                    fmt.number(curve.concentrationTmaxHours, 0),
-                                    fmt.number(curve.terminalHalfLifeHours / 24, 1),
-                                ),
-                                style = MaterialTheme.typography.bodyMedium,
-                            )
                             Spacer(Modifier.height(8.dp))
                             val wu = d.settings.weightUnit
                             val reference = fmt.weight(curve.profile.popPk!!.referenceWeightKg, wu)
@@ -168,10 +161,6 @@ fun LevelsScreen(vm: MainViewModel, nav: Nav) {
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
-                        } else {
-                            Text(stringResource(R.string.levels_params, t.name, fmt.number(t.bioavailability * 100, 0),
-                                fmt.number(t.tmaxHours, 0), fmt.number(t.halfLifeHours / 24, 1)),
-                                style = MaterialTheme.typography.bodyMedium)
                         }
                         if (t.note.isNotBlank()) {
                             Spacer(Modifier.height(8.dp))

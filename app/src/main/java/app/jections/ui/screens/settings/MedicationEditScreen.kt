@@ -57,6 +57,7 @@ import app.jections.ui.components.ConfirmDialog
 import app.jections.ui.components.ContentColumn
 import app.jections.ui.components.InfoNote
 import app.jections.ui.components.NumberField
+import app.jections.ui.components.PkSummaryText
 import app.jections.ui.components.ScreenScaffold
 import app.jections.ui.components.SectionHeader
 import app.jections.ui.components.errorText
@@ -146,9 +147,13 @@ fun MedicationEditScreen(medicationId: Long?, nav: Nav) {
                 }
                 f.types.firstOrNull { it.id == f.typeId }?.let { t ->
                     Spacer(Modifier.height(8.dp))
-                    Text(stringResource(R.string.medication_type_note, fmt.number(t.bioavailability * 100, 0),
-                        fmt.number(t.tmaxHours, 0), fmt.number(t.halfLifeHours / 24, 1)),
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    // The same sentence the levels explainer shows, from the same curve. This used
+                    // to quote the label's tmax and half-life, which the engine does not use.
+                    PkSummaryText(
+                        t, f.latestWeightKg, fmt,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
                 Spacer(Modifier.height(12.dp))
                 OutlinedTextField(

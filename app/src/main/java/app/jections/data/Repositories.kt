@@ -60,10 +60,13 @@ class CatalogRepository(private val db: JectionsDatabase) {
             }
         }
         if (dao.sideEffects().isEmpty()) {
-            (Catalog.sideEffectsVisible.map { it to true } + Catalog.sideEffectsHidden.map { it to false })
+            val redFlags = Catalog.sideEffectsRedFlag.toSet()
+            (Catalog.weaveRedFlags(Catalog.sideEffectsVisible).map { it to true } +
+                Catalog.sideEffectsHidden.map { it to false })
                 .forEachIndexed { i, (key, visible) ->
                     dao.insertSideEffect(SideEffectDefinitionEntity(
-                        name = names.name("side_effect", key), visible = visible, isBuiltIn = true, sortOrder = i,
+                        name = names.name("side_effect", key), visible = visible, isBuiltIn = true,
+                        sortOrder = i, isRedFlag = key in redFlags,
                     ))
                 }
         }
@@ -80,6 +83,37 @@ class CatalogRepository(private val db: JectionsDatabase) {
                 ))
             }
         }
+        placeRedFlags(names)
+    }
+
+    /**
+     * Moves the built-in red flags next to their anchors, once, on a catalogue that had them
+     * appended to the end. See [Catalog.redFlagAfter] for why the position matters.
+     *
+     * It runs only while every flag still sits after every ordinary symptom, which is the state the
+     * top-up above leaves and the state a fresh seed never produces, so it cannot repeat and cannot
+     * undo a reordering the user has made afterwards. The one case it would disturb is a user who
+     * has deliberately dragged all five flags to the bottom, and giving that person their order
+     * back once is a smaller harm than leaving everyone else unable to find the symptom that
+     * matters.
+     */
+    private suspend fun placeRedFlags(names: SeedNames) {
+        val all = dao.sideEffects().sortedBy { it.sortOrder }
+        val flags = all.filter { it.isRedFlag && it.isBuiltIn }
+        if (flags.isEmpty()) return
+        val lastOrdinary = all.filterNot { it.isRedFlag }.maxOfOrNull { it.sortOrder } ?: return
+        if (flags.any { it.sortOrder < lastOrdinary }) return
+
+        val placed = all.filterNot { it.isRedFlag && it.isBuiltIn }.toMutableList()
+        val byName = flags.associateBy { it.name.lowercase() }
+        Catalog.redFlagAfter.forEach { (anchorKey, flagKey) ->
+            val flag = byName[names.name("side_effect", flagKey).lowercase()] ?: return@forEach
+            val anchorName = names.name("side_effect", anchorKey).lowercase()
+            val at = placed.indexOfFirst { it.name.lowercase() == anchorName }
+            if (at >= 0) placed.add(at + 1, flag) else placed.add(flag)
+        }
+        flags.filterNot { f -> placed.any { it.id == f.id } }.forEach { placed.add(it) }
+        dao.updateSideEffects(placed.mapIndexed { i, e -> e.copy(sortOrder = i) })
     }
 
     suspend fun types() = dao.types()
@@ -226,6 +260,10 @@ class DayRepository(private val db: JectionsDatabase) {
 
     suspend fun records() = dao.records()
     suspend fun sideEffects() = dao.sideEffects()
+
+    /** The most recent recorded weight, which is what the population models are scaled by. */
+    suspend fun latestWeightKg(): Double? =
+        dao.records().filter { it.weightKg != null }.maxByOrNull { it.date }?.weightKg
 
     suspend fun day(date: LocalDate): DayEntry {
         val key = date.toString()

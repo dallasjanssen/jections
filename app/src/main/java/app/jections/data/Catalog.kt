@@ -152,7 +152,38 @@ object Catalog {
      * gallbladder disease indistinguishable from ordinary queasiness. Selecting one shows an
      * escalation note; the app still offers no diagnosis and no advice beyond "ask someone".
      */
-    val sideEffectsRedFlag = listOf(
-        "vomiting", "severe_abdominal_pain", "upper_right_pain", "low_blood_sugar", "injection_site_lump",
+    val sideEffectsRedFlag: List<String> get() = redFlagAfter.map { it.second }
+
+    /**
+     * Where each red flag sits: immediately after the ordinary symptom someone would otherwise
+     * reach for. Appended to the end of the list instead, they were items 16 to 20 of twenty and
+     * only the first cleared the fold -- a specialist nurse read every screen of the app and
+     * concluded that hypoglycaemia could not be recorded at all and that abdominal pain was offered
+     * as a thing to log and watch. "Stomach pain" was in plain view at position 12 and "Severe
+     * abdominal pain" was below the fold at 17, so the list quietly steered people to the milder
+     * of the two. Next to its neighbour, each flag is found by someone looking for the ordinary
+     * symptom, and the pair reads as a distinction rather than a duplicate.
+     *
+     * Order matters: a flag may anchor the next one, so each anchor must already be placed.
+     */
+    val redFlagAfter: List<Pair<String, String>> = listOf(
+        "nausea" to "vomiting",
+        "stomach_pain" to "severe_abdominal_pain",
+        "severe_abdominal_pain" to "upper_right_pain",
+        "injection_site_reaction" to "injection_site_lump",
+        "fatigue" to "low_blood_sugar",
     )
+
+    /**
+     * The visible side effects in the order they are seeded, with each red flag beside its anchor.
+     * [keys] is the ordinary list; the result is that list with the flags woven in.
+     */
+    fun weaveRedFlags(keys: List<String>): List<String> {
+        val out = keys.toMutableList()
+        redFlagAfter.forEach { (anchor, flag) ->
+            val at = out.indexOf(anchor)
+            if (at >= 0) out.add(at + 1, flag) else out.add(flag)
+        }
+        return out
+    }
 }
