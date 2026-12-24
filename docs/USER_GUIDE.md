@@ -101,7 +101,10 @@ anywhere, and uninstalling it deletes everything.
 - **Export a full backup** — one JSON file with every shot, entry and setting. Do this before
   changing phone.
 - **Restore from a backup** — *Merge* keeps what you have and adds what's missing; *Replace* clears
-  this device and restores the file exactly.
+  this device and restores the file exactly. **Exports from other GLP-1 trackers work here too**,
+  including `.shotsyjson` files — Tidemark works out which kind of file it is and matches the
+  medications and injection sites to yours. Anything it had to create, and anything it had no place
+  to store, is listed when the restore finishes.
 - **CSV exports** — shots and daily metrics, for spreadsheets.
 - **PDF report** — pick a date range and sections, optionally add your name and a note, then share or
   print it for an appointment.

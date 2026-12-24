@@ -85,7 +85,10 @@ size at maximum and once in dark mode.
 - [ ] Export a backup; the file is valid JSON with `format` and `schemaVersion`.
 - [ ] Delete all data, restore with **Replace**: shots, days, custom sites and settings all return.
 - [ ] Restore the same file again with **Merge**: counts show everything skipped, nothing duplicated.
-- [ ] Import a text file, an empty file and a JSON file from another app: each gives its own clear message.
+- [ ] Import a text file, an empty file and an unrelated JSON file: each gives its own clear message.
+- [ ] Restore an export from another tracker (a `.shotsyjson` file): shots, weights and nutrition appear, and the summary lists anything created and anything not imported.
+- [ ] Restore that same foreign export a second time: everything shows as already there and nothing duplicates.
+- [ ] Enter a weight manually for a date the foreign export also covers, then import: the typed value survives.
 - [ ] CSV exports open in a spreadsheet with correct columns; a note starting with `=` is not a formula.
 - [ ] PDF report: pick a range, toggle sections, add a name and notes, share — the PDF is paginated, charts render, the footer and disclaimer are present, and the name is not stored anywhere.
 - [ ] All Records: filter each type, multi-select, delete, and confirm the charts update.

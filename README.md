@@ -34,7 +34,7 @@ access; see `docs/DECISIONS.md` for the detail.
 | Dashboard | Reorderable, hideable sections |
 | Widgets | Next shot, compact level, full level chart (configurable medication and period) |
 | Reminder | One notification before a shot, with your own wording and lead time |
-| Data | JSON backup and restore (merge or replace), CSV exports, PDF report, All Records cleanup, delete everything |
+| Data | JSON backup and restore (merge or replace), import from other tracker apps, CSV exports, PDF report, All Records cleanup, delete everything |
 | Health Connect | Optional read-only import of calories, protein, water and weight |
 | Personalisation | Light/dark/system, six accents plus Material You, alternate icon, units (lb/kg/st, in/cm/ft, ml/fl oz), optional confetti and haptics |
 
@@ -96,6 +96,7 @@ app/src/main/java/app/tidemark/
 - [`docs/QA.md`](docs/QA.md) — manual test checklist
 - [`docs/IMPROVEMENTS.md`](docs/IMPROVEMENTS.md) — what was improved over the original brief, and why
 - [`docs/BRIEF.md`](docs/BRIEF.md) — the original build brief
+- [`docs/LEGACY_IMPORT.md`](docs/LEGACY_IMPORT.md) — reading exports from other tracker apps
 - [`docs/USER_GUIDE.md`](docs/USER_GUIDE.md) — how to use the app
 
 ## Health disclaimer

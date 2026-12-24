@@ -38,6 +38,7 @@ import app.tidemark.data.backup.BackupException
 import app.tidemark.data.backup.BackupProblem
 import app.tidemark.data.backup.ImportMode
 import app.tidemark.data.backup.ImportSummary
+import app.tidemark.util.ImportResult
 import app.tidemark.ui.MainViewModel
 import app.tidemark.ui.components.ConfirmDialog
 import app.tidemark.ui.components.ContentColumn
@@ -58,7 +59,7 @@ fun DataScreen(vm: MainViewModel, nav: Nav) {
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
-    var summary by remember { mutableStateOf<ImportSummary?>(null) }
+    var summary by remember { mutableStateOf<ImportResult?>(null) }
     var pendingImportUri by remember { mutableStateOf<android.net.Uri?>(null) }
     var confirmWipe by remember { mutableStateOf(false) }
     val exports = remember { FileExports(context) }
@@ -114,6 +115,8 @@ fun DataScreen(vm: MainViewModel, nav: Nav) {
                 SectionHeader(stringResource(R.string.data_backup))
                 SettingsRow(stringResource(R.string.data_export_json), stringResource(R.string.data_export_json_help),
                     Icons.Outlined.FileDownload, onClick = { saveBackup.launch(exports.backupFileName()) })
+                InfoNote(stringResource(R.string.data_import_other_apps))
+                Spacer(Modifier.height(8.dp))
                 SettingsRow(stringResource(R.string.data_import_json), stringResource(R.string.data_import_json_help),
                     Icons.Outlined.FileUpload, onClick = { pickBackup.launch(arrayOf("application/json", "application/octet-stream", "*/*")) })
 
@@ -179,12 +182,13 @@ fun DataScreen(vm: MainViewModel, nav: Nav) {
         )
     }
 
-    summary?.let { s ->
+    summary?.let { result ->
+        val s = result.summary
         AlertDialog(
             onDismissRequest = { summary = null },
             title = { Text(stringResource(R.string.data_import_summary_title)) },
             text = {
-                Column {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
                     listOf(
                         stringResource(R.string.settings_medications) to s.medications,
                         stringResource(R.string.medication_doses) to s.dosages,
@@ -195,6 +199,31 @@ fun DataScreen(vm: MainViewModel, nav: Nav) {
                     ).forEach { (label, c) ->
                         Text(stringResource(R.string.data_import_counts, label, c.imported, c.skipped, c.failed),
                             style = MaterialTheme.typography.bodyMedium)
+                    }
+                    // A file from another app needed names mapped onto this app's catalog; say what
+                    // was created and what had nowhere to go, rather than leaving it to be noticed.
+                    (result as? ImportResult.Legacy)?.report?.let { r ->
+                        Spacer(Modifier.height(12.dp))
+                        Text(stringResource(R.string.data_import_legacy_note),
+                            style = MaterialTheme.typography.bodySmall)
+                        val details = buildList {
+                            if (r.createdMedications.isNotEmpty())
+                                add(stringResource(R.string.data_import_added_medications, r.createdMedications.joinToString(", ")))
+                            if (r.createdSites.isNotEmpty())
+                                add(stringResource(R.string.data_import_added_sites, r.createdSites.joinToString(", ")))
+                            if (r.createdSideEffects.isNotEmpty())
+                                add(stringResource(R.string.data_import_added_side_effects, r.createdSideEffects.joinToString(", ")))
+                            if (r.addedDoses.isNotEmpty())
+                                add(stringResource(R.string.data_import_added_doses, r.addedDoses.joinToString(", ")))
+                            if (r.unmappedFields.isNotEmpty())
+                                add(stringResource(R.string.data_import_unmapped,
+                                    r.unmappedFields.entries.joinToString(", ") { "${it.key} (${it.value})" }))
+                        }
+                        details.forEach {
+                            Spacer(Modifier.height(6.dp))
+                            Text(it, style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                     }
                 }
             },
@@ -225,7 +254,7 @@ private suspend fun runImport(
     exports: FileExports,
     uri: android.net.Uri,
     mode: ImportMode,
-    onSummary: (ImportSummary) -> Unit,
+    onSummary: (ImportResult) -> Unit,
     onMessage: (String) -> Unit,
     problemText: Map<BackupProblem, String>,
     failedFormat: String,

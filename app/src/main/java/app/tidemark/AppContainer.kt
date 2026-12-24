@@ -7,6 +7,7 @@ import app.tidemark.data.DayRepository
 import app.tidemark.data.SettingsRepository
 import app.tidemark.data.ShotRepository
 import app.tidemark.data.backup.BackupService
+import app.tidemark.data.legacy.LegacyImportService
 import app.tidemark.data.db.TidemarkDatabase
 import app.tidemark.health.HealthImporter
 import app.tidemark.reminders.ReminderScheduler
@@ -22,6 +23,7 @@ class AppContainer(context: Context) {
     val shots = ShotRepository(db)
     val days = DayRepository(db)
     val backup = BackupService(db, settings, BuildConfig.VERSION_NAME)
+    val legacyImport = LegacyImportService(db, catalog, shots, days)
     val reminders = ReminderScheduler(appContext, shots, settings)
     val health = HealthImporter(appContext, days, shots, settings)
 

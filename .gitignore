@@ -11,3 +11,7 @@ build/
 *.keystore
 keystore.properties
 .kotlin/
+
+# Personal data samples used to verify the legacy importer locally; never committed.
+*.shotsyjson
+app/src/test/resources/legacy-sample.json

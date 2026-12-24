@@ -333,7 +333,8 @@
     <string name="data_export_json">Export a full backup</string>
     <string name="data_export_json_help">One JSON file with everything, including settings</string>
     <string name="data_import_json">Restore from a backup</string>
-    <string name="data_import_json_help">Merge with what you have, or replace it</string>
+    <string name="data_import_json_help">A Tidemark backup, or an export from another tracker</string>
+    <string name="data_import_other_apps">Exports from other GLP-1 trackers can be restored here too, including .shotsyjson files. Tidemark reads them and matches their medications and sites to yours; it always writes its own format.</string>
     <string name="data_export_shots_csv">Export shots as CSV</string>
     <string name="data_export_days_csv">Export daily metrics as CSV</string>
     <string name="data_report">PDF report</string>
@@ -361,9 +362,15 @@
     <string name="data_import_empty">That file is empty.</string>
     <string name="data_import_too_large">That file is too large to be a Tidemark backup.</string>
     <string name="data_import_not_json">That file isn\'t valid JSON.</string>
-    <string name="data_import_wrong_format">That doesn\'t look like a Tidemark backup.</string>
+    <string name="data_import_wrong_format">That doesn\'t look like a Tidemark backup or a tracker export.</string>
     <string name="data_import_newer">That backup was made by a newer version of Tidemark. Update the app and try again.</string>
     <string name="data_import_invalid">The backup is readable but its contents are not valid.</string>
+    <string name="data_import_legacy_note">This file came from another tracker, so its names were matched to yours.</string>
+    <string name="data_import_added_medications">Medications added: %1$s</string>
+    <string name="data_import_added_sites">Injection sites added: %1$s</string>
+    <string name="data_import_added_side_effects">Side effects added: %1$s</string>
+    <string name="data_import_added_doses">Dose presets added: %1$s</string>
+    <string name="data_import_unmapped">Not imported, nowhere to store it: %1$s</string>
     <string name="data_import_failed">Restore failed: %1$s</string>
     <!-- Formatted in code after a restore finishes; keep the %s. -->
     <string name="data_import_failed_format">Restore failed: %s</string>

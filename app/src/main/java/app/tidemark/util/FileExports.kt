@@ -7,6 +7,8 @@ import androidx.core.content.FileProvider
 import app.tidemark.AppContainer
 import app.tidemark.R
 import app.tidemark.data.backup.BackupCodec
+import app.tidemark.data.legacy.LegacyCodec
+import app.tidemark.data.legacy.LegacyImportReport
 import app.tidemark.data.backup.CsvExporter
 import app.tidemark.data.backup.ImportMode
 import app.tidemark.data.backup.ImportSummary
@@ -41,12 +43,22 @@ class FileExports(private val context: Context) {
         context.contentResolver.openOutputStream(uri, "wt")?.use { it.write(csv.toByteArray()) } ?: error("Could not open the selected file")
     }
 
-    suspend fun importBackup(c: AppContainer, uri: Uri, mode: ImportMode): ImportSummary = withContext(Dispatchers.IO) {
-        val bytes = context.contentResolver.openInputStream(uri)?.use { input ->
-            input.readBytes(limit = BackupCodec.MAX_BYTES)
-        } ?: error("Could not open the selected file")
-        c.backup.import(BackupCodec.decode(bytes), mode)
-    }
+    /**
+     * Restores from either Tidemark's own backup or another tracker's day-keyed JSON export,
+     * deciding by the file's shape rather than its extension — so the user cannot pick the wrong
+     * button. A legacy file returns a [LegacyImportReport] with extra detail about what was mapped.
+     */
+    suspend fun importBackup(c: AppContainer, uri: Uri, mode: ImportMode): ImportResult =
+        withContext(Dispatchers.IO) {
+            val bytes = context.contentResolver.openInputStream(uri)?.use { input ->
+                input.readBytes(limit = BackupCodec.MAX_BYTES)
+            } ?: error("Could not open the selected file")
+            if (LegacyCodec.looksLikeLegacy(bytes)) {
+                ImportResult.Legacy(c.legacyImport.import(LegacyCodec.decode(bytes), mode))
+            } else {
+                ImportResult.Native(c.backup.import(BackupCodec.decode(bytes), mode))
+            }
+        }
 
     /** Builds the PDF into app cache and returns a share intent backed by FileProvider. */
     suspend fun buildReport(c: AppContainer, options: ReportOptions): Intent = withContext(Dispatchers.IO) {
@@ -77,4 +89,15 @@ private fun java.io.InputStream.readBytes(limit: Long): ByteArray {
         out.write(buffer, 0, read)
     }
     return out.toByteArray()
+}
+
+/** Where a restored file came from, so the UI can report what a legacy import had to map. */
+sealed interface ImportResult {
+    val summary: ImportSummary
+
+    data class Native(override val summary: ImportSummary) : ImportResult
+
+    data class Legacy(val report: LegacyImportReport) : ImportResult {
+        override val summary: ImportSummary get() = report.summary
+    }
 }
