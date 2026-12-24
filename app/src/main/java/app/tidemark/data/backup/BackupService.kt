@@ -13,6 +13,7 @@ import app.tidemark.data.db.ShotEntity
 import app.tidemark.data.db.SideEffectDefinitionEntity
 import app.tidemark.data.db.TidemarkDatabase
 import java.time.Instant
+import java.time.LocalDate
 import kotlin.math.abs
 
 enum class ImportMode {
@@ -78,7 +79,9 @@ class BackupService(
             file.medicationTypes.forEach { t ->
                 val isCustom = !Catalog.types.any { it.id == t.id } || t.id == Catalog.CUSTOM
                 if (isCustom && (mode == ImportMode.REPLACE || localTypes[t.id] == null) &&
-                    t.bioavailability in 0.0001..1.0 && t.tmaxHours > 0 && t.halfLifeHours > 0) {
+                    t.bioavailability.isFinite() && t.bioavailability in 0.0001..1.0 &&
+                    t.tmaxHours.isFinite() && t.tmaxHours > 0 &&
+                    t.halfLifeHours.isFinite() && t.halfLifeHours > 0) {
                     catalog.upsertType(MedicationTypeEntity(t.id, t.name, t.bioavailability, t.tmaxHours, t.halfLifeHours,
                         t.timePointsHours, t.note, t.publicationTitle, t.publicationUrl, t.isBuiltIn))
                 }
@@ -97,21 +100,36 @@ class BackupService(
             }
         }
         // DataStore is not part of the SQLite transaction, so settings change only after it commits.
-        if (mode == ImportMode.REPLACE) settings.replaceAll(file.settings, file.reminder)
+        if (mode == ImportMode.REPLACE) {
+            val s = file.settings
+            val sanitized = s.copy(
+                daysBetweenShots = s.daysBetweenShots.coerceIn(1, 30),
+                weightStartDate = s.weightStartDate?.takeIf { runCatching { LocalDate.parse(it) }.isSuccess },
+                maintenanceStartDate = s.maintenanceStartDate?.takeIf { runCatching { LocalDate.parse(it) }.isSuccess },
+                maintenanceDeltaKg = s.maintenanceDeltaKg.takeIf { it.isFinite() && it > 0 } ?: 1.0,
+                weightStartKg = s.weightStartKg?.takeIf { it.isFinite() && it > 0 },
+                goalWeightKg = s.goalWeightKg?.takeIf { it.isFinite() && it > 0 },
+                heightInches = s.heightInches?.takeIf { it.isFinite() && it > 0 },
+            )
+            settings.replaceAll(sanitized, file.reminder)
+        }
         return summary
     }
 
     private suspend fun importMedications(file: BackupFile, typeIds: Set<String>, c: ImportCounts): Map<Long, Long> {
         val map = mutableMapOf<Long, Long>()
-        val existing = catalog.medications().associateBy { it.name.lowercase() }
+        val existing = catalog.medications().associateBy { it.name.lowercase() }.toMutableMap()
         file.medications.forEach { m ->
             if (m.name.isBlank()) { c.failed++; return@forEach }
-            val match = existing[m.name.trim().lowercase()]
+            val name = m.name.trim()
+            val match = existing[name.lowercase()]
             if (match != null) { map[m.id] = match.id; c.skipped++; return@forEach }
-            val id = catalog.insertMedication(MedicationEntity(
-                name = m.name.trim(), typeId = if (m.typeId in typeIds) m.typeId else Catalog.CUSTOM,
+            val entity = MedicationEntity(
+                name = name, typeId = if (m.typeId in typeIds) m.typeId else Catalog.CUSTOM,
                 visible = m.visible, isBuiltIn = m.isBuiltIn, note = m.note.take(300), sortOrder = m.sortOrder,
-            ))
+            )
+            val id = catalog.insertMedication(entity)
+            existing[name.lowercase()] = entity.copy(id = id)
             map[m.id] = id; c.imported++
         }
         return map
@@ -129,15 +147,19 @@ class BackupService(
 
     private suspend fun importSites(file: BackupFile, c: ImportCounts): Map<Long, Long> {
         val map = mutableMapOf<Long, Long>()
-        val existing = catalog.sites().associateBy { it.name.lowercase() }
+        val existing = catalog.sites().associateBy { it.name.lowercase() }.toMutableMap()
         file.injectionSites.forEach { s ->
             if (s.name.isBlank()) { c.failed++; return@forEach }
-            val match = existing[s.name.trim().lowercase()]
+            val name = s.name.trim()
+            val match = existing[name.lowercase()]
             if (match != null) { map[s.id] = match.id; c.skipped++; return@forEach }
-            map[s.id] = catalog.insertSite(InjectionSiteEntity(
-                name = s.name.trim(), colorHex = s.colorHex, region = s.region, visible = s.visible,
+            val entity = InjectionSiteEntity(
+                name = name, colorHex = s.colorHex, region = s.region, visible = s.visible,
                 isBuiltIn = s.isBuiltIn, isUnknown = s.isUnknown, sortOrder = s.sortOrder,
-            ))
+            )
+            val id = catalog.insertSite(entity)
+            existing[name.lowercase()] = entity.copy(id = id)
+            map[s.id] = id
             c.imported++
         }
         return map
@@ -145,14 +167,18 @@ class BackupService(
 
     private suspend fun importSideEffectDefs(file: BackupFile, c: ImportCounts): Map<Long, Long> {
         val map = mutableMapOf<Long, Long>()
-        val existing = catalog.sideEffects().associateBy { it.name.lowercase() }
+        val existing = catalog.sideEffects().associateBy { it.name.lowercase() }.toMutableMap()
         file.sideEffectDefinitions.forEach { s ->
             if (s.name.isBlank()) { c.failed++; return@forEach }
-            val match = existing[s.name.trim().lowercase()]
+            val name = s.name.trim()
+            val match = existing[name.lowercase()]
             if (match != null) { map[s.id] = match.id; c.skipped++; return@forEach }
-            map[s.id] = catalog.insertSideEffect(SideEffectDefinitionEntity(
-                name = s.name.trim(), visible = s.visible, isBuiltIn = s.isBuiltIn, sortOrder = s.sortOrder,
-            ))
+            val entity = SideEffectDefinitionEntity(
+                name = name, visible = s.visible, isBuiltIn = s.isBuiltIn, sortOrder = s.sortOrder,
+            )
+            val id = catalog.insertSideEffect(entity)
+            existing[name.lowercase()] = entity.copy(id = id)
+            map[s.id] = id
             c.imported++
         }
         return map

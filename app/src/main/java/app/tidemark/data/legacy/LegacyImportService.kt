@@ -5,6 +5,7 @@ import app.tidemark.data.Catalog
 import app.tidemark.data.CatalogRepository
 import app.tidemark.data.DayEntry
 import app.tidemark.data.DayRepository
+import app.tidemark.data.SeedNames
 import app.tidemark.data.ShotRepository
 import app.tidemark.data.backup.ImportCounts
 import app.tidemark.data.backup.ImportMode
@@ -55,6 +56,7 @@ class LegacyImportService(
     private val catalog: CatalogRepository,
     private val shots: ShotRepository,
     private val days: DayRepository,
+    private val seedNames: SeedNames = SeedNames { _, key -> key.replace('_', ' ').replaceFirstChar { it.uppercase() } },
 ) {
 
     suspend fun import(
@@ -62,7 +64,10 @@ class LegacyImportService(
         mode: ImportMode,
         nowMs: Long = System.currentTimeMillis(),
     ): LegacyImportReport = db.withTransaction {
-        if (mode == ImportMode.REPLACE) db.wipeDao().wipeAll()
+        if (mode == ImportMode.REPLACE) {
+            db.wipeDao().wipeAll()
+            catalog.ensureSeeded(seedNames)
+        }
 
         val summary = ImportSummary()
         val unmapped = mutableMapOf<String, Int>()
@@ -208,10 +213,10 @@ class LegacyImportService(
 
                 // --- daily metrics -----------------------------------------------------------
                 // Only the SI measures are read; see LegacyExport for why the display twins are not.
-                val weightKg = LegacyUnits.kilograms(day.weight)
-                val caloriesKcal = LegacyUnits.kilocalories(day.calories)
-                val proteinG = LegacyUnits.grams(day.protein)
-                val waterMl = LegacyUnits.millilitres(day.water)
+                val weightKg = LegacyUnits.kilograms(day.weight)?.takeIf { it.isFinite() && it > 0 }
+                val caloriesKcal = LegacyUnits.kilocalories(day.calories)?.takeIf { it.isFinite() && it >= 0 }
+                val proteinG = LegacyUnits.grams(day.protein)?.takeIf { it.isFinite() && it >= 0 }
+                val waterMl = LegacyUnits.millilitres(day.water)?.takeIf { it.isFinite() && it >= 0 }
 
                 // Carbs and fibre are plain numbers with no unit stated, unlike the measures above.
                 // Grams is the only reading consistent with the calorie and protein figures beside
@@ -223,13 +228,17 @@ class LegacyImportService(
                 day.exercise?.let { unmapped["Exercise"] = (unmapped["Exercise"] ?: 0) + 1 }
 
                 val effectRows = mutableListOf<DaySideEffectEntity>()
+                val seenEffectNames = mutableSetOf<String>()
                 for ((rawName, severity) in day.sideEffects) {
+                    if (rawName.isBlank()) continue
                     val def = resolveSideEffect(rawName)
+                    val resolvedName = def?.name ?: rawName.trim()
+                    if (!seenEffectNames.add(resolvedName.lowercase())) continue
                     val value = severity.toInt().coerceIn(1, 10)
                     effectRows += DaySideEffectEntity(
                         date = date.toString(),
                         sideEffectId = def?.id,
-                        name = def?.name ?: rawName.trim(),
+                        name = resolvedName,
                         severity = value,
                     )
                 }

@@ -38,7 +38,15 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handleIntent(intent: Intent?) {
-        val dest = intent?.getStringExtra(EXTRA_DESTINATION) ?: return
+        if (intent == null) return
+        if (intent.action == ACTION_SHOW_PERMISSIONS_RATIONALE ||
+            intent.action == ACTION_VIEW_PERMISSION_USAGE
+        ) {
+            vm.pendingDestination.value = app.tidemark.ui.nav.Routes.PRIVACY
+            intent.action = null
+            return
+        }
+        val dest = intent.getStringExtra(EXTRA_DESTINATION) ?: return
         vm.pendingDestination.value = when (dest) {
             DEST_LOG_SHOT -> intent.getLongExtra(EXTRA_SHOT_ID, 0L).takeIf { it > 0 }
                 ?.let { app.tidemark.ui.nav.Routes.editShot(it) } ?: app.tidemark.ui.nav.Routes.newShot()
@@ -53,5 +61,7 @@ class MainActivity : ComponentActivity() {
         const val EXTRA_SHOT_ID = "shot_id"
         const val DEST_LOG_SHOT = "log_shot"
         const val DEST_LEVELS = "levels"
+        private const val ACTION_SHOW_PERMISSIONS_RATIONALE = "androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE"
+        private const val ACTION_VIEW_PERMISSION_USAGE = "android.intent.action.VIEW_PERMISSION_USAGE"
     }
 }

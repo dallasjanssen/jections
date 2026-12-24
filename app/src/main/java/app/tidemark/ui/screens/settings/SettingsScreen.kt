@@ -28,6 +28,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -59,10 +60,10 @@ fun SettingsScreen(vm: MainViewModel, nav: Nav) {
                     Icons.Outlined.TouchApp) { nav.go(Routes.SITES) }
                 SettingsRow(stringResource(R.string.settings_side_effects), null, Icons.Outlined.Accessibility) { nav.go(Routes.SIDE_EFFECTS) }
                 SettingsRow(stringResource(R.string.settings_schedule),
-                    stringResource(R.string.settings_schedule_value, settings.daysBetweenShots),
+                    pluralStringResource(R.plurals.schedule_every_days, settings.daysBetweenShots, settings.daysBetweenShots),
                     Icons.Outlined.CalendarMonth) { nav.go(Routes.SCHEDULE) }
                 SettingsRow(stringResource(R.string.settings_notifications),
-                    stringResource(if (data?.reminder?.enabled == true) R.string.state_on else R.string.state_off),
+                    stringResource(if (data?.reminder?.enabled == true) R.string.toggle_state_on else R.string.toggle_state_off),
                     Icons.Outlined.Notifications) { nav.go(Routes.NOTIFICATIONS) }
 
                 SectionHeader(stringResource(R.string.settings_group_you))

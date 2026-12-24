@@ -1,0 +1,169 @@
+package app.tidemark.ui
+
+import androidx.test.core.app.ApplicationProvider
+import app.tidemark.AppContainer
+import app.tidemark.SeedStrings
+import app.tidemark.TidemarkApp
+import app.tidemark.data.ReminderSettings
+import app.tidemark.data.UserSettings
+import app.tidemark.domain.ValidationError
+import app.tidemark.ui.screens.shots.ShotEditViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.withTimeout
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import java.time.LocalDate
+import java.time.LocalTime
+
+@OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(RobolectricTestRunner::class)
+class ShotEditViewModelTest {
+
+    private lateinit var app: TidemarkApp
+    private lateinit var container: AppContainer
+
+    @Before
+    fun setUp() = runBlocking {
+        Dispatchers.setMain(Dispatchers.Unconfined)
+        app = ApplicationProvider.getApplicationContext()
+        container = app.container
+        container.catalog.ensureSeeded(SeedStrings.names(app))
+        container.shots.delete(container.shots.all().map { it.id })
+        container.settings.replaceAll(UserSettings(), ReminderSettings())
+        withTimeout(5_000) {
+            container.data.first {
+                it.medications.isNotEmpty() && it.settings.preferredMedicationId == null && it.shots.isEmpty()
+            }
+        }
+        Unit
+    }
+
+    @After
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
+
+    @Test
+    fun `init with initialDate pre-fills the chosen date`() = runBlocking {
+        val chosen = LocalDate.now().minusDays(3)
+        val vm = ShotEditViewModel(container)
+        vm.init(shotId = null, planned = false, copyFrom = null, initialDate = chosen)
+
+        val form = withTimeout(5_000) { vm.form.first { it.loaded } }
+        assertEquals(chosen, form.date)
+        assertTrue(form.wasTaken)
+        assertFalse(form.saving)
+        assertFalse(form.saved)
+    }
+
+    @Test
+    fun `init applies preferred medication and dose when no prior shots exist`() = runBlocking {
+        val ozempic = container.catalog.medications().first { it.name == "Ozempic" }
+        container.settings.update { it.copy(preferredMedicationId = ozempic.id, preferredDoseMg = 1.0) }
+        withTimeout(5_000) {
+            container.data.first {
+                it.settings.preferredMedicationId == ozempic.id && it.settings.preferredDoseMg == 1.0
+            }
+        }
+
+        val vm = ShotEditViewModel(container)
+        vm.init(shotId = null, planned = false, copyFrom = null)
+
+        val form = withTimeout(5_000) { vm.form.first { it.loaded } }
+        assertEquals(ozempic.id, form.medicationId)
+        assertEquals(1.0, form.presetMg!!, 0.0005)
+        assertEquals("", form.customMg)
+    }
+
+    @Test
+    fun `save rejects future taken shots and keeps saving false`() = runBlocking {
+        val vm = ShotEditViewModel(container)
+        vm.init(shotId = null, planned = false, copyFrom = null)
+        withTimeout(5_000) { vm.form.first { it.loaded } }
+
+        vm.update { it.copy(date = LocalDate.now().plusDays(2), wasTaken = true) }
+        vm.save()
+
+        val form = vm.form.value
+        assertEquals(ValidationError.TAKEN_IN_FUTURE, form.errors["time"])
+        assertFalse(form.saving)
+        assertFalse(form.saved)
+        assertTrue(container.shots.all().isEmpty())
+    }
+
+    @Test
+    fun `save rejects invalid doses`() = runBlocking {
+        val vm = ShotEditViewModel(container)
+        vm.init(shotId = null, planned = false, copyFrom = null)
+        withTimeout(5_000) { vm.form.first { it.loaded } }
+
+        vm.update { it.copy(presetMg = null, customMg = "0") }
+        vm.save()
+        assertEquals(ValidationError.DOSE_NOT_POSITIVE, vm.form.value.errors["dose"])
+        assertFalse(vm.form.value.saving)
+        assertFalse(vm.form.value.saved)
+
+        vm.update { it.copy(presetMg = null, customMg = "1500") }
+        vm.save()
+        assertEquals(ValidationError.DOSE_TOO_LARGE, vm.form.value.errors["dose"])
+        assertFalse(vm.form.value.saving)
+        assertFalse(vm.form.value.saved)
+
+        vm.update { it.copy(presetMg = null, customMg = "") }
+        vm.save()
+        assertEquals(ValidationError.NUMBER_INVALID, vm.form.value.errors["dose"])
+        assertFalse(vm.form.value.saving)
+        assertFalse(vm.form.value.saved)
+
+        assertTrue(container.shots.all().isEmpty())
+    }
+
+    @Test
+    fun `save persists a valid shot and marks the form saved`() = runBlocking {
+        val chosen = LocalDate.now().minusDays(1)
+        val vm = ShotEditViewModel(container)
+        vm.init(shotId = null, planned = false, copyFrom = null, initialDate = chosen)
+        withTimeout(5_000) { vm.form.first { it.loaded } }
+
+        vm.update { it.copy(time = LocalTime.of(9, 30), notes = "  easy shot  ", painLevel = 2) }
+        vm.save()
+
+        val form = withTimeout(5_000) { vm.form.first { it.saved } }
+        assertTrue(form.saved)
+        assertTrue(form.errors.isEmpty())
+
+        val savedShots = container.shots.all()
+        assertEquals(1, savedShots.size)
+        val shot = savedShots.single()
+        assertEquals("easy shot", shot.notes)
+        assertEquals(2, shot.painLevel)
+        assertTrue(shot.wasTaken)
+        assertEquals(form.doseMg!!, shot.dosageStrengthMg, 0.0005)
+    }
+
+    @Test
+    fun `rapid double-tap on save inserts only one shot`() = runBlocking {
+        val vm = ShotEditViewModel(container)
+        vm.init(shotId = null, planned = false, copyFrom = null, initialDate = LocalDate.now().minusDays(1))
+        withTimeout(5_000) { vm.form.first { it.loaded } }
+
+        vm.save()
+        assertTrue(vm.form.value.saving)
+        vm.save()
+        vm.save()
+
+        withTimeout(5_000) { vm.form.first { it.saved } }
+        assertEquals(1, container.shots.all().size)
+    }
+}

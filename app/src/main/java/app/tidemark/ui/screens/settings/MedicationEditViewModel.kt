@@ -27,10 +27,12 @@ data class MedicationForm(
     val note: String = "",
     val visible: Boolean = true,
     val isBuiltIn: Boolean = false,
+    val sortOrder: Int = 0,
     val doses: List<DosageEntity> = emptyList(),
     val types: List<MedicationTypeEntity> = emptyList(),
     val otherNames: List<String> = emptyList(),
     val errors: Map<String, ValidationError> = emptyMap(),
+    val saving: Boolean = false,
     val saved: Boolean = false,
 ) {
     /** Changing the type of a product with history would silently change past level estimates. */
@@ -58,6 +60,7 @@ class MedicationEditViewModel(private val c: AppContainer) : ViewModel() {
                 note = existing?.note.orEmpty(),
                 visible = existing?.visible ?: true,
                 isBuiltIn = existing?.isBuiltIn ?: false,
+                sortOrder = existing?.sortOrder ?: 0,
                 doses = existing?.let { c.catalog.dosagesFor(it.id) }.orEmpty(),
                 types = types,
                 otherNames = all.filter { it.id != existing?.id }.map { it.name },
@@ -90,14 +93,23 @@ class MedicationEditViewModel(private val c: AppContainer) : ViewModel() {
 
     fun save() {
         val f = _form.value
+        if (f.saving) return
         Validators.name(f.name, f.otherNames)?.let { e ->
             _form.update { it.copy(errors = mapOf("name" to e)) }
             return
         }
+        _form.update { it.copy(saving = true) }
         viewModelScope.launch {
             c.catalog.saveMedication(
-                MedicationEntity(id = f.id, name = f.name.trim(), typeId = f.typeId, visible = f.visible,
-                    isBuiltIn = f.isBuiltIn, note = f.note.trim()),
+                MedicationEntity(
+                    id = f.id,
+                    name = f.name.trim(),
+                    typeId = f.typeId,
+                    visible = f.visible,
+                    isBuiltIn = f.isBuiltIn,
+                    note = f.note.trim(),
+                    sortOrder = f.sortOrder,
+                ),
                 f.doses,
             )
             _form.update { it.copy(saved = true) }

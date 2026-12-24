@@ -1,5 +1,6 @@
 package app.tidemark.ui.screens.settings
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -27,12 +28,14 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -62,7 +65,7 @@ fun SitesScreen(vm: MainViewModel, nav: Nav) {
     var adding by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<InjectionSiteEntity?>(null) }
     var pendingDelete by remember { mutableStateOf<InjectionSiteEntity?>(null) }
-    var deleteShotCount by remember { mutableStateOf(0) }
+    var deleteShotCount by remember { mutableIntStateOf(0) }
 
     ScreenScaffold(
         title = stringResource(R.string.settings_sites),
@@ -97,9 +100,11 @@ fun SitesScreen(vm: MainViewModel, nav: Nav) {
                 items(ordered, key = { it.id }) { site ->
                     val index = ordered.indexOf(site)
                     Column {
-                        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically) {
-                            ColorDot(site.colorHex, 14.dp)
+                        Row(
+                            Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            ColorDot(site.colorHex, size = 14.dp)
                             Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
                                 Text(site.name, style = MaterialTheme.typography.bodyLarge)
@@ -110,15 +115,22 @@ fun SitesScreen(vm: MainViewModel, nav: Nav) {
                                 if (labels.isNotEmpty()) Text(labels.joinToString(" · "), style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.primary)
                             }
+                            Spacer(Modifier.width(8.dp))
+                            Switch(checked = site.visible, onCheckedChange = { want ->
+                                scope.launch { vm.container.catalog.updateSites(listOf(site.copy(visible = want))) }
+                            })
+                        }
+                        Row(
+                            Modifier.fillMaxWidth().padding(start = 8.dp, end = 4.dp, bottom = 4.dp),
+                            horizontalArrangement = Arrangement.End,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
                             IconButton(enabled = index > 0, onClick = {
                                 scope.launch { vm.container.catalog.reorderSites(ordered.toMutableList().also { it.add(index - 1, it.removeAt(index)) }) }
                             }) { Icon(Icons.Default.KeyboardArrowUp, stringResource(R.string.action_move_up)) }
                             IconButton(enabled = index < ordered.lastIndex, onClick = {
                                 scope.launch { vm.container.catalog.reorderSites(ordered.toMutableList().also { it.add(index + 1, it.removeAt(index)) }) }
                             }) { Icon(Icons.Default.KeyboardArrowDown, stringResource(R.string.action_move_down)) }
-                            Switch(checked = site.visible, onCheckedChange = { want ->
-                                scope.launch { vm.container.catalog.updateSites(listOf(site.copy(visible = want))) }
-                            })
                             IconButton(onClick = { editing = site }) { Icon(Icons.Outlined.Edit, stringResource(R.string.action_edit)) }
                             if (!site.isBuiltIn) IconButton(onClick = {
                                 scope.launch { deleteShotCount = vm.container.catalog.shotCountForSite(site.id); pendingDelete = site }
@@ -165,7 +177,8 @@ fun SitesScreen(vm: MainViewModel, nav: Nav) {
     pendingDelete?.let { site ->
         ConfirmDialog(
             stringResource(R.string.sites_delete_title, site.name),
-            if (deleteShotCount > 0) stringResource(R.string.sites_delete_body_used, deleteShotCount) else stringResource(R.string.sites_delete_body),
+            if (deleteShotCount > 0) pluralStringResource(R.plurals.sites_delete_body_used, deleteShotCount, deleteShotCount)
+            else stringResource(R.string.sites_delete_body),
             stringResource(R.string.action_delete),
             onConfirm = { scope.launch { vm.container.catalog.deleteSite(site) } },
             onDismiss = { pendingDelete = null },

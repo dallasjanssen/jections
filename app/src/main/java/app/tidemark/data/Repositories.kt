@@ -146,20 +146,29 @@ fun MedicationTypeEntity.toProfile(): PkProfile {
     val pop = if (pkStructure == PkStructure.TWO_COMPARTMENT.name) {
         val ka = popKaPerH; val cl = popClearanceLPerH; val q = popInterCompartmentalLPerH
         val vc = popCentralVolumeL; val vp = popPeripheralVolumeL; val ref = popReferenceWeightKg
-        if (ka != null && cl != null && q != null && vc != null && vp != null && ref != null) {
+        val clExp = popClearanceWeightExponent ?: 1.0
+        val volExp = popVolumeWeightExponent ?: 1.0
+        if (ka != null && cl != null && q != null && vc != null && vp != null && ref != null &&
+            ka.isFinite() && ka > 0 && cl.isFinite() && cl > 0 && q.isFinite() && q > 0 &&
+            vc.isFinite() && vc > 0 && vp.isFinite() && vp > 0 && ref.isFinite() && ref > 0 &&
+            clExp.isFinite() && volExp.isFinite()
+        ) {
             PopPkParameters(
                 absorptionRatePerH = ka, clearanceLPerH = cl, interCompartmentalLPerH = q,
                 centralVolumeL = vc, peripheralVolumeL = vp, referenceWeightKg = ref,
-                clearanceWeightExponent = popClearanceWeightExponent ?: 1.0,
-                volumeWeightExponent = popVolumeWeightExponent ?: 1.0,
+                clearanceWeightExponent = clExp,
+                volumeWeightExponent = volExp,
             )
         } else null
     } else null
+    val safeBioavailability = bioavailability.takeIf { it.isFinite() && it > 0.0 && it <= 1.0 } ?: 1.0
+    val safeTmaxHours = tmaxHours.takeIf { it.isFinite() && it > 0.0 } ?: 24.0
+    val safeHalfLifeHours = halfLifeHours.takeIf { it.isFinite() && it > 0.0 } ?: 120.0
     return PkProfile(
         typeId = id,
-        bioavailability = bioavailability,
-        tmaxHours = tmaxHours,
-        halfLifeHours = halfLifeHours,
+        bioavailability = safeBioavailability,
+        tmaxHours = safeTmaxHours,
+        halfLifeHours = safeHalfLifeHours,
         structure = if (pop != null) PkStructure.TWO_COMPARTMENT else PkStructure.BATEMAN,
         popPk = pop,
     )
@@ -180,7 +189,10 @@ class ShotRepository(private val db: TidemarkDatabase) {
     suspend fun save(shot: ShotEntity): Long =
         if (shot.id == 0L) dao.insert(shot) else { dao.update(shot); shot.id }
 
-    suspend fun delete(ids: List<Long>) = dao.deleteIds(ids)
+    suspend fun delete(ids: List<Long>) {
+        if (ids.isEmpty()) return
+        db.withTransaction { ids.chunked(500).forEach { dao.deleteIds(it) } }
+    }
 
     suspend fun markTaken(id: Long, nowMs: Long = System.currentTimeMillis(), zone: ZoneId = ZoneId.systemDefault()) =
         dao.markTaken(id, nowMs, zone.id)
@@ -190,6 +202,7 @@ class ShotRepository(private val db: TidemarkDatabase) {
 data class DayEntry(val record: DayRecordEntity, val sideEffects: List<DaySideEffectEntity>) {
     val isEmpty: Boolean
         get() = record.notes.isBlank() && record.caloriesKcal == null && record.proteinG == null &&
+            record.carbsG == null && record.fiberG == null &&
             record.waterMl == null && record.weightKg == null && sideEffects.isEmpty()
 }
 
@@ -222,8 +235,15 @@ class DayRepository(private val db: TidemarkDatabase) {
         save(d.copy(record = d.record.copy(weightKg = kg)), nowMs)
     }
 
-    suspend fun deleteDays(dates: List<String>) = dao.deleteRecords(dates)
-    suspend fun deleteSideEffectIds(ids: List<Long>) = dao.deleteSideEffectIds(ids)
+    suspend fun deleteDays(dates: List<String>) {
+        if (dates.isEmpty()) return
+        db.withTransaction { dates.chunked(500).forEach { dao.deleteRecords(it) } }
+    }
+
+    suspend fun deleteSideEffectIds(ids: List<Long>) {
+        if (ids.isEmpty()) return
+        db.withTransaction { ids.chunked(500).forEach { dao.deleteSideEffectIds(it) } }
+    }
 
     /**
      * Imported values fill only fields that are empty for that day, so a manual entry always wins

@@ -85,7 +85,7 @@ object Results {
         return WeightMetrics(
             startKg = start.kg, startDate = start.date,
             currentKg = current.kg, currentDate = current.date,
-            changeKg = change, percentChange = change / start.kg * 100,
+            changeKg = change, percentChange = if (start.kg > 0) change / start.kg * 100 else 0.0,
             avgChangePerWeekKg = perWeek,
             bmi = Units.bmi(current.kg, heightInches),
             goalKg = goalKg, remainingKg = remaining, goalProgress = progress,
@@ -197,10 +197,10 @@ object Results {
             // "At or below" ignores the range size: the goal itself is the ceiling.
             MaintenanceMode.AT_OR_BELOW -> Double.NEGATIVE_INFINITY to goalKg
         }
-        val inRange = after.count { it.kg in low..high }
+        val inRange = after.count { it.kg >= low - 1e-9 && it.kg <= high + 1e-9 }
         return MaintenanceStats(
             startDate = startDate,
-            durationDays = Duration.between(startDate.atStartOfDay(), today.atStartOfDay()).toDays(),
+            durationDays = Duration.between(startDate.atStartOfDay(), today.atStartOfDay()).toDays().coerceAtLeast(0),
             weighInDays = after.size,
             daysInRange = inRange,
             daysAtOrBelowGoal = after.count { it.kg <= goalKg + 1e-9 },

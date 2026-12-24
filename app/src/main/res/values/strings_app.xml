@@ -168,7 +168,6 @@
     <string name="settings_sites_enabled">in rotation</string>
     <string name="settings_side_effects">Side effects</string>
     <string name="settings_schedule">Days between shots</string>
-    <string name="settings_schedule_value">Every %1$d days</string>
     <string name="settings_notifications">Shot reminder</string>
     <string name="settings_body">Height and goals</string>
     <string name="settings_units">Measurement units</string>
@@ -190,7 +189,10 @@
     <string name="medications_hint">Switch off anything you don\'t use to keep the shot form short. Your history is never changed.</string>
     <string name="medications_delete_title">Delete %1$s?</string>
     <string name="medications_delete_body">The medication is removed from the list you choose from.</string>
-    <string name="medications_delete_body_used">%1$d logged shots use this medication. Their name and dose stay in your history, but they will no longer link to it.</string>
+    <plurals name="medications_delete_body_used">
+        <item quantity="one">%1$d logged shot uses this medication. Its name and dose stay in your history, but it will no longer link to it.</item>
+        <item quantity="other">%1$d logged shots use this medication. Their name and dose stay in your history, but they will no longer link to it.</item>
+    </plurals>
     <string name="medication_new">New medication</string>
     <string name="medication_edit">Edit medication</string>
     <string name="medication_doses">Doses</string>
@@ -200,7 +202,10 @@
     <string name="medication_history_note">Each shot stores its own medication name, dose and colour, so editing or deleting here never changes your history.</string>
     <string name="medication_delete_dose_title">Delete %1$s?</string>
     <string name="medication_delete_dose_body">The dose is removed from the quick-pick list.</string>
-    <string name="medication_delete_dose_used">%1$d logged shots use this dose. They stay in your history exactly as recorded.</string>
+    <plurals name="medication_delete_dose_used">
+        <item quantity="one">%1$d logged shot uses this dose. It stays in your history exactly as recorded.</item>
+        <item quantity="other">%1$d logged shots use this dose. They stay in your history exactly as recorded.</item>
+    </plurals>
 
     <!-- Sites -->
     <string name="sites_add">Add site</string>
@@ -216,18 +221,30 @@
     <string name="sites_unknown_note">Never suggested</string>
     <string name="sites_delete_title">Delete %1$s?</string>
     <string name="sites_delete_body">The site is removed from your rotation.</string>
-    <string name="sites_delete_body_used">%1$d shots used this site. The site name stays in those records.</string>
+    <plurals name="sites_delete_body_used">
+        <item quantity="one">%1$d shot used this site. The site name stays in that record.</item>
+        <item quantity="other">%1$d shots used this site. The site name stays in those records.</item>
+    </plurals>
 
     <!-- Side effects -->
     <string name="side_effects_add">Add side effect</string>
     <string name="side_effects_hint">Switch on the ones you want to see in the day editor, and add your own.</string>
     <string name="side_effects_delete_title">Delete %1$s?</string>
     <string name="side_effects_delete_body">It is removed from the list you choose from.</string>
-    <string name="side_effects_delete_used">It is recorded on %1$d days. Those records keep the name.</string>
+    <plurals name="side_effects_delete_used">
+        <item quantity="one">It is recorded on %1$d day. That record keeps the name.</item>
+        <item quantity="other">It is recorded on %1$d days. Those records keep the name.</item>
+    </plurals>
 
     <!-- Schedule -->
-    <string name="schedule_value">Every %1$d days</string>
-    <string name="schedule_preset">%1$d days</string>
+    <plurals name="schedule_every_days">
+        <item quantity="one">Every day</item>
+        <item quantity="other">Every %1$d days</item>
+    </plurals>
+    <plurals name="schedule_preset_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
     <string name="schedule_hint">Used to work out your next shot when you haven\'t planned one. A planned shot always takes priority.</string>
 
     <!-- Units -->
@@ -315,12 +332,14 @@
     <string name="health_open_store">Get Health Connect</string>
     <string name="health_no_permission">No read permission granted yet.</string>
     <string name="health_grant">Choose what to share</string>
-    <string name="health_granted">%1$d data types shared with Tidemark</string>
+    <string name="health_manage_permissions">Manage permissions</string>
+    <plurals name="health_granted">
+        <item quantity="one">%1$d data type shared with Tidemark</item>
+        <item quantity="other">%1$d data types shared with Tidemark</item>
+    </plurals>
     <string name="health_import_now">Import health data</string>
-    <string name="health_import_success">Updated %1$d days (%2$s to %3$s).</string>
     <!-- Formatted in code after an import finishes; keep %d and both %s in this order. -->
-    <string name="health_import_success_format">Updated %d days (%s to %s).</string>
-    <string name="health_import_failed">Import failed: %1$s</string>
+    <string name="health_import_success_format">Updated %1$d days (%2$s to %3$s).</string>
     <!-- Formatted in code after an import finishes; keep the %s. -->
     <string name="health_import_failed_format">Import failed: %s</string>
     <string name="health_last_import">Last imported %1$s</string>
@@ -349,16 +368,19 @@
     <string name="data_delete_all_help">Clears every shot and entry on this device</string>
     <string name="data_delete_all_title">Delete everything?</string>
     <string name="data_delete_all_body">Every shot, day entry, custom medication and site on this device is deleted. This can\'t be undone. Export a backup first if you might want this data back.</string>
+    <string name="data_delete_all_confirm_title_2">Are you sure?</string>
+    <string name="data_delete_all_confirm_body_2">All shots, daily entries, settings, goals and reminders on this device will be permanently deleted.</string>
     <string name="data_delete_all_confirm">Delete everything</string>
     <string name="data_deleted">All data deleted.</string>
     <string name="data_export_done">Saved.</string>
-    <string name="data_export_failed">Could not save: %1$s</string>
     <!-- Formatted in code after an export finishes; keep the %s. -->
     <string name="data_export_failed_format">Could not save: %s</string>
     <string name="data_import_mode_title">How should this be restored?</string>
     <string name="data_import_mode_body">Merge keeps what you already have and adds anything missing. Replace deletes everything on this device first and restores the backup exactly, including settings.</string>
     <string name="data_import_merge">Merge</string>
     <string name="data_import_replace">Replace everything</string>
+    <string name="data_import_replace_confirm_title">Replace all data?</string>
+    <string name="data_import_replace_confirm_body">This deletes every shot, day entry, setting and custom item currently on this device before restoring the backup. It can\'t be undone.</string>
     <string name="data_import_summary_title">Restore finished</string>
     <string name="data_import_counts">%1$s: %2$d added, %3$d already there, %4$d skipped</string>
     <string name="data_days">Day entries</string>
@@ -375,11 +397,13 @@
     <string name="data_import_added_side_effects">Side effects added: %1$s</string>
     <string name="data_import_added_doses">Dose presets added: %1$s</string>
     <string name="data_import_unmapped">Not imported, nowhere to store it: %1$s</string>
-    <string name="data_import_failed">Restore failed: %1$s</string>
     <!-- Formatted in code after a restore finishes; keep the %s. -->
     <string name="data_import_failed_format">Restore failed: %s</string>
     <string name="records_hint">This is the raw list of everything stored. Select entries to delete them.</string>
-    <string name="records_delete_title">Delete %1$d records?</string>
+    <plurals name="records_delete_title">
+        <item quantity="one">Delete %1$d record?</item>
+        <item quantity="other">Delete %1$d records?</item>
+    </plurals>
     <string name="records_delete_body">The selected entries are removed. This can\'t be undone.</string>
 
     <!-- Report -->
@@ -395,7 +419,6 @@
     <string name="report_sections">Sections</string>
     <string name="report_create">Create and share PDF</string>
     <string name="report_share">Share report</string>
-    <string name="report_failed">Could not create the report: %1$s</string>
     <!-- Formatted in code after the PDF is built; keep the %s. -->
     <string name="report_failed_format">Could not create the report: %s</string>
     <string name="report_title">Tidemark report</string>
@@ -450,8 +473,6 @@
     <string name="onboarding_reminders_body">Tidemark can remind you before a shot is due. That is the only notification it ever sends.</string>
     <string name="onboarding_enable_reminders">Turn on shot reminders</string>
     <string name="onboarding_import_body">Already have a Tidemark backup? Restore it from Settings → Manage my data.</string>
-
-    <string name="file_provider_authority">app.tidemark.files</string>
 
     <string-array name="privacy_paragraphs">
         <item>Tidemark stores everything in a database on this device. There is no account and no server.</item>

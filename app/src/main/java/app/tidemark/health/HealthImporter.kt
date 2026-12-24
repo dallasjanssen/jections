@@ -2,6 +2,7 @@ package app.tidemark.health
 
 import android.content.Context
 import androidx.health.connect.client.HealthConnectClient
+import androidx.health.connect.client.HealthConnectFeatures
 import androidx.health.connect.client.permission.HealthPermission
 import androidx.health.connect.client.records.HydrationRecord
 import androidx.health.connect.client.records.NutritionRecord
@@ -13,6 +14,7 @@ import app.tidemark.data.DayRepository
 import app.tidemark.data.ImportedDay
 import app.tidemark.data.SettingsRepository
 import app.tidemark.data.ShotRepository
+import kotlinx.coroutines.CancellationException
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -52,6 +54,15 @@ class HealthImporter(
 
     private fun client() = HealthConnectClient.getOrCreate(context)
 
+    fun isHistoryFeatureAvailable(): Boolean =
+        availability() == HealthAvailability.AVAILABLE && runCatching {
+            client().features.getFeatureStatus(HealthConnectFeatures.FEATURE_READ_HEALTH_DATA_HISTORY) ==
+                HealthConnectFeatures.FEATURE_STATUS_AVAILABLE
+        }.getOrDefault(false)
+
+    fun requestablePermissions(): Set<String> =
+        if (isHistoryFeatureAvailable()) permissions + HealthPermission.PERMISSION_READ_HEALTH_DATA_HISTORY else permissions
+
     suspend fun grantedPermissions(): Set<String> =
         if (availability() == HealthAvailability.AVAILABLE) client().permissionController.getGrantedPermissions() else emptySet()
 
@@ -61,8 +72,9 @@ class HealthImporter(
      * granted unless the user grants history access; older days simply come back empty.
      */
     suspend fun defaultStart(today: LocalDate, zone: ZoneId): LocalDate {
-        val first = shots.all().minOfOrNull { it.occurredAtEpochMs }
-        return first?.let { Instant.ofEpochMilli(it).atZone(zone).toLocalDate() } ?: today.minusMonths(6)
+        val first = shots.all().filter { it.wasTaken }.minOfOrNull { it.occurredAtEpochMs }
+        val candidate = first?.let { Instant.ofEpochMilli(it).atZone(zone).toLocalDate() } ?: today.minusMonths(6)
+        return minOf(candidate, today)
     }
 
     suspend fun import(
@@ -74,8 +86,9 @@ class HealthImporter(
         val availability = availability()
         if (availability != HealthAvailability.AVAILABLE) return HealthImportResult.Unavailable(availability)
         val granted = grantedPermissions()
-        if (granted.isEmpty()) return HealthImportResult.NoPermission
-        val start = from ?: defaultStart(to, zone)
+        if (granted.intersect(permissions).isEmpty()) return HealthImportResult.NoPermission
+        val rawStart = minOf(from ?: defaultStart(to, zone), to)
+        val start = effectiveStart(rawStart, to, HealthPermission.PERMISSION_READ_HEALTH_DATA_HISTORY in granted)
         return try {
             val c = client()
             val values = mutableMapOf<LocalDate, ImportedDay>()
@@ -122,7 +135,7 @@ class HealthImporter(
                         if (prev == null || w.time.isAfter(prev.first)) latestPerDay[date] = w.time to w.weight.inKilograms
                     }
                     token = resp.pageToken
-                } while (token != null)
+                } while (!token.isNullOrEmpty())
                 latestPerDay.forEach { (date, v) ->
                     values[date] = (values[date] ?: ImportedDay()).copy(weightKg = v.second)
                 }
@@ -131,6 +144,8 @@ class HealthImporter(
             val changed = days.mergeImported(values, nowMs)
             settings.update { it.copy(healthLastImportMs = nowMs) }
             HealthImportResult.Success(changed, start, to)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: SecurityException) {
             HealthImportResult.NoPermission
         } catch (e: Exception) {
@@ -140,5 +155,10 @@ class HealthImporter(
 
     companion object {
         const val PROVIDER = "com.google.android.apps.healthdata"
+
+        internal fun effectiveStart(requested: LocalDate, to: LocalDate, hasHistory: Boolean): LocalDate {
+            val clamped = minOf(requested, to)
+            return if (hasHistory) clamped else maxOf(clamped, to.minusDays(29))
+        }
     }
 }

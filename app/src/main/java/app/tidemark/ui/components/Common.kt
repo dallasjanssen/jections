@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -73,6 +75,7 @@ fun ScreenScaffold(
     onBack: (() -> Unit)?,
     actions: @Composable RowScope.() -> Unit = {},
     floatingActionButton: @Composable () -> Unit = {},
+    snackbarHost: @Composable () -> Unit = {},
     content: @Composable (PaddingValues) -> Unit,
 ) {
     val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
@@ -96,6 +99,7 @@ fun ScreenScaffold(
             )
         },
         floatingActionButton = floatingActionButton,
+        snackbarHost = snackbarHost,
         content = content,
     )
 }
@@ -164,7 +168,7 @@ fun EmptyState(
 }
 
 @Composable
-fun ColorDot(hex: String?, size: Dp = 12.dp, modifier: Modifier = Modifier) {
+fun ColorDot(hex: String?, modifier: Modifier = Modifier, size: Dp = 12.dp) {
     Box(modifier.size(size).background(parseColor(hex, MaterialTheme.colorScheme.outline), CircleShape))
 }
 
@@ -223,7 +227,7 @@ fun SettingsRow(
 fun SwitchRow(title: String, checked: Boolean, onChange: (Boolean) -> Unit, subtitle: String? = null, enabled: Boolean = true) {
     Row(
         Modifier.fillMaxWidth().heightIn(min = 56.dp)
-            .clickable(enabled = enabled, role = Role.Switch) { onChange(!checked) }
+            .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onChange)
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -236,9 +240,13 @@ fun SwitchRow(title: String, checked: Boolean, onChange: (Boolean) -> Unit, subt
 }
 
 @Composable
-fun SectionHeader(text: String) {
-    Text(text, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 4.dp))
+fun SectionHeader(text: String, horizontalPadding: Dp = 16.dp) {
+    Text(
+        text,
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(start = horizontalPadding, end = horizontalPadding, top = 20.dp, bottom = 4.dp),
+    )
 }
 
 @Composable
@@ -313,21 +321,38 @@ fun InfoNote(text: String, modifier: Modifier = Modifier) {
     }
 }
 
+private fun colorName(hex: String): String = when (hex.uppercase()) {
+    "#2BA59B" -> "Teal"
+    "#3A86D4" -> "Blue"
+    "#5B5FD6" -> "Indigo"
+    "#8E52C9" -> "Purple"
+    "#C2489A" -> "Magenta"
+    "#E0604A" -> "Coral"
+    "#D9922B" -> "Amber"
+    "#6E9F2E" -> "Green"
+    else -> hex
+}
+
 /** Swatch grid; selected swatch shows a check and is announced to screen readers. */
 @Composable
 fun ColorSwatches(colors: List<String>, selected: String?, onSelect: (String) -> Unit, modifier: Modifier = Modifier) {
-    FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         colors.forEach { hex ->
             val isSel = hex.equals(selected, ignoreCase = true)
             Box(
-                Modifier.size(40.dp)
-                    .background(parseColor(hex), CircleShape)
-                    .then(if (isSel) Modifier.border(3.dp, MaterialTheme.colorScheme.onSurface, CircleShape) else Modifier)
-                    .clickable(role = Role.RadioButton) { onSelect(hex) }
-                    .semantics { contentDescription = hex },
+                Modifier.size(48.dp)
+                    .selectable(selected = isSel, role = Role.RadioButton, onClick = { onSelect(hex) })
+                    .semantics { contentDescription = colorName(hex) },
                 contentAlignment = Alignment.Center,
             ) {
-                if (isSel) Icon(Icons.Default.Check, null, tint = Color.White)
+                Box(
+                    Modifier.size(36.dp)
+                        .background(parseColor(hex), CircleShape)
+                        .then(if (isSel) Modifier.border(3.dp, MaterialTheme.colorScheme.onSurface, CircleShape) else Modifier),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (isSel) Icon(Icons.Default.Check, null, tint = Color.White)
+                }
             }
         }
     }

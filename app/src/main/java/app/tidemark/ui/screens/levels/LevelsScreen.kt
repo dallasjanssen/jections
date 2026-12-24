@@ -74,7 +74,7 @@ fun LevelsScreen(vm: MainViewModel, nav: Nav) {
                 val endMs = now + 7 * 86_400_000L
                 val summary = remember(d, selectedType) { d.engine.summary(d.events(selectedType), now) }
                 val color = MaterialTheme.colorScheme.primary.toArgb()
-                val spec = remember(d, selectedType, period) {
+                val spec = remember(d, selectedType, period, color) {
                     LevelCharts.spec(d, selectedType, startMs, endMs, now, color,
                         formatX = { fmt.shortDate(fmt.localDate(it)) }, formatY = { fmt.number(it, 1) })
                 }
@@ -112,6 +112,7 @@ fun LevelsScreen(vm: MainViewModel, nav: Nav) {
                     Spacer(Modifier.height(12.dp))
                     ChartView(spec, stringResource(R.string.levels_chart_description, fmt.level(summary.currentMg)), height = 230.dp,
                         describe = { x, y -> fmt.dateTime(x) + " · " + fmt.level(y) })
+                    Spacer(Modifier.height(6.dp))
                     Text(stringResource(R.string.levels_dashed_note), style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }

@@ -66,7 +66,7 @@ class FileExports(private val context: Context) {
         val dir = File(context.cacheDir, "reports").apply { mkdirs(); listFiles()?.forEach { it.delete() } }
         val file = File(dir, "tidemark-report-${options.from}_${options.to}.pdf")
         file.outputStream().use { out -> PdfReport(context, Fmt(context)).write(data, options, out) }
-        val uri = FileProvider.getUriForFile(context, context.getString(R.string.file_provider_authority), file)
+        val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
         Intent(Intent.ACTION_SEND).apply {
             type = "application/pdf"
             putExtra(Intent.EXTRA_STREAM, uri)

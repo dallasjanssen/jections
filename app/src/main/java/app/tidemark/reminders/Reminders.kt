@@ -66,7 +66,11 @@ class ReminderScheduler(
         alarms.cancel(pi)
         val at = nextReminderAt() ?: return
         if (canScheduleExact()) {
-            alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
+            try {
+                alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
+            } catch (_: SecurityException) {
+                alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
+            }
         } else {
             alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
         }
@@ -92,15 +96,17 @@ class ReminderScheduler(
         fun title(context: Context, r: ReminderSettings) = r.title.ifBlank { context.getString(R.string.reminder_default_title) }
         fun message(context: Context, r: ReminderSettings) = r.message.ifBlank { context.getString(R.string.reminder_default_message) }
 
-        fun post(context: Context, r: ReminderSettings) {
+        fun post(context: Context, r: ReminderSettings, plannedShotId: Long? = null) {
             if (Build.VERSION.SDK_INT >= 33 &&
                 ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
             ) return
             ensureChannel(context)
+            val intent = Intent(context, MainActivity::class.java)
+                .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                .putExtra(MainActivity.EXTRA_DESTINATION, MainActivity.DEST_LOG_SHOT)
+                .apply { if (plannedShotId != null) putExtra(MainActivity.EXTRA_SHOT_ID, plannedShotId) }
             val open = PendingIntent.getActivity(
-                context, 2, Intent(context, MainActivity::class.java)
-                    .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-                    .putExtra(MainActivity.EXTRA_DESTINATION, MainActivity.DEST_LOG_SHOT),
+                context, 2, intent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             )
             val n = NotificationCompat.Builder(context, CHANNEL_ID)
@@ -125,7 +131,7 @@ class ReminderReceiver : BroadcastReceiver() {
         app.appScope.launch {
             try {
                 val r = context.container.settings.currentReminder()
-                if (r.enabled) ReminderScheduler.post(context, r)
+                if (r.enabled) ReminderScheduler.post(context, r, context.container.shots.earliestPlanned()?.id)
             } finally {
                 pending.finish()
             }
@@ -136,6 +142,16 @@ class ReminderReceiver : BroadcastReceiver() {
 /** Alarms do not survive reboot, app updates or clock changes; re-arm on each. */
 class RescheduleReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        val expected = when (intent.action) {
+            Intent.ACTION_BOOT_COMPLETED,
+            Intent.ACTION_MY_PACKAGE_REPLACED,
+            Intent.ACTION_TIMEZONE_CHANGED,
+            Intent.ACTION_TIME_CHANGED,
+            -> true
+            else -> Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                intent.action == AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED
+        }
+        if (!expected) return
         val pending = goAsync()
         val app = context.applicationContext as TidemarkApp
         app.appScope.launch {

@@ -8,6 +8,7 @@ import androidx.glance.GlanceId
 import androidx.glance.appwidget.state.getAppWidgetState
 import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.glance.state.PreferencesGlanceStateDefinition
+import kotlinx.coroutines.CancellationException
 
 data class WidgetConfig(val typeId: String? = null, val weeks: Int = 3)
 
@@ -17,9 +18,13 @@ object WidgetConfigStore {
     private val weeksKey = intPreferencesKey("weeks")
 
     suspend fun read(context: Context, id: GlanceId): WidgetConfig {
-        val prefs: Preferences? = runCatching {
+        val prefs: Preferences? = try {
             getAppWidgetState(context, PreferencesGlanceStateDefinition, id)
-        }.getOrNull()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Throwable) {
+            null
+        }
         return WidgetConfig(typeId = prefs?.get(typeKey), weeks = prefs?.get(weeksKey) ?: 3)
     }
 

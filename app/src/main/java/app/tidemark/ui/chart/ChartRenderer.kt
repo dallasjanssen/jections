@@ -7,6 +7,7 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Shader
+import androidx.core.graphics.withClip
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -62,9 +63,16 @@ object ChartRenderer {
 
     data class Layout(val plot: RectF, val yMin: Double, val yMax: Double, val xStart: Long, val xEnd: Long) {
         fun px(x: Long): Float = plot.left + (x - xStart).toFloat() / max(1, xEnd - xStart) * plot.width()
-        fun py(y: Double): Float = plot.bottom - ((y - yMin) / (yMax - yMin)).toFloat() * plot.height()
-        fun xAt(px: Float): Long = xStart + ((px - plot.left) / plot.width() * (xEnd - xStart)).toLong()
+        fun py(y: Double): Float = if (yMax <= yMin) plot.bottom else plot.bottom - ((y - yMin) / (yMax - yMin)).toFloat() * plot.height()
+        fun xAt(px: Float): Long = if (plot.width() <= 0f) xStart else xStart + ((px - plot.left) / plot.width() * (xEnd - xStart)).toLong()
     }
+
+    /** Closest point to [x] across all series, paired with its series color. */
+    fun nearestPoint(spec: ChartSpec, x: Long): Pair<ChartPoint, Int>? =
+        spec.series
+            .asSequence()
+            .flatMap { s -> s.points.asSequence().map { pt -> pt to s.color } }
+            .minByOrNull { (pt, _) -> abs(pt.x - x) }
 
     fun layout(spec: ChartSpec, width: Float, height: Float, style: ChartStyle): Layout {
         val d = style.density
@@ -78,7 +86,9 @@ object ChartRenderer {
         val yMin = if (spec.yMinFloor != null && lo >= spec.yMinFloor) max(spec.yMinFloor, floor(lo / step) * step) else floor(lo / step) * step
         val yMax = ceil(hi / step) * step + if (hi % step == 0.0) step * 0.15 else 0.0
         val textPaint = Paint().apply { textSize = style.textSizeSp * d }
-        val labelWidth = if (spec.showAxes) textPaint.measureText(spec.formatY(yMax)) + 8 * d else 2 * d
+        val labelWidth = if (spec.showAxes) {
+            maxOf(textPaint.measureText(spec.formatY(yMin)), textPaint.measureText(spec.formatY(yMax))) + 8 * d
+        } else 2 * d
         val bottom = if (spec.showAxes) height - (style.textSizeSp + 10) * d else height - 4 * d
         return Layout(RectF(labelWidth, 8 * d, width - 6 * d, bottom), yMin, yMax, spec.xStart, spec.xEnd)
     }
@@ -99,7 +109,8 @@ object ChartRenderer {
         if (spec.showAxes) {
             val step = niceStep((l.yMax - l.yMin) / 4)
             var y = l.yMin
-            while (y <= l.yMax + 1e-9) {
+            var count = 0
+            while (y <= l.yMax + 1e-9 && count++ < 30) {
                 val py = l.py(y)
                 canvas.drawLine(l.plot.left, py, l.plot.right, py, grid)
                 val label = spec.formatY(y)
@@ -111,7 +122,9 @@ object ChartRenderer {
                 val x = spec.xStart + (spec.xEnd - spec.xStart) * i / (n - 1)
                 val label = spec.formatX(x)
                 val w = text.measureText(label)
-                val px = l.px(x).coerceIn(l.plot.left + w / 2, l.plot.right - w / 2)
+                val minX = l.plot.left + w / 2
+                val maxX = max(minX, l.plot.right - w / 2)
+                val px = l.px(x).coerceIn(minX, maxX)
                 canvas.drawText(label, px - w / 2, height - 2 * d, text)
             }
         }
@@ -124,10 +137,9 @@ object ChartRenderer {
             canvas.drawLine(l.px(nx), l.plot.top, l.px(nx), l.plot.bottom, p)
         }
 
-        canvas.save()
-        canvas.clipRect(l.plot.left, l.plot.top - 4 * d, l.plot.right + 4 * d, l.plot.bottom + 1)
-        spec.series.forEach { s -> drawSeries(canvas, l, s, d) }
-        canvas.restore()
+        canvas.withClip(l.plot.left, l.plot.top - 4 * d, l.plot.right + 4 * d, l.plot.bottom + 1) {
+            spec.series.forEach { s -> drawSeries(this, l, s, d) }
+        }
 
         val markerPaint = Paint(Paint.ANTI_ALIAS_FLAG)
         spec.markers.filter { it.x in spec.xStart..spec.xEnd }.forEach { m ->
@@ -135,14 +147,13 @@ object ChartRenderer {
             canvas.drawCircle(l.px(m.x), l.plot.bottom, 3.5f * d, markerPaint)
         }
 
-        if (highlightX != null && spec.series.isNotEmpty()) {
-            val s = spec.series.first()
-            s.points.minByOrNull { abs(it.x - highlightX) }?.let { pt ->
+        if (highlightX != null) {
+            nearestPoint(spec, highlightX)?.let { (pt, color) ->
                 val px = l.px(pt.x); val py = l.py(pt.y)
-                val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = style.highlight; strokeWidth = 1.5f * d }
+                val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = style.highlight; strokeWidth = 1.5f * d }
                 canvas.drawLine(px, l.plot.top, px, l.plot.bottom, line)
-                canvas.drawCircle(px, py, 5 * d, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = s.color })
-                canvas.drawCircle(px, py, 2.5f * d, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFFFFF.toInt() })
+                canvas.drawCircle(px, py, 5 * d, Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color })
+                canvas.drawCircle(px, py, 2.5f * d, Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = 0xFFFFFFFF.toInt() })
             }
         }
         return l

@@ -26,6 +26,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -115,7 +116,7 @@ fun AllRecordsScreen(vm: MainViewModel, nav: Nav) {
     }
 
     if (confirmDelete) ConfirmDialog(
-        stringResource(R.string.records_delete_title, selected.size),
+        pluralStringResource(R.plurals.records_delete_title, selected.size, selected.size),
         stringResource(R.string.records_delete_body),
         stringResource(R.string.action_delete),
         onConfirm = {

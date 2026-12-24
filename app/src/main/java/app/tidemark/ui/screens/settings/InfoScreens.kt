@@ -12,7 +12,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -45,7 +45,7 @@ fun PrivacyScreen(nav: Nav) {
 fun HelpScreen(nav: Nav) {
     val questions = stringArrayResource(R.array.faq_questions)
     val answers = stringArrayResource(R.array.faq_answers)
-    var open by remember { mutableStateOf(-1) }
+    var open by remember { mutableIntStateOf(-1) }
     ScreenScaffold(stringResource(R.string.settings_help), onBack = nav::back) { padding ->
         ContentColumn(padding) {
             Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {

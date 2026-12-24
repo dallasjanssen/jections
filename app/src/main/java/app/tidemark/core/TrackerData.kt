@@ -61,6 +61,8 @@ data class TrackerData(
         records.mapNotNull { r -> r.weightKg?.let { WeightPoint(LocalDate.parse(r.date), it) } }.sortedBy { it.date }
     }
 
+    fun weightsUpTo(today: LocalDate): List<WeightPoint> = weights.filter { !it.date.isAfter(today) }
+
     val dayEffects: List<DaySideEffects> by lazy {
         effectsByDate.map { (d, list) -> DaySideEffects(LocalDate.parse(d), list.map { it.name to it.severity }) }
     }
@@ -101,10 +103,12 @@ data class TrackerData(
         )
     }
 
-    /** Medication most recently used, else the first visible one. */
+    /** Medication most recently used, else the user's preferred one, else the first visible one. */
     fun defaultMedication(): MedicationEntity? {
         val lastId = taken.lastOrNull()?.medicationId
-        return medications.firstOrNull { it.id == lastId && it.visible } ?: medications.firstOrNull { it.visible }
+        return medications.firstOrNull { it.id == lastId && it.visible }
+            ?: settings.preferredMedicationId?.let { pref -> medications.firstOrNull { it.id == pref && it.visible } }
+            ?: medications.firstOrNull { it.visible }
     }
 
     fun dosesFor(medicationId: Long): List<DosageEntity> =

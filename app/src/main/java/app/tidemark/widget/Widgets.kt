@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.graphics.createBitmap
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.GlanceTheme
@@ -20,6 +21,7 @@ import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.action.ActionCallback
 import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.action.actionStartActivity
+import androidx.glance.appwidget.appWidgetBackground
 import androidx.glance.appwidget.components.Scaffold
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
@@ -120,7 +122,8 @@ class LevelCompactWidget : GlanceAppWidget() {
             GlanceTheme {
                 val size = LocalSize.current
                 Column(
-                    GlanceModifier.fillMaxSize().background(GlanceTheme.colors.widgetBackground).padding(10.dp)
+                    GlanceModifier.fillMaxSize().appWidgetBackground().background(GlanceTheme.colors.widgetBackground)
+                        .cornerRadius(16.dp).padding(10.dp)
                         .clickable(actionStartActivity<MainActivity>(actionParametersOf(destinationKey to MainActivity.DEST_LEVELS))),
                     verticalAlignment = Alignment.Vertical.CenterVertically,
                 ) {
@@ -155,7 +158,8 @@ class LevelFullWidget : GlanceAppWidget() {
             GlanceTheme {
                 val size = LocalSize.current
                 Column(
-                    GlanceModifier.fillMaxSize().background(GlanceTheme.colors.widgetBackground).padding(10.dp)
+                    GlanceModifier.fillMaxSize().appWidgetBackground().background(GlanceTheme.colors.widgetBackground)
+                        .cornerRadius(16.dp).padding(10.dp)
                         .clickable(actionStartActivity<MainActivity>(actionParametersOf(destinationKey to MainActivity.DEST_LEVELS))),
                 ) {
                     Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.Vertical.CenterVertically) {
@@ -204,7 +208,7 @@ private fun renderChart(
     val density = context.resources.displayMetrics.density.coerceAtMost(2.5f)
     val w = (widthDp * density).toInt().coerceIn(40, 1200)
     val h = (heightDp * density).toInt().coerceIn(20, 600)
-    val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+    val bitmap = createBitmap(w, h)
     val canvas = Canvas(bitmap)
     val fmt = Fmt(context)
     val onSurface = context.getColor(R.color.widget_chart_axis)
@@ -233,6 +237,7 @@ class MarkTakenAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
         val shotId = parameters[shotIdKey] ?: return
         context.container.shots.markTaken(shotId)
+        context.container.reminders.reschedule()
         WidgetUpdater.updateAll(context)
     }
 }

@@ -201,7 +201,7 @@ private fun DayPanel(date: LocalDate, d: TrackerData, nav: Nav) {
             val now = System.currentTimeMillis()
             if (start <= now && d.taken.first().occurredAtEpochMs < end) {
                 val color = MaterialTheme.colorScheme.primary.toArgb()
-                val spec = remember(d, date) {
+                val spec = remember(d, date, color) {
                     LevelCharts.spec(d, typeId, start, end, now, color, formatX = { fmt.time(it) }, formatY = { fmt.number(it, 1) }, maxPoints = 96)
                 }
                 val noon = d.engine.levelAt(d.events(typeId), minOf(now, start + 12 * 3_600_000L))
@@ -216,7 +216,7 @@ private fun DayPanel(date: LocalDate, d: TrackerData, nav: Nav) {
             Button(onClick = { nav.go(Routes.day(date)) }) {
                 Text(stringResource(if (rec == null) R.string.calendar_add_entry else R.string.calendar_edit_entry))
             }
-            if (!date.isAfter(LocalDate.now())) OutlinedButton(onClick = { nav.go(Routes.newShot()) }) { Text(stringResource(R.string.action_log_shot)) }
+            if (!date.isAfter(LocalDate.now())) OutlinedButton(onClick = { nav.go(Routes.newShot(date = date)) }) { Text(stringResource(R.string.action_log_shot)) }
         }
     }
     Spacer(Modifier.width(0.dp))

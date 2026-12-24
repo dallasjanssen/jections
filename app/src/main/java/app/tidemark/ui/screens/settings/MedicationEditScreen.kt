@@ -30,12 +30,14 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -43,7 +45,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import app.tidemark.R
 import app.tidemark.data.Catalog
 import app.tidemark.data.db.DosageEntity
-import app.tidemark.data.db.MedicationEntity
 import app.tidemark.domain.ValidationError
 import app.tidemark.domain.Validators
 import app.tidemark.ui.components.ColorDot
@@ -69,7 +70,7 @@ fun MedicationEditScreen(medicationId: Long?, nav: Nav) {
     val scope = rememberCoroutineScope()
     var addingDose by remember { mutableStateOf(false) }
     var pendingDoseDelete by remember { mutableStateOf<DosageEntity?>(null) }
-    var doseShotCount by remember { mutableStateOf(0) }
+    var doseShotCount by remember { mutableIntStateOf(0) }
     LaunchedEffect(f.saved) { if (f.saved) nav.back() }
 
     ScreenScaffold(
@@ -115,19 +116,17 @@ fun MedicationEditScreen(medicationId: Long?, nav: Nav) {
                     modifier = Modifier.fillMaxWidth(), minLines = 2,
                 )
 
-                SectionHeader(stringResource(R.string.medication_doses))
+                SectionHeader(stringResource(R.string.medication_doses), horizontalPadding = 0.dp)
                 if (f.doses.isEmpty()) {
                     Text(stringResource(R.string.medication_no_doses), style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 f.doses.sortedBy { it.strengthMg }.forEach { dose ->
-                    Column {
-                        Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            ColorDot(dose.colorHex, 16.dp)
+                    Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            ColorDot(dose.colorHex, size = 16.dp)
                             Spacer(Modifier.width(12.dp))
                             Text(fmt.dose(dose.strengthMg), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-                            ColorSwatches(Catalog.dosePalette, dose.colorHex, onSelect = { hex -> vm.setDoseColor(dose, hex) },
-                                modifier = Modifier.width(180.dp))
                             IconButton(onClick = {
                                 scope.launch {
                                     doseShotCount = vm.shotCountForDose(dose.strengthMg)
@@ -135,6 +134,12 @@ fun MedicationEditScreen(medicationId: Long?, nav: Nav) {
                                 }
                             }) { Icon(Icons.Outlined.Delete, stringResource(R.string.action_delete)) }
                         }
+                        ColorSwatches(
+                            Catalog.dosePalette,
+                            dose.colorHex,
+                            onSelect = { hex -> vm.setDoseColor(dose, hex) },
+                            modifier = Modifier.padding(top = 4.dp, bottom = 8.dp),
+                        )
                         HorizontalDivider()
                     }
                 }
@@ -144,7 +149,7 @@ fun MedicationEditScreen(medicationId: Long?, nav: Nav) {
                 Spacer(Modifier.height(16.dp))
                 InfoNote(stringResource(R.string.medication_history_note))
                 Spacer(Modifier.height(16.dp))
-                Button(onClick = vm::save, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.action_save)) }
+                Button(onClick = vm::save, enabled = !f.saving, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.action_save)) }
                 Spacer(Modifier.height(24.dp))
             }
         }
@@ -181,7 +186,8 @@ fun MedicationEditScreen(medicationId: Long?, nav: Nav) {
     pendingDoseDelete?.let { dose ->
         ConfirmDialog(
             stringResource(R.string.medication_delete_dose_title, fmt.dose(dose.strengthMg)),
-            if (doseShotCount > 0) stringResource(R.string.medication_delete_dose_used, doseShotCount) else stringResource(R.string.medication_delete_dose_body),
+            if (doseShotCount > 0) pluralStringResource(R.plurals.medication_delete_dose_used, doseShotCount, doseShotCount)
+            else stringResource(R.string.medication_delete_dose_body),
             stringResource(R.string.action_delete),
             onConfirm = { vm.removeDose(dose) },
             onDismiss = { pendingDoseDelete = null },

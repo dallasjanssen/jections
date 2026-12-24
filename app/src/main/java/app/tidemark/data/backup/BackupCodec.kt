@@ -6,6 +6,7 @@ import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import java.time.LocalDate
+import java.time.ZoneId
 
 enum class BackupProblem { EMPTY, TOO_LARGE, NOT_JSON, WRONG_FORMAT, NEWER_VERSION, INVALID_CONTENT }
 
@@ -21,6 +22,7 @@ object BackupCodec {
         prettyPrint = true
         encodeDefaults = true
         ignoreUnknownKeys = true
+        coerceInputValues = true
         explicitNulls = true
     }
 
@@ -42,6 +44,7 @@ object BackupCodec {
         if (format != FORMAT) throw BackupException(BackupProblem.WRONG_FORMAT)
         val version = runCatching { root["schemaVersion"]?.jsonPrimitive?.intOrNull }.getOrNull()
             ?: throw BackupException(BackupProblem.WRONG_FORMAT)
+        if (version < 1) throw BackupException(BackupProblem.WRONG_FORMAT)
         if (version > SCHEMA_VERSION) throw BackupException(BackupProblem.NEWER_VERSION)
         val file = try {
             json.decodeFromJsonElement(BackupFile.serializer(), root)
@@ -55,11 +58,13 @@ object BackupCodec {
 
     /** Row-level checks; invalid rows are skipped by the importer and counted as failed. */
     fun isValid(s: BShot): Boolean =
-        s.dosageStrengthMg > 0 && s.dosageStrengthMg <= 1000 && s.notes.length <= 300 &&
-            (s.painLevel == null || s.painLevel in 0..10) && s.medicationName.isNotBlank()
+        s.dosageStrengthMg.isFinite() && s.dosageStrengthMg > 0 && s.dosageStrengthMg <= 1000 &&
+            s.notes.length <= 300 && (s.painLevel == null || s.painLevel in 0..10) &&
+            s.medicationName.isNotBlank() && runCatching { ZoneId.of(s.zoneId) }.isSuccess
 
     fun isValid(d: BDay): Boolean = runCatching { LocalDate.parse(d.date) }.isSuccess &&
-        listOfNotNull(d.caloriesKcal, d.proteinG, d.carbsG, d.fiberG, d.waterMl, d.weightKg)
+        (d.weightKg == null || (d.weightKg.isFinite() && d.weightKg > 0.0)) &&
+        listOfNotNull(d.caloriesKcal, d.proteinG, d.carbsG, d.fiberG, d.waterMl)
             .all { it.isFinite() && it >= 0 } &&
         d.sideEffects.all { it.severity in 1..10 && it.name.isNotBlank() }
 

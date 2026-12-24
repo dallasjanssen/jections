@@ -23,7 +23,7 @@ class AppContainer(context: Context) {
     val shots = ShotRepository(db)
     val days = DayRepository(db)
     val backup = BackupService(db, settings, BuildConfig.VERSION_NAME)
-    val legacyImport = LegacyImportService(db, catalog, shots, days)
+    val legacyImport = LegacyImportService(db, catalog, shots, days, SeedStrings.names(appContext))
     val reminders = ReminderScheduler(appContext, shots, settings)
     val health = HealthImporter(appContext, days, shots, settings)
 

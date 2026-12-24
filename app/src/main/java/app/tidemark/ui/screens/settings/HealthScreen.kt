@@ -7,16 +7,17 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -24,10 +25,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.health.connect.client.PermissionController
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.tidemark.R
 import app.tidemark.health.HealthAvailability
@@ -66,7 +70,12 @@ fun HealthScreen(vm: MainViewModel, nav: Nav) {
         availability = importer.availability()
         granted = importer.grantedPermissions()
     }
-    LaunchedEffect(Unit) { refresh() }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        scope.launch { refresh() }
+    }
+
+    val dataGranted = granted.intersect(importer.permissions)
+    val missingPermissions = importer.requestablePermissions() - granted
 
     // Format strings are read during composition (so a locale change recomposes) and formatted
     // later, when the import finishes.
@@ -105,14 +114,15 @@ fun HealthScreen(vm: MainViewModel, nav: Nav) {
                 if (availability == HealthAvailability.AVAILABLE) {
                     HorizontalDivider()
                     Column(Modifier.padding(16.dp)) {
-                        if (granted.isEmpty()) {
+                        if (dataGranted.isEmpty()) {
                             Text(stringResource(R.string.health_no_permission), style = MaterialTheme.typography.bodyMedium)
                             Spacer(Modifier.height(8.dp))
-                            Button(onClick = { permissionLauncher.launch(importer.permissions) }) {
+                            Button(onClick = { permissionLauncher.launch(importer.requestablePermissions()) }) {
                                 Text(stringResource(R.string.health_grant))
                             }
                         } else {
-                            Text(stringResource(R.string.health_granted, granted.size), style = MaterialTheme.typography.bodyMedium)
+                            Text(pluralStringResource(R.plurals.health_granted, dataGranted.size, dataGranted.size),
+                                style = MaterialTheme.typography.bodyMedium)
                             Spacer(Modifier.height(12.dp))
                             Button(
                                 enabled = !busy,
@@ -134,8 +144,17 @@ fun HealthScreen(vm: MainViewModel, nav: Nav) {
                                 },
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
-                                if (busy) CircularProgressIndicator(Modifier.height(18.dp), strokeWidth = 2.dp)
+                                if (busy) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
                                 else Text(stringResource(R.string.health_import_now))
+                            }
+                            if (missingPermissions.isNotEmpty()) {
+                                Spacer(Modifier.height(8.dp))
+                                OutlinedButton(
+                                    onClick = { permissionLauncher.launch(importer.requestablePermissions()) },
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Text(stringResource(R.string.health_manage_permissions))
+                                }
                             }
                             message?.let {
                                 Spacer(Modifier.height(8.dp))
@@ -152,7 +171,7 @@ fun HealthScreen(vm: MainViewModel, nav: Nav) {
                     HorizontalDivider()
                     SwitchRow(stringResource(R.string.health_auto), settings.healthAutoImport,
                         { v -> vm.updateSettings { it.copy(healthAutoImport = v) } }, stringResource(R.string.health_auto_help),
-                        enabled = granted.isNotEmpty())
+                        enabled = dataGranted.isNotEmpty())
                     Column(Modifier.padding(16.dp)) {
                         Text(stringResource(R.string.health_window_help), style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)

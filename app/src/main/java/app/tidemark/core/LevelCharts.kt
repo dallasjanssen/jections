@@ -1,5 +1,6 @@
 package app.tidemark.core
 
+import androidx.core.graphics.toColorInt
 import app.tidemark.domain.pk.LevelPoint
 import app.tidemark.ui.chart.ChartMarker
 import app.tidemark.ui.chart.ChartPoint
@@ -41,7 +42,7 @@ object LevelCharts {
     ): ChartSpec {
         val s = series(data, typeId, startMs, endMs, nowMs, maxPoints)
         val markers = if (data.settings.showShotAnnotations) data.shots.filter { it.typeId == typeId }.map {
-            ChartMarker(it.occurredAtEpochMs, (runCatching { android.graphics.Color.parseColor(it.dosageColorHex) }.getOrDefault(color)).let { c ->
+            ChartMarker(it.occurredAtEpochMs, (runCatching { it.dosageColorHex.toColorInt() }.getOrDefault(color)).let { c ->
                 if (it.wasTaken) c else (c and 0x00FFFFFF) or (0x66 shl 24)
             })
         } else emptyList()

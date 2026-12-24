@@ -222,6 +222,7 @@ class BackupTest {
         assertEquals(BackupProblem.NOT_JSON, problemOf("not json at all".toByteArray()))
         assertEquals(BackupProblem.WRONG_FORMAT, problemOf("""{"format":"other-app","schemaVersion":1}""".toByteArray()))
         assertEquals(BackupProblem.WRONG_FORMAT, problemOf("""{"format":"tidemark-backup"}""".toByteArray()))
+        assertEquals(BackupProblem.WRONG_FORMAT, problemOf("""{"format":"tidemark-backup","schemaVersion":0}""".toByteArray()))
         assertEquals(
             BackupProblem.NEWER_VERSION,
             problemOf("""{"format":"tidemark-backup","schemaVersion":99}""".toByteArray()),
@@ -290,5 +291,87 @@ class BackupTest {
         assertEquals(BackupCodec.SCHEMA_VERSION, file.schemaVersion)
         assertEquals("1.0.0-test", file.appVersion)
         assertTrue(file.exportedAt.isNotBlank())
+    }
+
+    @Test
+    fun `duplicate medication, site and side effect names within a backup file are skipped cleanly`() = runTest {
+        catalog.ensureSeeded(testNames)
+        val base = service.export()
+        val dupMedId = 9001L
+        val dupSiteId = 9002L
+        val dupEffectId = 9003L
+        val firstMed = base.medications.first()
+        val firstSite = base.injectionSites.first()
+        val firstEffect = base.sideEffectDefinitions.first()
+        val backup = base.copy(
+            medications = listOf(
+                firstMed.copy(id = 101, name = "CustomMed"),
+                firstMed.copy(id = dupMedId, name = " custommed "),
+            ),
+            injectionSites = listOf(
+                firstSite.copy(id = 201, name = "CustomSite"),
+                firstSite.copy(id = dupSiteId, name = "customsite"),
+            ),
+            sideEffectDefinitions = listOf(
+                firstEffect.copy(id = 301, name = "CustomEffect"),
+                firstEffect.copy(id = dupEffectId, name = "CUSTOMEFFECT"),
+            ),
+            shots = listOf(
+                app.tidemark.data.backup.BShot(
+                    1, 1_767_000_000_000L, "UTC", true, dupMedId, "CustomMed", Catalog.TIRZEPATIDE,
+                    5.0, "#2BA59B", dupSiteId, "CustomSite", null, "", 0, 0,
+                ),
+            ),
+            days = listOf(
+                app.tidemark.data.backup.BDay(
+                    date = "2026-01-10",
+                    sideEffects = listOf(app.tidemark.data.backup.BDaySideEffect(dupEffectId, "CustomEffect", 3)),
+                ),
+            ),
+        )
+        val summary = service.import(backup, ImportMode.REPLACE)
+        assertEquals(1, summary.medications.imported)
+        assertEquals(1, summary.medications.skipped)
+        assertEquals(1, summary.sites.imported)
+        assertEquals(1, summary.sites.skipped)
+        assertEquals(1, summary.sideEffects.imported)
+        assertEquals(1, summary.sideEffects.skipped)
+        assertEquals(1, catalog.medications().size)
+        assertEquals(1, catalog.sites().size)
+        assertEquals(1, catalog.sideEffects().size)
+        val shot = shots.all().single()
+        assertEquals(catalog.medications().single().id, shot.medicationId)
+        assertEquals(catalog.sites().single().id, shot.injectionSiteId)
+        assertEquals(catalog.sideEffects().single().id, days.day(LocalDate.of(2026, 1, 10)).sideEffects.single().sideEffectId)
+    }
+
+    @Test
+    fun `zero weight and invalid zoneId rows are rejected during import`() = runTest {
+        catalog.ensureSeeded(testNames)
+        val backup = service.export().copy(
+            shots = listOf(
+                app.tidemark.data.backup.BShot(
+                    1, 1_767_000_000_000L, "Not/A_Real_Zone", true, null, "Zepbound", Catalog.TIRZEPATIDE,
+                    5.0, "#2BA59B", null, null, null, "", 0, 0,
+                ),
+                app.tidemark.data.backup.BShot(
+                    2, 1_767_100_000_000L, "America/Chicago", true, null, "Zepbound", Catalog.TIRZEPATIDE,
+                    5.0, "#2BA59B", null, null, null, "", 0, 0,
+                ),
+            ),
+            days = listOf(
+                app.tidemark.data.backup.BDay(date = "2026-01-05", weightKg = 0.0),
+                app.tidemark.data.backup.BDay(date = "2026-01-06", weightKg = 85.0),
+            ),
+        )
+        val summary = service.import(backup, ImportMode.MERGE)
+        assertEquals(1, summary.shots.imported)
+        assertEquals(1, summary.shots.failed)
+        assertEquals(1, summary.days.imported)
+        assertEquals(1, summary.days.failed)
+        assertEquals(1, shots.all().size)
+        assertEquals("America/Chicago", shots.all().single().zoneId)
+        assertNull(days.day(LocalDate.of(2026, 1, 5)).record.weightKg)
+        assertEquals(85.0, days.day(LocalDate.of(2026, 1, 6)).record.weightKg!!, 1e-9)
     }
 }

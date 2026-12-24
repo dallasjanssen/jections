@@ -127,17 +127,21 @@ private fun ChartsTab(d: TrackerData, period: Period, nav: Nav) {
     val startDate = period.startDate(d, now)
     val s = d.settings
     val hidden = s.hiddenCharts
-    val weightsInPeriod = d.weights.filter { !it.date.isBefore(startDate) }
+    val today = LocalDate.now()
+    val pastWeights = d.weightsUpTo(today)
+    val weightsInPeriod = pastWeights.filter { !it.date.isBefore(startDate) }
 
     if (ResultsChart.WEIGHT !in hidden) {
-        val configuredStart = s.weightStartKg?.let { kg -> s.weightStartDate?.let { WeightPoint(LocalDate.parse(it), kg) } }
-        val m = Results.weightMetrics(d.weights, configuredStart, s.goalWeightKg, s.heightInches)
+        val configuredStart = s.weightStartKg?.let { kg ->
+            s.weightStartDate?.let { runCatching { LocalDate.parse(it) }.getOrNull() }?.let { WeightPoint(it, kg) }
+        }
+        val m = Results.weightMetrics(pastWeights, configuredStart, s.goalWeightKg, s.heightInches)
         SectionCard(stringResource(R.string.results_weight)) {
             if (m == null || weightsInPeriod.isEmpty()) {
                 NotEnoughData()
             } else {
                 val color = MaterialTheme.colorScheme.primary.toArgb()
-                val spec = remember(d, period) {
+                val spec = remember(d, period, color) {
                     ChartSpec(
                         series = listOf(ChartSeries(weightsInPeriod.map { ChartPoint(Results.noonMs(it.date, zone), Units.kgTo(s.weightUnit, it.kg)) },
                             color, dots = weightsInPeriod.size < 40)),
@@ -160,7 +164,7 @@ private fun ChartsTab(d: TrackerData, period: Period, nav: Nav) {
         val typeId = d.defaultTypeId
         val color = MaterialTheme.colorScheme.primary.toArgb()
         val summary = remember(d) { d.engine.summary(d.events(typeId), now) }
-        val spec = remember(d, period) {
+        val spec = remember(d, period, color) {
             LevelCharts.spec(d, typeId, startMs, now + 7 * 86_400_000L, now, color,
                 formatX = { fmt.shortDate(fmt.localDate(it)) }, formatY = { fmt.number(it, 1) })
         }
@@ -179,10 +183,12 @@ private fun ChartsTab(d: TrackerData, period: Period, nav: Nav) {
         SectionCard(stringResource(R.string.results_calories)) {
             if (cals.size < 2) NotEnoughData() else {
                 val color = MaterialTheme.colorScheme.tertiary.toArgb()
-                val spec = ChartSpec(
-                    series = listOf(ChartSeries(cals.map { ChartPoint(Results.noonMs(LocalDate.parse(it.date), zone), it.caloriesKcal!!) }, color, dots = cals.size < 40)),
-                    xStart = startMs, xEnd = now, formatX = { fmt.shortDate(fmt.localDate(it)) }, formatY = { fmt.number(it, 0) },
-                )
+                val spec = remember(d, period, color) {
+                    ChartSpec(
+                        series = listOf(ChartSeries(cals.map { ChartPoint(Results.noonMs(LocalDate.parse(it.date), zone), it.caloriesKcal!!) }, color, dots = cals.size < 40)),
+                        xStart = startMs, xEnd = now, formatX = { fmt.shortDate(fmt.localDate(it)) }, formatY = { fmt.number(it, 0) },
+                    )
+                }
                 val avg = cals.mapNotNull { it.caloriesKcal }.average()
                 Text(stringResource(R.string.results_calories_avg, fmt.kcal(avg)), style = MaterialTheme.typography.bodyLarge)
                 ChartView(spec, stringResource(R.string.results_calories_avg, fmt.kcal(avg)),
@@ -209,25 +215,28 @@ private fun ChartsTab(d: TrackerData, period: Period, nav: Nav) {
     }
 
     if (ResultsChart.MAINTENANCE !in hidden) {
-        val startStr = s.maintenanceStartDate
+        val mStart = s.maintenanceStartDate?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
         val goal = s.goalWeightKg
-        if (startStr != null && goal != null) {
-            val mStart = LocalDate.parse(startStr)
-            val stats = Results.maintenance(d.weights, mStart, goal, s.maintenanceMode, s.maintenanceDeltaKg, LocalDate.now())
+        if (mStart != null && goal != null) {
+            val stats = Results.maintenance(pastWeights, mStart, goal, s.maintenanceMode, s.maintenanceDeltaKg, today)
             SectionCard(stringResource(R.string.results_maintenance)) {
                 if (stats == null) NotEnoughData() else {
-                    val pts = d.weights.filter { !it.date.isBefore(mStart) }
+                    val pts = pastWeights.filter { !it.date.isBefore(mStart) }
                     val color = MaterialTheme.colorScheme.primary.toArgb()
-                    val spec = ChartSpec(
-                        series = listOf(ChartSeries(pts.map { ChartPoint(Results.noonMs(it.date, zone), Units.kgTo(s.weightUnit, it.kg)) }, color, dots = true)),
-                        xStart = Results.noonMs(mStart, zone), xEnd = now, yMinFloor = null,
-                        band = ChartBand(
-                            if (stats.lowKg.isFinite()) Units.kgTo(s.weightUnit, stats.lowKg) else Double.NEGATIVE_INFINITY,
-                            Units.kgTo(s.weightUnit, stats.highKg),
-                            parseColor(s.maintenanceColorHex).copy(alpha = 0.22f).toArgb(),
-                        ),
-                        formatX = { fmt.shortDate(fmt.localDate(it)) }, formatY = { fmt.number(it, 1) },
-                    )
+                    val spec = remember(d, mStart, color, s.maintenanceColorHex, s.maintenanceMode, s.maintenanceDeltaKg, s.weightUnit) {
+                        val xStart = Results.noonMs(mStart, zone)
+                        val xEnd = maxOf(now, xStart + 86_400_000L)
+                        ChartSpec(
+                            series = listOf(ChartSeries(pts.map { ChartPoint(Results.noonMs(it.date, zone), Units.kgTo(s.weightUnit, it.kg)) }, color, dots = true)),
+                            xStart = xStart, xEnd = xEnd, yMinFloor = null,
+                            band = ChartBand(
+                                if (stats.lowKg.isFinite()) Units.kgTo(s.weightUnit, stats.lowKg) else Double.NEGATIVE_INFINITY,
+                                Units.kgTo(s.weightUnit, stats.highKg),
+                                parseColor(s.maintenanceColorHex).copy(alpha = 0.22f).toArgb(),
+                            ),
+                            formatX = { fmt.shortDate(fmt.localDate(it)) }, formatY = { fmt.number(it, 1) },
+                        )
+                    }
                     ChartView(spec, stringResource(R.string.results_maintenance), describe = { x, y -> fmt.date(fmt.localDate(x)) + " · " + fmt.number(y, 1) })
                     Spacer(Modifier.height(8.dp))
                     Text(stringResource(R.string.results_maintenance_range,
@@ -285,26 +294,31 @@ private fun DataTab(d: TrackerData, period: Period) {
     val startDate = period.startDate(d, now)
     val startMs = period.startMs(d, now)
     val shots = d.takenForStats.filter { it.atEpochMs >= startMs }
-    val weights = d.weights.filter { !it.date.isBefore(startDate) }
+    val weights = d.weightsUpTo(LocalDate.now()).filter { !it.date.isBefore(startDate) }
     val effects = d.dayEffects.filter { !it.date.isBefore(startDate) }
     val s = d.settings
+    val hidden = s.hiddenCharts
 
-    SectionCard(stringResource(R.string.results_dosages)) {
-        val stats = remember(d, period) {
-            Results.groupStats(shots, weights, effects, now, zone, Results::doseKey) { "${it.medicationName} ${fmtMg(it.doseMg)}" }
+    if (ResultsChart.DOSAGE !in hidden) {
+        SectionCard(stringResource(R.string.results_dosages)) {
+            val stats = remember(d, period) {
+                Results.groupStats(shots, weights, effects, now, zone, Results::doseKey) { "${it.medicationName} ${fmtMg(it.doseMg)}" }
+            }
+            if (stats.isEmpty()) NotEnoughData() else StatsTable(stats, d, showSeverity = false)
         }
-        if (stats.isEmpty()) NotEnoughData() else StatsTable(stats, d, showSeverity = false)
+        Spacer(Modifier.height(12.dp))
     }
-    Spacer(Modifier.height(12.dp))
-    SectionCard(stringResource(R.string.results_sites)) {
-        val stats = remember(d, period) {
-            Results.groupStats(shots, weights, effects, now, zone,
-                keyOf = { it.siteId?.toString() ?: it.siteName ?: "unknown" },
-                labelOf = { it.siteName ?: "—" })
+    if (ResultsChart.SITES !in hidden) {
+        SectionCard(stringResource(R.string.results_sites)) {
+            val stats = remember(d, period) {
+                Results.groupStats(shots, weights, effects, now, zone,
+                    keyOf = { it.siteId?.toString() ?: it.siteName ?: "unknown" },
+                    labelOf = { it.siteName ?: "—" })
+            }
+            if (stats.isEmpty()) NotEnoughData() else StatsTable(stats, d, showSeverity = true)
         }
-        if (stats.isEmpty()) NotEnoughData() else StatsTable(stats, d, showSeverity = true)
+        Spacer(Modifier.height(12.dp))
     }
-    Spacer(Modifier.height(12.dp))
     SectionCard(stringResource(R.string.results_nutrition)) {
         val recs = d.records.filter { !LocalDate.parse(it.date).isBefore(startDate) }
         val cal = recs.mapNotNull { it.caloriesKcal }

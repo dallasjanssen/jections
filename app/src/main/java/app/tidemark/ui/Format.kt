@@ -5,6 +5,7 @@ import android.text.format.DateFormat
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.core.graphics.toColorInt
 import app.tidemark.R
 import app.tidemark.domain.DueState
 import app.tidemark.domain.FluidUnit
@@ -72,7 +73,7 @@ class Fmt(private val context: Context) {
 
     fun kcal(v: Double) = context.getString(R.string.fmt_kcal, number(v, 0))
     fun grams(v: Double) = context.getString(R.string.fmt_g, number(v, 0))
-    fun percent(v: Double) = context.getString(R.string.fmt_percent, number(v, 1))
+    fun percent(v: Double) = context.getString(R.string.fmt_percent, number(v, 1).replace('-', '−'))
 
     fun date(d: LocalDate): String = d.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))
     fun shortDate(d: LocalDate): String = DateFormat.format(DateFormat.getBestDateTimePattern(java.util.Locale.getDefault(), "MMMd"),
@@ -124,7 +125,7 @@ fun rememberFmt(): Fmt {
 }
 
 fun parseColor(hex: String?, fallback: Color = Color.Gray): Color =
-    runCatching { Color(android.graphics.Color.parseColor(hex)) }.getOrDefault(fallback)
+    hex?.let { runCatching { Color(it.toColorInt()) }.getOrNull() } ?: fallback
 
 fun Color.toHex(): String = String.format("#%06X", 0xFFFFFF and android.graphics.Color.argb(
     (alpha * 255).toInt(), (red * 255).toInt(), (green * 255).toInt(), (blue * 255).toInt()))

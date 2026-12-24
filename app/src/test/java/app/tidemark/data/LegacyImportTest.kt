@@ -278,6 +278,54 @@ class LegacyImportTest {
         assertEquals(3, shots.all().size)
     }
 
+    @Test
+    fun `replace mode preserves built-in catalog and maps brand products to their PK types`() = runTest {
+        catalog.ensureSeeded(testNames)
+        val json = """
+            {"_shotsyExportTimeZone":"UTC","days":[
+              {"1":{"_shotsyLocalDate":"2025-04-01","shots":[
+                {"medicationName":"Zepbound","dosageStrength":5.0,"injectionSite":"Stomach - Lower Left",
+                 "painLevel":1,"taken":true,"timestamp":1743465600}]}}]}
+        """.trimIndent()
+
+        val report = service.import(LegacyCodec.decode(json.toByteArray()), ImportMode.REPLACE)
+
+        assertEquals(1, report.summary.shots.imported)
+        assertEquals(10, catalog.medications().size)
+        assertEquals(15, catalog.sites().size)
+        assertEquals(19, catalog.sideEffects().size)
+        assertTrue("expected no created meds: ${report.createdMedications}", report.createdMedications.isEmpty())
+        val shot = shots.all().single()
+        assertEquals("Zepbound", shot.medicationName)
+        assertEquals(Catalog.TIRZEPATIDE, shot.typeId)
+        assertNotNull(shot.medicationId)
+        assertNotNull(shot.injectionSiteId)
+    }
+
+    @Test
+    fun `carbs-only day survives import and blank or duplicate side effects and negative weights are handled`() = runTest {
+        catalog.ensureSeeded(testNames)
+        val json = """
+            {"_shotsyExportTimeZone":"UTC","days":[
+              {"1":{"_shotsyLocalDate":"2025-04-10","Carbs":145.5}},
+              {"2":{"_shotsyLocalDate":"2025-04-11",
+                "Weight":{"date":"2025-04-11T06:00:00Z","value":-10.0,"unit":"kg"},
+                "sideEffects":{"":3,"   ":4,"Diarrhea":5,"Diarrhoea":7}}}]}
+        """.trimIndent()
+
+        val report = service.import(LegacyCodec.decode(json.toByteArray()), ImportMode.MERGE)
+
+        assertEquals(2, report.summary.days.imported)
+        val carbsDay = days.day(LocalDate.of(2025, 4, 10))
+        assertEquals(145.5, carbsDay.record.carbsG!!, 1e-9)
+
+        val sanitizedDay = days.day(LocalDate.of(2025, 4, 11))
+        assertNull(sanitizedDay.record.weightKg)
+        assertEquals(1, sanitizedDay.sideEffects.size)
+        assertEquals("Diarrhea", sanitizedDay.sideEffects.single().name)
+        assertEquals(5, sanitizedDay.sideEffects.single().severity)
+    }
+
     // ---- the real export, when one is present locally -------------------------------------------
 
     /**

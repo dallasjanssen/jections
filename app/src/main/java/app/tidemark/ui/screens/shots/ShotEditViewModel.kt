@@ -45,6 +45,7 @@ data class ShotForm(
     val originalColor: String? = null,
     val originalSiteName: String? = null,
     val errors: Map<String, ValidationError> = emptyMap(),
+    val saving: Boolean = false,
     val saved: Boolean = false,
 ) {
     val doseMg: Double? get() = presetMg ?: Validators.parseDecimal(customMg)
@@ -58,7 +59,7 @@ class ShotEditViewModel(private val c: AppContainer) : ViewModel() {
 
     private var initialized = false
 
-    fun init(shotId: Long?, planned: Boolean, copyFrom: Long?) {
+    fun init(shotId: Long?, planned: Boolean, copyFrom: Long?, initialDate: LocalDate? = null) {
         if (initialized) return
         initialized = true
         viewModelScope.launch {
@@ -86,14 +87,16 @@ class ShotEditViewModel(private val c: AppContainer) : ViewModel() {
                 }
                 else -> {
                     val med = existing?.medicationId?.let { d.medicationsById[it] } ?: d.defaultMedication()
-                    val lastDose = existing?.dosageStrengthMg ?: d.taken.lastOrNull { it.medicationId == med?.id }?.dosageStrengthMg
+                    val lastDose = existing?.dosageStrengthMg
+                        ?: d.taken.lastOrNull { it.medicationId == med?.id }?.dosageStrengthMg
+                        ?: d.settings.preferredDoseMg.takeIf { med != null && med.id == d.settings.preferredMedicationId }
                     val doses = med?.let { d.dosesFor(it.id) }.orEmpty()
                     val preset = doses.firstOrNull { lastDose != null && kotlin.math.abs(it.strengthMg - lastDose) < 0.0005 }?.strengthMg
                         ?: if (lastDose == null) doses.firstOrNull()?.strengthMg else null
                     val dueMs = if (planned) d.nextShot(nowMs)?.dueAtEpochMs?.takeIf { it > nowMs } ?: (nowMs + d.settings.daysBetweenShots * 86_400_000L) else nowMs
                     val zdt = Instant.ofEpochMilli(dueMs).atZone(zone)
                     ShotForm(
-                        loaded = true, date = zdt.toLocalDate(), time = zdt.toLocalTime().truncatedTo(ChronoUnit.MINUTES),
+                        loaded = true, date = initialDate ?: zdt.toLocalDate(), time = zdt.toLocalTime().truncatedTo(ChronoUnit.MINUTES),
                         wasTaken = !planned, medicationId = med?.id, presetMg = preset,
                         customMg = if (preset == null && lastDose != null) plain(lastDose) else "",
                         siteId = if (planned) null else recommended, recommendedSiteId = recommended,
@@ -115,6 +118,7 @@ class ShotEditViewModel(private val c: AppContainer) : ViewModel() {
 
     fun save() {
         val f = _form.value
+        if (f.saving || f.saved) return
         val d = data ?: return
         val zone = ZoneId.systemDefault()
         val atMs = f.date.atTime(f.time).atZone(zone).toInstant().toEpochMilli()
@@ -125,7 +129,7 @@ class ShotEditViewModel(private val c: AppContainer) : ViewModel() {
             Validators.shotTime(atMs, f.wasTaken, System.currentTimeMillis())?.let { put("time", it) }
             if (f.siteId != null && d.sitesById[f.siteId] == null) put("site", ValidationError.SITE_MISSING)
         }
-        if (errors.isNotEmpty()) { _form.update { it.copy(errors = errors) }; return }
+        if (errors.isNotEmpty()) { _form.update { it.copy(errors = errors, saving = false) }; return }
         val med = f.medicationId?.let { d.medicationsById[it] }
         val mg = f.doseMg!!
         val color = med?.let { m -> d.dosesFor(m.id).firstOrNull { kotlin.math.abs(it.strengthMg - mg) < 0.0005 }?.colorHex }
@@ -142,17 +146,33 @@ class ShotEditViewModel(private val c: AppContainer) : ViewModel() {
             painLevel = if (f.wasTaken) f.painLevel else null, notes = f.notes.trim(),
             createdAtEpochMs = if (f.id == 0L) now else f.createdAt, updatedAtEpochMs = now,
         )
-        if (shot.medicationName.isBlank()) { _form.update { it.copy(errors = mapOf("medication" to ValidationError.NAME_BLANK)) }; return }
+        if (shot.medicationName.isBlank()) { _form.update { it.copy(errors = mapOf("medication" to ValidationError.NAME_BLANK), saving = false) }; return }
+        _form.update { it.copy(saving = true) }
         viewModelScope.launch {
-            c.shots.save(shot)
-            _form.update { it.copy(saved = true) }
+            try {
+                c.shots.save(shot)
+                _form.update { it.copy(saved = true) }
+            } catch (t: Throwable) {
+                _form.update { it.copy(saving = false) }
+                throw t
+            }
         }
     }
 
     fun delete() {
-        val id = _form.value.id
-        if (id == 0L) return
-        viewModelScope.launch { c.shots.delete(listOf(id)); _form.update { it.copy(saved = true) } }
+        val f = _form.value
+        if (f.saving || f.saved || f.id == 0L) return
+        val id = f.id
+        _form.update { it.copy(saving = true) }
+        viewModelScope.launch {
+            try {
+                c.shots.delete(listOf(id))
+                _form.update { it.copy(saved = true) }
+            } catch (t: Throwable) {
+                _form.update { it.copy(saving = false) }
+                throw t
+            }
+        }
     }
 
     companion object {

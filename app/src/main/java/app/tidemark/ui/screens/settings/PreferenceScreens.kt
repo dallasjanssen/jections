@@ -36,6 +36,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -53,6 +54,7 @@ import app.tidemark.domain.MaintenanceMode
 import app.tidemark.domain.Units
 import app.tidemark.domain.WeightUnit
 import app.tidemark.ui.MainViewModel
+import app.tidemark.ui.components.ColorDot
 import app.tidemark.ui.components.ColorSwatches
 import app.tidemark.ui.components.ContentColumn
 import app.tidemark.ui.components.HeightInput
@@ -66,6 +68,7 @@ import app.tidemark.ui.components.WeightInput
 import app.tidemark.ui.nav.Nav
 import app.tidemark.ui.rememberFmt
 import app.tidemark.ui.theme.seed
+import app.tidemark.ui.toHex
 import app.tidemark.util.AppIconSwitcher
 import java.time.Instant
 import java.time.LocalDate
@@ -78,7 +81,8 @@ fun ScheduleScreen(vm: MainViewModel, nav: Nav) {
     ScreenScaffold(stringResource(R.string.settings_schedule), onBack = nav::back) { padding ->
         ContentColumn(padding) {
             Column(Modifier.padding(16.dp)) {
-                Text(stringResource(R.string.schedule_value, settings.daysBetweenShots), style = MaterialTheme.typography.headlineSmall)
+                Text(pluralStringResource(R.plurals.schedule_every_days, settings.daysBetweenShots, settings.daysBetweenShots),
+                    style = MaterialTheme.typography.headlineSmall)
                 Slider(
                     value = settings.daysBetweenShots.toFloat(),
                     onValueChange = { v -> vm.updateSettings { it.copy(daysBetweenShots = v.toInt().coerceIn(1, 30)) } },
@@ -88,7 +92,7 @@ fun ScheduleScreen(vm: MainViewModel, nav: Nav) {
                 FlowRow(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
                     listOf(1, 7, 14, 28).forEach { days ->
                         FilterChip(settings.daysBetweenShots == days, { vm.updateSettings { it.copy(daysBetweenShots = days) } },
-                            label = { Text(stringResource(R.string.schedule_preset, days)) })
+                            label = { Text(pluralStringResource(R.plurals.schedule_preset_days, days, days)) })
                     }
                 }
                 Spacer(Modifier.height(16.dp))
@@ -152,14 +156,14 @@ fun BodyScreen(vm: MainViewModel, nav: Nav) {
                     }
                 }
 
-                SectionHeader(stringResource(R.string.body_start))
+                SectionHeader(stringResource(R.string.body_start), horizontalPadding = 0.dp)
                 Text(stringResource(R.string.body_start_help), style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(8.dp))
                 WeightInput(settings.weightStartKg, settings.weightUnit, { v -> vm.updateSettings { it.copy(weightStartKg = v) } },
                     Modifier.fillMaxWidth(), label = stringResource(R.string.field_start_weight))
                 SettingsRow(stringResource(R.string.field_start_date),
-                    settings.weightStartDate?.let { fmt.date(LocalDate.parse(it)) }
+                    settings.weightStartDate?.let { runCatching { LocalDate.parse(it) }.getOrNull() }?.let { fmt.date(it) }
                         ?: data?.weights?.firstOrNull()?.date?.let { fmt.date(it) }
                         ?: stringResource(R.string.not_set),
                     onClick = { pickingStart = true })
@@ -169,11 +173,12 @@ fun BodyScreen(vm: MainViewModel, nav: Nav) {
                     }
                 }
 
-                SectionHeader(stringResource(R.string.body_maintenance))
+                SectionHeader(stringResource(R.string.body_maintenance), horizontalPadding = 0.dp)
                 Text(stringResource(R.string.body_maintenance_help), style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                 SettingsRow(stringResource(R.string.body_maintenance_start),
-                    settings.maintenanceStartDate?.let { fmt.date(LocalDate.parse(it)) } ?: stringResource(R.string.not_set),
+                    settings.maintenanceStartDate?.let { runCatching { LocalDate.parse(it) }.getOrNull() }?.let { fmt.date(it) }
+                        ?: stringResource(R.string.not_set),
                     onClick = { pickingMaintenance = true })
                 if (settings.maintenanceStartDate != null) {
                     Spacer(Modifier.height(8.dp))
@@ -183,7 +188,7 @@ fun BodyScreen(vm: MainViewModel, nav: Nav) {
                     if (settings.maintenanceMode == MaintenanceMode.PLUS_MINUS) {
                         Spacer(Modifier.height(12.dp))
                         WeightInput(settings.maintenanceDeltaKg, settings.weightUnit, { v -> vm.updateSettings { it.copy(maintenanceDeltaKg = v ?: 1.0) } },
-                            Modifier.fillMaxWidth(), label = stringResource(R.string.body_maintenance_delta))
+                            Modifier.fillMaxWidth(), label = stringResource(R.string.body_maintenance_delta), minKg = 0.1, maxKg = 50.0)
                     }
                     Spacer(Modifier.height(12.dp))
                     Text(stringResource(R.string.body_maintenance_color), style = MaterialTheme.typography.titleSmall)
@@ -200,7 +205,8 @@ fun BodyScreen(vm: MainViewModel, nav: Nav) {
 
     if (pickingStart || pickingMaintenance) {
         val isStart = pickingStart
-        val initial = (if (isStart) settings.weightStartDate else settings.maintenanceStartDate)?.let { LocalDate.parse(it) } ?: LocalDate.now()
+        val initial = (if (isStart) settings.weightStartDate else settings.maintenanceStartDate)
+            ?.let { runCatching { LocalDate.parse(it) }.getOrNull() } ?: LocalDate.now()
         val state = rememberDatePickerState(initialSelectedDateMillis = initial.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli())
         DatePickerDialog(
             onDismissRequest = { pickingStart = false; pickingMaintenance = false },
@@ -240,9 +246,10 @@ fun AppearanceScreen(vm: MainViewModel, nav: Nav) {
                         Accent.entries.forEach { a ->
                             val supportsDynamic = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S
                             if (a != Accent.SYSTEM || supportsDynamic) {
+                                val dotHex = if (a == Accent.SYSTEM) MaterialTheme.colorScheme.primary.toHex() else a.seed().toHex()
                                 FilterChip(settings.accent == a, { vm.updateSettings { it.copy(accent = a) } },
                                     label = { Text(stringResource(accentLabel(a))) },
-                                    leadingIcon = { app.tidemark.ui.components.ColorDot(null, 12.dp, Modifier) })
+                                    leadingIcon = { ColorDot(hex = dotHex, size = 12.dp) })
                             }
                         }
                     }

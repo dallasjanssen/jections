@@ -1,7 +1,7 @@
 package app.tidemark.ui.components
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -10,8 +10,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
@@ -48,12 +50,13 @@ fun ChartView(
         density = density,
         textSizeSp = 11f * fontScale.coerceAtMost(1.4f),
     )
+    val currentStyle by rememberUpdatedState(style)
     var highlight by remember(spec) { mutableStateOf<Long?>(null) }
-    var width by remember { mutableStateOf(0f) }
-    var heightPx by remember { mutableStateOf(0f) }
+    var width by remember { mutableFloatStateOf(0f) }
+    var heightPx by remember { mutableFloatStateOf(0f) }
     Column(modifier) {
         val label = highlight?.let { hx ->
-            spec.series.firstOrNull()?.points?.minByOrNull { kotlin.math.abs(it.x - hx) }?.let { p -> describe?.invoke(p.x, p.y) }
+            spec.series.flatMap { it.points }.minByOrNull { kotlin.math.abs(it.x - hx) }?.let { p -> describe?.invoke(p.x, p.y) }
         }
         Text(
             label ?: " ",
@@ -65,14 +68,16 @@ fun ChartView(
                 .semantics { contentDescription = summary }
                 .pointerInput(spec) {
                     detectTapGestures { o ->
-                        val l = ChartRenderer.layout(spec, width, heightPx, style)
+                        val l = ChartRenderer.layout(spec, width, heightPx, currentStyle)
                         highlight = if (highlight != null) null else l.xAt(o.x)
                     }
                 }
                 .pointerInput(spec) {
-                    detectDragGestures(onDragEnd = { }) { change, _ ->
-                        val l = ChartRenderer.layout(spec, width, heightPx, style)
-                        highlight = l.xAt(change.position.x.coerceIn(l.plot.left, l.plot.right))
+                    detectHorizontalDragGestures(onDragEnd = { }) { change, _ ->
+                        val l = ChartRenderer.layout(spec, width, heightPx, currentStyle)
+                        if (l.plot.width() > 0f) {
+                            highlight = l.xAt(change.position.x.coerceIn(l.plot.left, l.plot.right))
+                        }
                     }
                 },
         ) {

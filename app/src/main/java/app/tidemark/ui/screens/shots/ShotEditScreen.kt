@@ -64,13 +64,14 @@ import app.tidemark.ui.nav.Nav
 import app.tidemark.ui.nav.Routes
 import app.tidemark.ui.rememberFmt
 import java.time.Instant
+import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneOffset
 
 @Composable
-fun ShotEditScreen(shotId: Long?, planned: Boolean, copyFrom: Long?, nav: Nav) {
+fun ShotEditScreen(shotId: Long?, planned: Boolean, copyFrom: Long?, initialDate: LocalDate? = null, nav: Nav) {
     val vm: ShotEditViewModel = viewModel(factory = ShotEditViewModel.Factory)
-    LaunchedEffect(Unit) { vm.init(shotId, planned, copyFrom) }
+    LaunchedEffect(Unit) { vm.init(shotId, planned, copyFrom, initialDate) }
     val f by vm.form.collectAsStateWithLifecycle()
     val fmt = rememberFmt()
     LaunchedEffect(f.saved) { if (f.saved) nav.back() }
@@ -110,7 +111,7 @@ fun ShotEditScreen(shotId: Long?, planned: Boolean, copyFrom: Long?, nav: Nav) {
                 }
                 errorText(f.errors["time"])?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
 
-                SectionHeader(stringResource(R.string.field_medication))
+                SectionHeader(stringResource(R.string.field_medication), horizontalPadding = 0.dp)
                 val meds = d.medications.filter { it.visible || it.id == f.medicationId }
                 var expanded by remember { mutableStateOf(false) }
                 val selectedMed = f.medicationId?.let { d.medicationsById[it] }
@@ -130,7 +131,7 @@ fun ShotEditScreen(shotId: Long?, planned: Boolean, copyFrom: Long?, nav: Nav) {
                     }
                 }
 
-                SectionHeader(stringResource(R.string.field_dose))
+                SectionHeader(stringResource(R.string.field_dose), horizontalPadding = 0.dp)
                 val doses = f.medicationId?.let { d.dosesFor(it) }.orEmpty()
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     doses.forEach { dose ->
@@ -152,7 +153,7 @@ fun ShotEditScreen(shotId: Long?, planned: Boolean, copyFrom: Long?, nav: Nav) {
                         Modifier.fillMaxWidth(), suffix = stringResource(R.string.unit_mg), error = errorText(f.errors["dose"]))
                 } else errorText(f.errors["dose"])?.let { Text(it, color = MaterialTheme.colorScheme.error) }
 
-                SectionHeader(stringResource(R.string.field_site))
+                SectionHeader(stringResource(R.string.field_site), horizontalPadding = 0.dp)
                 if (f.recommendedSiteId != null) {
                     Text(stringResource(R.string.shot_site_recommended, d.sitesById[f.recommendedSiteId]?.name.orEmpty()),
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -179,7 +180,7 @@ fun ShotEditScreen(shotId: Long?, planned: Boolean, copyFrom: Long?, nav: Nav) {
                 }
 
                 if (f.wasTaken) {
-                    SectionHeader(stringResource(R.string.field_pain))
+                    SectionHeader(stringResource(R.string.field_pain), horizontalPadding = 0.dp)
                     Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                         Text(
                             f.painLevel?.let { stringResource(R.string.shot_pain_value, it) } ?: stringResource(R.string.shot_pain_none),
@@ -194,7 +195,7 @@ fun ShotEditScreen(shotId: Long?, planned: Boolean, copyFrom: Long?, nav: Nav) {
                     )
                 }
 
-                SectionHeader(stringResource(R.string.field_notes))
+                SectionHeader(stringResource(R.string.field_notes), horizontalPadding = 0.dp)
                 OutlinedTextField(
                     value = f.notes,
                     onValueChange = { v -> if (v.length <= 300) vm.update { it.copy(notes = v) } },
@@ -208,7 +209,7 @@ fun ShotEditScreen(shotId: Long?, planned: Boolean, copyFrom: Long?, nav: Nav) {
                     InfoNote(stringResource(R.string.shot_planned_hint))
                 }
                 Spacer(Modifier.height(16.dp))
-                Button(onClick = vm::save, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.action_save)) }
+                Button(onClick = vm::save, enabled = !f.saving, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.action_save)) }
                 Spacer(Modifier.height(24.dp))
             }
         }

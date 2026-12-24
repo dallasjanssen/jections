@@ -85,9 +85,14 @@ class MainViewModel(val container: AppContainer) : ViewModel() {
     suspend fun checkMilestone() {
         val s = container.settings.current()
         if (!s.confetti) return
-        val weights = container.days.records().mapNotNull { r -> r.weightKg?.let { r.date to it } }.sortedBy { it.first }
+        val today = java.time.LocalDate.now()
+        val weights = container.days.records()
+            .filter { r -> runCatching { !java.time.LocalDate.parse(r.date).isAfter(today) }.getOrDefault(false) }
+            .mapNotNull { r -> r.weightKg?.let { r.date to it } }
+            .sortedBy { it.first }
         if (weights.size < 2) return
         val start = s.weightStartKg ?: weights.first().second
+        if (start <= 0.0) return
         val current = weights.last().second
         val lostPct = (start - current) / start * 100
         val step = (lostPct / 5).toInt()
@@ -96,6 +101,25 @@ class MainViewModel(val container: AppContainer) : ViewModel() {
         if (level > s.celebratedMilestone && level > 0) {
             container.settings.update { it.copy(celebratedMilestone = level) }
             celebrate.value = true
+        }
+    }
+
+    /** Wipes all user data, re-seeds defaults, resets preferences (preserving onboarding/disclaimer), and refreshes reminders/widgets. */
+    fun resetAllData(context: android.content.Context, onDone: () -> Unit = {}) {
+        viewModelScope.launch {
+            val prev = container.settings.current()
+            container.db.wipeDao().wipeAll()
+            container.catalog.ensureSeeded(app.tidemark.SeedStrings.names(context))
+            container.settings.replaceAll(
+                UserSettings(
+                    onboardingDone = true,
+                    disclaimerAcceptedAtMs = prev.disclaimerAcceptedAtMs,
+                ),
+                app.tidemark.data.ReminderSettings(),
+            )
+            container.reminders.reschedule()
+            app.tidemark.widget.WidgetUpdater.updateAll(context)
+            onDone()
         }
     }
 

@@ -235,6 +235,48 @@ class DatabaseTest {
         assertEquals((0 until reversed.size).toList(), catalog.sites().map { it.sortOrder })
     }
 
+    @Test
+    fun `a day with only carbs or only fibre survives save and mergeImported`() = runTest {
+        val carbsDate = LocalDate.of(2026, 2, 10)
+        days.save(DayEntry(DayRecordEntity(date = carbsDate.toString(), carbsG = 140.0, updatedAtEpochMs = 1), emptyList()))
+        assertEquals(140.0, days.day(carbsDate).record.carbsG!!, 1e-9)
+        assertTrue(days.records().any { it.date == carbsDate.toString() })
+
+        val fiberDate = LocalDate.of(2026, 2, 11)
+        days.save(DayEntry(DayRecordEntity(date = fiberDate.toString(), fiberG = 28.0, updatedAtEpochMs = 1), emptyList()))
+        assertEquals(28.0, days.day(fiberDate).record.fiberG!!, 1e-9)
+        assertTrue(days.records().any { it.date == fiberDate.toString() })
+
+        val mergedCarbsDate = LocalDate.of(2026, 2, 12)
+        val mergedFiberDate = LocalDate.of(2026, 2, 13)
+        val changed = days.mergeImported(
+            mapOf(
+                mergedCarbsDate to ImportedDay(carbsG = 180.0),
+                mergedFiberDate to ImportedDay(fiberG = 32.0),
+            ),
+            nowMs = 2,
+        )
+        assertEquals(2, changed)
+        assertEquals(180.0, days.day(mergedCarbsDate).record.carbsG!!, 1e-9)
+        assertEquals(32.0, days.day(mergedFiberDate).record.fiberG!!, 1e-9)
+    }
+
+    @Test
+    fun `bulk deleting more than 1000 shots succeeds`() = runTest {
+        catalog.ensureSeeded(testNames)
+        val med = catalog.medications().first()
+        val ids = (1..1050).map { i ->
+            shots.save(shotFor(med.id, med.name, 5.0, atMs = 1_700_000_000_000L + i * 60_000L))
+        }
+        assertEquals(1050, shots.all().size)
+
+        shots.delete(emptyList())
+        assertEquals(1050, shots.all().size)
+
+        shots.delete(ids)
+        assertTrue(shots.all().isEmpty())
+    }
+
     private fun shotFor(
         medId: Long, name: String, mg: Double, siteId: Long? = null,
         siteName: String? = null, atMs: Long = 1_700_000_000_000L,

@@ -35,6 +35,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -65,25 +66,42 @@ fun OnboardingScreen(vm: MainViewModel, onDone: () -> Unit) {
     val settings by vm.settings.collectAsStateWithLifecycle()
     val fmt = rememberFmt()
     val scope = rememberCoroutineScope()
-    var step by remember { mutableIntStateOf(0) }
-    var accepted by remember { mutableStateOf(false) }
-    var alreadyTaking by remember { mutableStateOf(true) }
-    var medicationId by remember { mutableStateOf<Long?>(null) }
-    var doseMg by remember { mutableStateOf<Double?>(null) }
-    var currentWeight by remember { mutableStateOf<Double?>(null) }
+    var step by rememberSaveable { mutableIntStateOf(0) }
+    var accepted by rememberSaveable { mutableStateOf(false) }
+    var alreadyTaking by rememberSaveable { mutableStateOf(true) }
+    var medicationId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var doseMg by rememberSaveable { mutableStateOf<Double?>(null) }
+    var currentWeight by rememberSaveable { mutableStateOf<Double?>(null) }
+    var finishing by remember { mutableStateOf(false) }
     val notificationLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         scope.launch { vm.container.settings.updateReminder { it.copy(enabled = granted) } }
     }
     val steps = 5
 
     fun finish() {
+        if (finishing) return
+        finishing = true
         scope.launch {
-            currentWeight?.let { kg ->
-                vm.container.days.setWeight(LocalDate.now(), kg)
-                vm.updateSettings { it.copy(weightStartKg = it.weightStartKg ?: kg, weightStartDate = it.weightStartDate ?: LocalDate.now().toString()) }
+            try {
+                val today = LocalDate.now()
+                currentWeight?.let { kg ->
+                    vm.container.days.setWeight(today, kg)
+                }
+                vm.container.settings.update { s ->
+                    s.copy(
+                        onboardingDone = true,
+                        disclaimerAcceptedAtMs = if (accepted) System.currentTimeMillis() else s.disclaimerAcceptedAtMs,
+                        preferredMedicationId = medicationId ?: s.preferredMedicationId,
+                        preferredDoseMg = if (medicationId != null) doseMg else s.preferredDoseMg,
+                        weightStartKg = currentWeight?.let { s.weightStartKg ?: it } ?: s.weightStartKg,
+                        weightStartDate = currentWeight?.let { s.weightStartDate ?: today.toString() } ?: s.weightStartDate,
+                    )
+                }
+                onDone()
+            } catch (t: Throwable) {
+                finishing = false
+                throw t
             }
-            vm.container.settings.update { it.copy(onboardingDone = true, disclaimerAcceptedAtMs = System.currentTimeMillis()) }
-            onDone()
         }
     }
 
@@ -185,12 +203,15 @@ fun OnboardingScreen(vm: MainViewModel, onDone: () -> Unit) {
             }
             Spacer(Modifier.height(16.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = { finish() }) { Text(stringResource(R.string.onboarding_skip)) }
+                TextButton(
+                    onClick = { finish() },
+                    enabled = !finishing && (step > 0 || accepted),
+                ) { Text(stringResource(R.string.onboarding_skip)) }
                 Spacer(Modifier.weight(1f))
-                if (step > 0) OutlinedButton(onClick = { step-- }) { Text(stringResource(R.string.action_back)) }
+                if (step > 0) OutlinedButton(onClick = { step-- }, enabled = !finishing) { Text(stringResource(R.string.action_back)) }
                 Spacer(Modifier.height(0.dp))
                 Button(
-                    enabled = step > 0 || accepted,
+                    enabled = !finishing && (step > 0 || accepted),
                     onClick = { if (step == steps - 1) finish() else step++ },
                     modifier = Modifier.padding(start = 8.dp),
                 ) { Text(stringResource(if (step == steps - 1) R.string.action_done else R.string.action_continue)) }

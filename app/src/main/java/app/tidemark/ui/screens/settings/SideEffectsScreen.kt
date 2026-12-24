@@ -24,12 +24,14 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -51,7 +53,7 @@ fun SideEffectsScreen(vm: MainViewModel, nav: Nav) {
     val scope = rememberCoroutineScope()
     var adding by remember { mutableStateOf(false) }
     var pendingDelete by remember { mutableStateOf<SideEffectDefinitionEntity?>(null) }
-    var usedDays by remember { mutableStateOf(0) }
+    var usedDays by remember { mutableIntStateOf(0) }
 
     ScreenScaffold(
         title = stringResource(R.string.settings_side_effects),
@@ -115,7 +117,8 @@ fun SideEffectsScreen(vm: MainViewModel, nav: Nav) {
     pendingDelete?.let { def ->
         ConfirmDialog(
             stringResource(R.string.side_effects_delete_title, def.name),
-            if (usedDays > 0) stringResource(R.string.side_effects_delete_used, usedDays) else stringResource(R.string.side_effects_delete_body),
+            if (usedDays > 0) pluralStringResource(R.plurals.side_effects_delete_used, usedDays, usedDays)
+            else stringResource(R.string.side_effects_delete_body),
             stringResource(R.string.action_delete),
             onConfirm = { scope.launch { vm.container.catalog.deleteSideEffect(def) } },
             onDismiss = { pendingDelete = null },

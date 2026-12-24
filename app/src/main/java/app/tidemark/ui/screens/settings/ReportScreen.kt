@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -39,6 +40,7 @@ import app.tidemark.ui.components.SwitchRow
 import app.tidemark.ui.nav.Nav
 import app.tidemark.ui.rememberFmt
 import app.tidemark.util.FileExports
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
@@ -96,17 +98,21 @@ fun ReportScreen(vm: MainViewModel, nav: Nav) {
                         onClick = {
                             scope.launch {
                                 busy = true; error = null
-                                runCatching { exports.buildReport(vm.container, options) }
-                                    .onSuccess { intent ->
-                                        context.startActivity(android.content.Intent.createChooser(intent, shareTitle))
-                                    }
-                                    .onFailure { error = failedFormat.format(it.message.orEmpty()) }
-                                busy = false
+                                try {
+                                    val intent = exports.buildReport(vm.container, options)
+                                    context.startActivity(android.content.Intent.createChooser(intent, shareTitle))
+                                } catch (e: CancellationException) {
+                                    throw e
+                                } catch (e: Exception) {
+                                    error = failedFormat.format(e.message.orEmpty())
+                                } finally {
+                                    busy = false
+                                }
                             }
                         },
                         modifier = Modifier.fillMaxWidth(),
                     ) {
-                        if (busy) CircularProgressIndicator(Modifier.height(18.dp), strokeWidth = 2.dp)
+                        if (busy) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
                         else Text(stringResource(R.string.report_create))
                     }
                     error?.let { Spacer(Modifier.height(8.dp)); Text(it, color = MaterialTheme.colorScheme.error) }

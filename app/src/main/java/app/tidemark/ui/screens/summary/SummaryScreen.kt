@@ -190,7 +190,7 @@ private fun LevelsCard(d: TrackerData, nav: Nav) {
     val typeId = d.defaultTypeId
     val summary = d.engine.summary(d.events(typeId), now)
     val color = MaterialTheme.colorScheme.primary.toArgb()
-    val spec = remember(d, typeId) {
+    val spec = remember(d, typeId, color) {
         LevelCharts.spec(d, typeId, now - 28 * 86_400_000L, now + 7 * 86_400_000L, now, color,
             formatX = { fmt.shortDate(fmt.localDate(it)) }, formatY = { fmt.number(it, 1) }, maxPoints = 240)
     }
@@ -204,6 +204,7 @@ private fun LevelsCard(d: TrackerData, nav: Nav) {
         }
         ChartView(spec, stringResource(R.string.levels_chart_description, fmt.level(summary.currentMg)), height = 140.dp,
             describe = { x, y -> fmt.dateTime(x) + " · " + fmt.level(y) })
+        Spacer(Modifier.height(6.dp))
         Text(stringResource(R.string.disclaimer_short), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
@@ -212,8 +213,10 @@ private fun LevelsCard(d: TrackerData, nav: Nav) {
 private fun ResultsCard(d: TrackerData, nav: Nav) {
     val fmt = rememberFmt()
     val s = d.settings
-    val start = s.weightStartKg?.let { kg -> s.weightStartDate?.let { app.tidemark.domain.WeightPoint(LocalDate.parse(it), kg) } }
-    val m = Results.weightMetrics(d.weights, start, s.goalWeightKg, s.heightInches)
+    val start = s.weightStartKg?.let { kg ->
+        s.weightStartDate?.let { runCatching { LocalDate.parse(it) }.getOrNull() }?.let { app.tidemark.domain.WeightPoint(it, kg) }
+    }
+    val m = Results.weightMetrics(d.weightsUpTo(LocalDate.now()), start, s.goalWeightKg, s.heightInches)
     SectionCard(stringResource(R.string.summary_results), onClick = { nav.tab(Routes.RESULTS) }) {
         if (m == null) {
             Text(stringResource(R.string.summary_results_empty), style = MaterialTheme.typography.bodyMedium,

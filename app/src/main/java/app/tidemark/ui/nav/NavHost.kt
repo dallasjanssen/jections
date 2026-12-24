@@ -19,6 +19,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
@@ -71,7 +72,7 @@ object Routes {
     const val RESULTS = "results"
     const val SETTINGS = "settings"
     const val LEVELS = "levels"
-    const val SHOT_EDIT = "shot?id={id}&planned={planned}&copy={copy}"
+    const val SHOT_EDIT = "shot?id={id}&planned={planned}&copy={copy}&date={date}"
     const val DAY = "day/{date}"
     const val MEDICATIONS = "settings/medications"
     const val MEDICATION_EDIT = "settings/medication?id={id}"
@@ -94,9 +95,10 @@ object Routes {
     const val ABOUT = "settings/about"
     const val WHATS_NEW = "settings/whats-new"
 
-    fun newShot(planned: Boolean = false) = "shot?id=0&planned=$planned&copy=0"
-    fun editShot(id: Long) = "shot?id=$id&planned=false&copy=0"
-    fun copyShot(id: Long) = "shot?id=0&planned=false&copy=$id"
+    fun newShot(planned: Boolean = false, date: java.time.LocalDate? = null) =
+        "shot?id=0&planned=$planned&copy=0&date=${date?.toString().orEmpty()}"
+    fun editShot(id: Long) = "shot?id=$id&planned=false&copy=0&date="
+    fun copyShot(id: Long) = "shot?id=0&planned=false&copy=$id&date="
     fun day(date: java.time.LocalDate) = "day/$date"
     fun editMedication(id: Long) = "settings/medication?id=$id"
 }
@@ -128,14 +130,18 @@ fun TidemarkNavHost(vm: MainViewModel) {
     val loaded by vm.settingsLoaded.collectAsStateWithLifecycle()
     if (!loaded) return
     val controller = rememberNavController()
-    val nav = Nav(controller)
+    val nav = remember(controller) { Nav(controller) }
     val settings by vm.settings.collectAsStateWithLifecycle()
     val pending by vm.pendingDestination.collectAsStateWithLifecycle()
     val celebrate by vm.celebrate.collectAsStateWithLifecycle()
     val start = if (settings.onboardingDone) Routes.SUMMARY else Routes.ONBOARDING
 
-    LaunchedEffect(pending) {
-        pending?.let { if (settings.onboardingDone) nav.go(it); vm.pendingDestination.value = null }
+    LaunchedEffect(pending, settings.onboardingDone) {
+        val dest = pending ?: return@LaunchedEffect
+        if (dest == Routes.PRIVACY || settings.onboardingDone) {
+            nav.go(dest)
+            vm.pendingDestination.value = null
+        }
     }
 
     val entry by controller.currentBackStackEntryAsState()
@@ -175,6 +181,7 @@ fun TidemarkNavHost(vm: MainViewModel) {
                         navArgument("id") { type = NavType.LongType; defaultValue = 0L },
                         navArgument("planned") { type = NavType.BoolType; defaultValue = false },
                         navArgument("copy") { type = NavType.LongType; defaultValue = 0L },
+                        navArgument("date") { type = NavType.StringType; defaultValue = "" },
                     ),
                 ) { e ->
                     val a = e.arguments!!
@@ -182,6 +189,7 @@ fun TidemarkNavHost(vm: MainViewModel) {
                         shotId = a.getLong("id").takeIf { it > 0 },
                         planned = a.getBoolean("planned"),
                         copyFrom = a.getLong("copy").takeIf { it > 0 },
+                        initialDate = a.getString("date")?.takeIf { it.isNotBlank() }?.let { runCatching { java.time.LocalDate.parse(it) }.getOrNull() },
                         nav = nav,
                     )
                 }

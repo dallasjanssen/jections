@@ -66,6 +66,8 @@ data class UserSettings(
     val healthLastImportMs: Long? = null,
     /** Highest weight-loss milestone (in 5% steps) already celebrated, so confetti fires once. */
     val celebratedMilestone: Int = 0,
+    val preferredMedicationId: Long? = null,
+    val preferredDoseMg: Double? = null,
 ) {
     /** Summary sections in display order, including sections added in later versions. */
     fun orderedSummary(): List<SummarySection> =

@@ -167,4 +167,24 @@ class ResultsTest {
     fun `maintenance needs weigh-ins after its start date`() {
         assertNull(Results.maintenance(weights, d(60), 90.0, MaintenanceMode.PLUS_MINUS, 1.0, d(70)))
     }
+
+    @Test
+    fun `maintenance handles floating-point boundary tolerance and clamps negative duration to zero`() {
+        val w = listOf(
+            WeightPoint(d(10), 89.0 - 5e-10),
+            WeightPoint(d(11), 91.0 + 5e-10),
+        )
+        val plusMinus = Results.maintenance(w, startDate = d(10), goalKg = 90.0, MaintenanceMode.PLUS_MINUS, deltaKg = 1.0, today = d(5))!!
+        assertEquals(0, plusMinus.durationDays)
+        assertEquals(2, plusMinus.daysInRange)
+        assertEquals(100.0, plusMinus.percentInRange, 1e-9)
+
+        val atOrBelow = Results.maintenance(
+            listOf(WeightPoint(d(10), 90.0 + 5e-10)),
+            startDate = d(10), goalKg = 90.0, MaintenanceMode.AT_OR_BELOW, deltaKg = 1.0, today = d(5),
+        )!!
+        assertEquals(0, atOrBelow.durationDays)
+        assertEquals(1, atOrBelow.daysInRange)
+        assertEquals(1, atOrBelow.daysAtOrBelowGoal)
+    }
 }

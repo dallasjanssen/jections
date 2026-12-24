@@ -73,6 +73,16 @@ fun DayEditScreen(date: LocalDate, vm: MainViewModel, nav: Nav) {
     var notes by remember { mutableStateOf("") }
     var effects by remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
     var confirmDelete by remember { mutableStateOf(false) }
+    var saving by remember { mutableStateOf(false) }
+
+    fun isOutOfRange(text: String, max: Double): Boolean =
+        text.isNotBlank() && Validators.parseDecimal(text)?.let { it in 0.0..max } != true
+
+    val caloriesInvalid = isOutOfRange(calories, 20_000.0)
+    val proteinInvalid = isOutOfRange(protein, 2_000.0)
+    val carbsInvalid = isOutOfRange(carbs, 2_000.0)
+    val fiberInvalid = isOutOfRange(fiber, 500.0)
+    val hasError = caloriesInvalid || proteinInvalid || carbsInvalid || fiberInvalid
 
     LaunchedEffect(date) {
         val entry = vm.container.days.day(date)
@@ -88,25 +98,35 @@ fun DayEditScreen(date: LocalDate, vm: MainViewModel, nav: Nav) {
     }
 
     fun save() {
+        if (saving) return
+        if (isOutOfRange(calories, 20_000.0) || isOutOfRange(protein, 2_000.0) ||
+            isOutOfRange(carbs, 2_000.0) || isOutOfRange(fiber, 500.0)
+        ) return
         val d = data ?: return
+        saving = true
         scope.launch {
-            val defs = d.sideEffectDefs.associateBy { it.name }
-            val entry = DayEntry(
-                record = DayRecordEntity(
-                    date = date.toString(), notes = notes.trim(),
-                    caloriesKcal = Validators.parseDecimal(calories)?.takeIf { it in 0.0..20_000.0 },
-                    proteinG = Validators.parseDecimal(protein)?.takeIf { it in 0.0..2_000.0 },
-                    carbsG = Validators.parseDecimal(carbs)?.takeIf { it in 0.0..2_000.0 },
-                    fiberG = Validators.parseDecimal(fiber)?.takeIf { it in 0.0..500.0 },
-                    waterMl = waterMl, weightKg = weightKg, updatedAtEpochMs = 0,
-                ),
-                sideEffects = effects.map { (name, sev) ->
-                    DaySideEffectEntity(date = date.toString(), sideEffectId = defs[name]?.id, name = name, severity = sev)
-                },
-            )
-            vm.container.days.save(entry)
-            vm.checkMilestone()
-            nav.back()
+            try {
+                val defs = d.sideEffectDefs.associateBy { it.name }
+                val entry = DayEntry(
+                    record = DayRecordEntity(
+                        date = date.toString(), notes = notes.trim(),
+                        caloriesKcal = Validators.parseDecimal(calories)?.takeIf { it in 0.0..20_000.0 },
+                        proteinG = Validators.parseDecimal(protein)?.takeIf { it in 0.0..2_000.0 },
+                        carbsG = Validators.parseDecimal(carbs)?.takeIf { it in 0.0..2_000.0 },
+                        fiberG = Validators.parseDecimal(fiber)?.takeIf { it in 0.0..500.0 },
+                        waterMl = waterMl, weightKg = weightKg, updatedAtEpochMs = 0,
+                    ),
+                    sideEffects = effects.map { (name, sev) ->
+                        DaySideEffectEntity(date = date.toString(), sideEffectId = defs[name]?.id, name = name, severity = sev)
+                    },
+                )
+                vm.container.days.save(entry)
+                vm.checkMilestone()
+                nav.back()
+            } catch (t: Throwable) {
+                saving = false
+                throw t
+            }
         }
     }
 
@@ -130,23 +150,27 @@ fun DayEditScreen(date: LocalDate, vm: MainViewModel, nav: Nav) {
                 Spacer(Modifier.height(12.dp))
                 Row {
                     NumberField(calories, { calories = it }, stringResource(R.string.field_calories), Modifier.weight(1f),
-                        suffix = stringResource(R.string.unit_kcal), decimal = false)
+                        suffix = stringResource(R.string.unit_kcal),
+                        error = if (caloriesInvalid) stringResource(R.string.error_number_range) else null, decimal = false)
                     Spacer(Modifier.width(8.dp))
                     NumberField(protein, { protein = it }, stringResource(R.string.field_protein), Modifier.weight(1f),
-                        suffix = stringResource(R.string.unit_g), decimal = false)
+                        suffix = stringResource(R.string.unit_g),
+                        error = if (proteinInvalid) stringResource(R.string.error_number_range) else null, decimal = false)
                 }
                 Spacer(Modifier.height(12.dp))
                 Row {
                     NumberField(carbs, { carbs = it }, stringResource(R.string.field_carbs), Modifier.weight(1f),
-                        suffix = stringResource(R.string.unit_g), decimal = false)
+                        suffix = stringResource(R.string.unit_g),
+                        error = if (carbsInvalid) stringResource(R.string.error_number_range) else null, decimal = false)
                     Spacer(Modifier.width(8.dp))
                     NumberField(fiber, { fiber = it }, stringResource(R.string.field_fiber), Modifier.weight(1f),
-                        suffix = stringResource(R.string.unit_g), decimal = false)
+                        suffix = stringResource(R.string.unit_g),
+                        error = if (fiberInvalid) stringResource(R.string.error_number_range) else null, decimal = false)
                 }
                 Spacer(Modifier.height(12.dp))
                 FluidInput(waterMl, d.settings.fluidUnit, { waterMl = it }, Modifier.fillMaxWidth())
 
-                SectionHeader(stringResource(R.string.day_side_effects))
+                SectionHeader(stringResource(R.string.day_side_effects), horizontalPadding = 0.dp)
                 val defs = d.sideEffectDefs.filter { it.visible || effects.containsKey(it.name) }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     defs.forEach { def ->
@@ -174,11 +198,11 @@ fun DayEditScreen(date: LocalDate, vm: MainViewModel, nav: Nav) {
                     }
                 }
 
-                SectionHeader(stringResource(R.string.field_notes))
+                SectionHeader(stringResource(R.string.field_notes), horizontalPadding = 0.dp)
                 OutlinedTextField(notes, { if (it.length <= 1000) notes = it }, Modifier.fillMaxWidth(), minLines = 3,
                     supportingText = { Text(stringResource(R.string.notes_counter, notes.length, 1000)) })
                 Spacer(Modifier.height(16.dp))
-                Button(onClick = ::save, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.action_save)) }
+                Button(onClick = ::save, enabled = !saving && !hasError, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.action_save)) }
                 Spacer(Modifier.height(24.dp))
             }
         }
@@ -187,7 +211,7 @@ fun DayEditScreen(date: LocalDate, vm: MainViewModel, nav: Nav) {
     if (confirmDelete) ConfirmDialog(
         stringResource(R.string.day_clear_title), stringResource(R.string.day_clear_body), stringResource(R.string.day_clear),
         onConfirm = {
-            weightKg = null; calories = ""; protein = ""; waterMl = null; notes = ""; effects = emptyMap()
+            weightKg = null; calories = ""; protein = ""; carbs = ""; fiber = ""; waterMl = null; notes = ""; effects = emptyMap()
             save()
         },
         onDismiss = { confirmDelete = false },

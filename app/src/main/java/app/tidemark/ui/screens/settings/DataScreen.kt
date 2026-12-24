@@ -17,9 +17,11 @@ import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material.icons.outlined.Storage
 import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -37,7 +39,6 @@ import app.tidemark.R
 import app.tidemark.data.backup.BackupException
 import app.tidemark.data.backup.BackupProblem
 import app.tidemark.data.backup.ImportMode
-import app.tidemark.data.backup.ImportSummary
 import app.tidemark.util.ImportResult
 import app.tidemark.ui.MainViewModel
 import app.tidemark.ui.components.ConfirmDialog
@@ -49,6 +50,7 @@ import app.tidemark.ui.components.SettingsRow
 import app.tidemark.ui.nav.Nav
 import app.tidemark.ui.nav.Routes
 import app.tidemark.util.FileExports
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 /** Export, import, report and destructive data actions. All file access goes through SAF. */
@@ -61,7 +63,9 @@ fun DataScreen(vm: MainViewModel, nav: Nav) {
     var message by remember { mutableStateOf<String?>(null) }
     var summary by remember { mutableStateOf<ImportResult?>(null) }
     var pendingImportUri by remember { mutableStateOf<android.net.Uri?>(null) }
-    var confirmWipe by remember { mutableStateOf(false) }
+    var pendingReplaceUri by remember { mutableStateOf<android.net.Uri?>(null) }
+    var confirmWipe1 by remember { mutableStateOf(false) }
+    var confirmWipe2 by remember { mutableStateOf(false) }
     val exports = remember { FileExports(context) }
     // Resource lookups are hoisted out of the callbacks: a lambda runs outside composition.
     val savedMessage = stringResource(R.string.data_export_done)
@@ -81,27 +85,48 @@ fun DataScreen(vm: MainViewModel, nav: Nav) {
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {
             busy = true
-            message = runCatching { exports.writeBackup(vm.container, uri) }
-                .fold({ savedMessage }, { saveFailedFormat.format(it.message.orEmpty()) })
-            busy = false
+            message = try {
+                exports.writeBackup(vm.container, uri)
+                savedMessage
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                saveFailedFormat.format(e.message.orEmpty())
+            } finally {
+                busy = false
+            }
         }
     }
     val saveShotsCsv = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {
             busy = true
-            message = runCatching { exports.writeShotsCsv(vm.container, uri) }
-                .fold({ savedMessage }, { saveFailedFormat.format(it.message.orEmpty()) })
-            busy = false
+            message = try {
+                exports.writeShotsCsv(vm.container, uri)
+                savedMessage
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                saveFailedFormat.format(e.message.orEmpty())
+            } finally {
+                busy = false
+            }
         }
     }
     val saveDaysCsv = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {
             busy = true
-            message = runCatching { exports.writeDaysCsv(vm.container, uri) }
-                .fold({ savedMessage }, { saveFailedFormat.format(it.message.orEmpty()) })
-            busy = false
+            message = try {
+                exports.writeDaysCsv(vm.container, uri)
+                savedMessage
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                saveFailedFormat.format(e.message.orEmpty())
+            } finally {
+                busy = false
+            }
         }
     }
     val pickBackup = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -115,7 +140,7 @@ fun DataScreen(vm: MainViewModel, nav: Nav) {
                 SectionHeader(stringResource(R.string.data_backup))
                 SettingsRow(stringResource(R.string.data_export_json), stringResource(R.string.data_export_json_help),
                     Icons.Outlined.FileDownload, onClick = { saveBackup.launch(exports.backupFileName()) })
-                InfoNote(stringResource(R.string.data_import_other_apps))
+                InfoNote(stringResource(R.string.data_import_other_apps), Modifier.padding(horizontal = 16.dp))
                 Spacer(Modifier.height(8.dp))
                 SettingsRow(stringResource(R.string.data_import_json), stringResource(R.string.data_import_json_help),
                     Icons.Outlined.FileUpload, onClick = { pickBackup.launch(arrayOf("application/json", "application/octet-stream", "*/*")) })
@@ -132,7 +157,7 @@ fun DataScreen(vm: MainViewModel, nav: Nav) {
                 SettingsRow(stringResource(R.string.data_all_records), stringResource(R.string.data_all_records_help),
                     Icons.Outlined.Storage, onClick = { nav.go(Routes.RECORDS) })
                 SettingsRow(stringResource(R.string.data_delete_all), stringResource(R.string.data_delete_all_help),
-                    Icons.Outlined.Warning, onClick = { confirmWipe = true })
+                    Icons.Outlined.Warning, onClick = { confirmWipe1 = true })
 
                 if (busy) {
                     Spacer(Modifier.height(16.dp))
@@ -158,27 +183,56 @@ fun DataScreen(vm: MainViewModel, nav: Nav) {
         AlertDialog(
             onDismissRequest = { pendingImportUri = null },
             title = { Text(stringResource(R.string.data_import_mode_title)) },
-            text = { Text(stringResource(R.string.data_import_mode_body)) },
+            text = {
+                Column {
+                    Text(stringResource(R.string.data_import_mode_body))
+                    Spacer(Modifier.height(16.dp))
+                    Button(
+                        onClick = {
+                            pendingImportUri = null
+                            scope.launch {
+                                busy = true
+                                try {
+                                    runImport(vm, exports, uri, ImportMode.MERGE, { summary = it }, { message = it }, importProblemText, importFailedFormat)
+                                } finally {
+                                    busy = false
+                                }
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) { Text(stringResource(R.string.data_import_merge)) }
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedButton(
+                        onClick = {
+                            pendingImportUri = null
+                            pendingReplaceUri = uri
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) { Text(stringResource(R.string.data_import_replace), color = MaterialTheme.colorScheme.error) }
+                }
+            },
             confirmButton = {
-                TextButton(onClick = {
-                    pendingImportUri = null
-                    scope.launch {
-                        busy = true
-                        runImport(vm, exports, uri, ImportMode.MERGE, { summary = it }, { message = it }, importProblemText, importFailedFormat)
-                        busy = false
-                    }
-                }) { Text(stringResource(R.string.data_import_merge)) }
+                TextButton(onClick = { pendingImportUri = null }) { Text(stringResource(R.string.action_cancel)) }
             },
-            dismissButton = {
-                TextButton(onClick = {
-                    pendingImportUri = null
-                    scope.launch {
-                        busy = true
+        )
+    }
+
+    pendingReplaceUri?.let { uri ->
+        ConfirmDialog(
+            stringResource(R.string.data_import_replace_confirm_title),
+            stringResource(R.string.data_import_replace_confirm_body),
+            stringResource(R.string.data_import_replace),
+            onConfirm = {
+                scope.launch {
+                    busy = true
+                    try {
                         runImport(vm, exports, uri, ImportMode.REPLACE, { summary = it }, { message = it }, importProblemText, importFailedFormat)
+                    } finally {
                         busy = false
                     }
-                }) { Text(stringResource(R.string.data_import_replace), color = MaterialTheme.colorScheme.error) }
+                }
             },
+            onDismiss = { pendingReplaceUri = null },
         )
     }
 
@@ -231,17 +285,18 @@ fun DataScreen(vm: MainViewModel, nav: Nav) {
         )
     }
 
-    if (confirmWipe) ConfirmDialog(
+    if (confirmWipe1) ConfirmDialog(
         stringResource(R.string.data_delete_all_title), stringResource(R.string.data_delete_all_body),
+        stringResource(R.string.action_continue),
+        onConfirm = { confirmWipe2 = true },
+        onDismiss = { confirmWipe1 = false },
+    )
+
+    if (confirmWipe2) ConfirmDialog(
+        stringResource(R.string.data_delete_all_confirm_title_2), stringResource(R.string.data_delete_all_confirm_body_2),
         stringResource(R.string.data_delete_all_confirm),
-        onConfirm = {
-            scope.launch {
-                vm.container.db.wipeDao().wipeAll()
-                vm.container.catalog.ensureSeeded(app.tidemark.SeedStrings.names(context))
-                message = deletedMessage
-            }
-        },
-        onDismiss = { confirmWipe = false },
+        onConfirm = { vm.resetAllData(context) { message = deletedMessage } },
+        onDismiss = { confirmWipe2 = false },
     )
 }
 
@@ -261,6 +316,8 @@ private suspend fun runImport(
 ) {
     try {
         onSummary(exports.importBackup(vm.container, uri, mode))
+    } catch (e: CancellationException) {
+        throw e
     } catch (e: BackupException) {
         onMessage(problemText[e.problem] ?: failedFormat.format(e.message.orEmpty()))
     } catch (e: Exception) {

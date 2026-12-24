@@ -33,6 +33,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.core.net.toUri
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.tidemark.R
 import app.tidemark.reminders.ReminderScheduler
@@ -45,6 +48,7 @@ import app.tidemark.ui.components.SectionHeader
 import app.tidemark.ui.components.SwitchRow
 import app.tidemark.ui.nav.Nav
 import app.tidemark.ui.rememberFmt
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 private val leadTimes = listOf(5, 10, 15, 30, 60, 120, 1440)
@@ -60,15 +64,29 @@ fun NotificationsScreen(vm: MainViewModel, nav: Nav) {
         mutableStateOf(Build.VERSION.SDK_INT < 33 ||
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED)
     }
+    var canExact by remember { mutableStateOf(vm.container.reminders.canScheduleExact()) }
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         hasPermission = granted
     }
     val reminder = data?.reminder
 
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        hasPermission = Build.VERSION.SDK_INT < 33 ||
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        canExact = vm.container.reminders.canScheduleExact()
+    }
+
     LaunchedEffect(data) { nextAt = vm.container.reminders.nextReminderAt() }
 
     ScreenScaffold(stringResource(R.string.settings_notifications), onBack = nav::back) { padding ->
         val r = reminder ?: return@ScreenScaffold
+        var title by remember { mutableStateOf(r.title) }
+        var message by remember { mutableStateOf(r.message) }
+        LaunchedEffect(title, message) {
+            if (title == r.title && message == r.message) return@LaunchedEffect
+            delay(300)
+            vm.container.settings.updateReminder { it.copy(title = title, message = message) }
+        }
         ContentColumn(padding) {
             Column(Modifier.verticalScroll(rememberScrollState()).imePadding()) {
                 SwitchRow(stringResource(R.string.notifications_enable), r.enabled, { want ->
@@ -80,15 +98,29 @@ fun NotificationsScreen(vm: MainViewModel, nav: Nav) {
                 if (r.enabled) {
                     if (!hasPermission) {
                         InfoNote(stringResource(R.string.notifications_permission_needed), Modifier.padding(16.dp))
-                        TextButton(onClick = { permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) },
-                            modifier = Modifier.padding(horizontal = 16.dp)) {
+                        TextButton(
+                            onClick = {
+                                if (Build.VERSION.SDK_INT >= 33) {
+                                    permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                }
+                            },
+                            modifier = Modifier.padding(horizontal = 16.dp),
+                        ) {
                             Text(stringResource(R.string.notifications_grant))
                         }
                     }
-                    if (!vm.container.reminders.canScheduleExact()) {
+                    if (!canExact) {
                         InfoNote(stringResource(R.string.notifications_inexact), Modifier.padding(16.dp))
                         TextButton(onClick = {
-                            runCatching { context.startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM)) }
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                                runCatching {
+                                    context.startActivity(
+                                        Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, "package:${context.packageName}".toUri()),
+                                    )
+                                }.onFailure {
+                                    runCatching { context.startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM)) }
+                                }
+                            }
                         }, modifier = Modifier.padding(horizontal = 16.dp)) { Text(stringResource(R.string.notifications_allow_exact)) }
                     }
                     HorizontalDivider()
@@ -108,19 +140,20 @@ fun NotificationsScreen(vm: MainViewModel, nav: Nav) {
                     }
                     SectionHeader(stringResource(R.string.notifications_text))
                     Column(Modifier.padding(horizontal = 16.dp)) {
-                        OutlinedTextField(r.title, { v -> scope.launch { vm.container.settings.updateReminder { it.copy(title = v.take(60)) } } },
+                        OutlinedTextField(title, { v -> title = v.take(60) },
                             label = { Text(stringResource(R.string.notifications_title_field)) },
                             placeholder = { Text(stringResource(R.string.reminder_default_title)) },
                             singleLine = true, modifier = Modifier.fillMaxWidth())
                         Spacer(Modifier.height(12.dp))
-                        OutlinedTextField(r.message, { v -> scope.launch { vm.container.settings.updateReminder { it.copy(message = v.take(160)) } } },
+                        OutlinedTextField(message, { v -> message = v.take(160) },
                             label = { Text(stringResource(R.string.notifications_message_field)) },
                             placeholder = { Text(stringResource(R.string.reminder_default_message)) },
                             modifier = Modifier.fillMaxWidth(), minLines = 2)
                         Spacer(Modifier.height(16.dp))
+                        val preview = r.copy(title = title, message = message)
                         SectionCard(stringResource(R.string.notifications_preview)) {
-                            Text(ReminderScheduler.title(context, r), style = MaterialTheme.typography.titleSmall)
-                            Text(ReminderScheduler.message(context, r), style = MaterialTheme.typography.bodyMedium)
+                            Text(ReminderScheduler.title(context, preview), style = MaterialTheme.typography.titleSmall)
+                            Text(ReminderScheduler.message(context, preview), style = MaterialTheme.typography.bodyMedium)
                         }
                         Spacer(Modifier.height(16.dp))
                         Text(
