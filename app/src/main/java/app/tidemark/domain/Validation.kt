@@ -75,9 +75,45 @@ object Validators {
     }
 
     /** Parses a locale-tolerant decimal ("72,5" or "72.5"). Returns null for blank or invalid input. */
+    /**
+     * Parses a number typed by a person, accepting both "1.5" and the "1,5" written in many
+     * locales. When a string carries *both* separators the rightmost one is the decimal point and
+     * the other is grouping, so "1,234.5" and "1.234,5" both read as 1234.5.
+     *
+     * A lone comma stays a decimal point, which is why no editable field is ever seeded with
+     * grouped text -- see [app.tidemark.ui.components.plainNumber].
+     */
+    /**
+     * Formats a number for an *editable* field: no grouping separators and no locale decimal
+     * comma, so that [parseDecimal] reads back exactly what was written.
+     *
+     * Display text uses Format.number, which groups thousands ("1,368"). That string must never be
+     * put into a text field: a comma reads back as a decimal point, so re-saving an untouched
+     * field would turn 1,368 kcal into 1.368.
+     */
+    fun plainNumber(v: Double, decimals: Int = 1): String {
+        val s = String.format(java.util.Locale.ROOT, "%.${decimals}f", v)
+        // Trailing zeros are only padding after a decimal point. "100" must stay 100, not 1.
+        return if ('.' in s) s.trimEnd('0').trimEnd('.') else s
+    }
+
     fun parseDecimal(text: String): Double? {
-        val t = text.trim().replace(',', '.')
+        var t = text.trim()
         if (t.isEmpty()) return null
+        val lastDot = t.lastIndexOf('.')
+        val lastComma = t.lastIndexOf(',')
+        t = when {
+            // Both separators present: the rightmost is the decimal point, the other groups.
+            lastDot >= 0 && lastComma >= 0 -> {
+                val grouping = if (lastDot > lastComma) ',' else '.'
+                t.replace(grouping.toString(), "").replace(',', '.')
+            }
+            // One kind, repeated: it cannot be a decimal point, so it groups.
+            t.count { it == ',' } > 1 -> t.replace(",", "")
+            t.count { it == '.' } > 1 -> t.replace(".", "")
+            // A single comma stays a decimal point, for locales that write 1,5.
+            else -> t.replace(',', '.')
+        }
         return t.toDoubleOrNull()?.takeIf { it.isFinite() }
     }
 

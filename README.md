@@ -8,6 +8,15 @@ injection-site rotation, and turns all of it into charts, widgets, a reminder an
 
 Everything is free and unlocked. There are no accounts, no subscriptions and no feature gates.
 
+## Screenshots
+
+| Summary | Levels | Day entry |
+|---|---|---|
+| ![Summary](docs/screenshots/01-summary.png) | ![Estimated levels](docs/screenshots/06-levels.png) | ![Day entry](docs/screenshots/08-day-edit.png) |
+
+More, with what each one shows, in [docs/screenshots](docs/screenshots/). All of them use
+generated sample data.
+
 ## Offline by design
 
 - The app does **not** declare `android.permission.INTERNET`. It cannot reach the network at all.

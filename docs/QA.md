@@ -111,3 +111,57 @@ size at maximum and once in dark mode.
 - [ ] Maximum font size: no clipped labels on the dashboard, levels, results or settings.
 - [ ] TalkBack: the dashboard, shot form, calendar and charts are all navigable and announce sensibly.
 - [ ] `aapt2 dump permissions` on the release APK shows no `INTERNET`.
+
+
+## Regressions found by running the app (keep these checks)
+
+Three defects got through unit tests and lint because none of them is reachable from a JVM test.
+They are listed here as explicit manual checks.
+
+### 1. Settings navigated to every sub-screen at once
+
+`SettingsRow` declared `onClick` *before* a `trailing: @Composable () -> Unit` slot, so every
+`SettingsRow(...) { nav.go(...) }` handed its lambda to `trailing`, which Compose then **invoked
+during composition**. Opening Settings pushed all twelve sub-screens onto the back stack.
+
+Because each tab switch also saves the popped entry's state, the back stack grew without bound and
+`onSaveInstanceState` passed the 1 MB Binder limit: the app then died with
+`TransactionTooLargeException` the moment it was backgrounded — including when the file picker
+opened, which is why restoring a backup appeared to "do nothing".
+
+- [ ] Open Settings. It shows the settings list, not a sub-screen.
+- [ ] Tap a row. It opens that row's screen, and Back returns straight to Settings.
+- [ ] Switch between all five tabs ten times, press Home, then reopen. No crash.
+- [ ] After any amount of navigation, `adb logcat -b crash` has no `TransactionTooLargeException`.
+
+**If a new @Composable slot is added to `SettingsRow`, it must go above `onClick`.**
+
+### 2. Opening and saving a day destroyed values over 999
+
+The day editor seeded its fields with the display formatter, which groups thousands ("1,368"), and
+`parseDecimal` reads a comma as a decimal point. Opening a day with 1,368 kcal and saving it without
+touching anything stored 1.368.
+
+### 3. Whole numbers lost their trailing zeros
+
+The same seeding used a helper that trimmed trailing zeros unconditionally, so 100 g of protein was
+written into the field as "1" and saved back as 1 g.
+
+- [ ] Record a day with 1,368 kcal, 100 g protein, 2,000 ml water.
+- [ ] Reopen it: the fields read 1368, 100 and the water in your unit — not 1.368 or 1.
+- [ ] Press Save without editing anything, reopen, and confirm every value is unchanged.
+
+`Validators.plainNumber` formats numbers for editable fields and `Validators.parseDecimal` reads
+them back; `ValidatorsTest` asserts the round trip. **Never seed a text field with `Format.number`.**
+
+## Capturing screenshots
+
+```sh
+# A Pixel 6 AVD; any API 26+ image works.
+avdmanager create avd -n tidemark_test -k "system-images;android-34;google_apis;arm64-v8a" -d pixel_6
+emulator -avd tidemark_test -no-window -no-snapshot -gpu swiftshader_indirect &
+adb -s emulator-5554 install -r app/build/outputs/apk/debug/app-debug.apk
+```
+
+Seed synthetic data rather than importing anyone's real export, then
+`adb -s emulator-5554 exec-out screencap -p > docs/screenshots/NN-name.png`.

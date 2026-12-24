@@ -184,8 +184,13 @@ fun SettingsRow(
     title: String,
     subtitle: String? = null,
     icon: ImageVector? = null,
-    onClick: (() -> Unit)? = null,
     trailing: @Composable (() -> Unit)? = null,
+    // onClick is deliberately last so that a trailing lambda means "what happens when tapped".
+    // It used to sit before `trailing`, so every `SettingsRow(...) { nav.go(...) }` passed its
+    // lambda as a @Composable that ran during composition: opening Settings then navigated to all
+    // twelve of its sub-screens at once and grew the back stack until the app crashed on being
+    // backgrounded. Keep any new @Composable slot above this parameter.
+    onClick: (() -> Unit)? = null,
 ) {
     Row(
         Modifier.fillMaxWidth()

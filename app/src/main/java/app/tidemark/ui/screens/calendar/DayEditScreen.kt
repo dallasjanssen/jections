@@ -77,10 +77,10 @@ fun DayEditScreen(date: LocalDate, vm: MainViewModel, nav: Nav) {
     LaunchedEffect(date) {
         val entry = vm.container.days.day(date)
         weightKg = entry.record.weightKg
-        calories = entry.record.caloriesKcal?.let { fmt.number(it, 0) }.orEmpty()
-        protein = entry.record.proteinG?.let { fmt.number(it, 0) }.orEmpty()
-        carbs = entry.record.carbsG?.let { fmt.number(it, 0) }.orEmpty()
-        fiber = entry.record.fiberG?.let { fmt.number(it, 0) }.orEmpty()
+        calories = entry.record.caloriesKcal?.let { Validators.plainNumber(it, 0) }.orEmpty()
+        protein = entry.record.proteinG?.let { Validators.plainNumber(it, 0) }.orEmpty()
+        carbs = entry.record.carbsG?.let { Validators.plainNumber(it, 0) }.orEmpty()
+        fiber = entry.record.fiberG?.let { Validators.plainNumber(it, 0) }.orEmpty()
         waterMl = entry.record.waterMl
         notes = entry.record.notes
         effects = entry.sideEffects.associate { it.name to it.severity }

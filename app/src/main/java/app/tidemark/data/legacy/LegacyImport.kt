@@ -49,12 +49,13 @@ data class LegacyDay(
     @SerialName("Calories") val calories: LegacyMeasure? = null,
     @SerialName("Protein") val protein: LegacyMeasure? = null,
     @SerialName("Water") val water: LegacyMeasure? = null,
-    /** Name to severity. The source scale is not stated; values are clamped to Tidemark's 1..10. */
+    /** Name to severity, on the same 1..10 scale Tidemark uses. Clamped defensively. */
     val sideEffects: Map<String, Double> = emptyMap(),
     val notes: String? = null,
-    // Present in the source but with no field in Tidemark; counted as not imported.
+    // Carbs and fibre state no unit; they are read as grams. See docs/LEGACY_IMPORT.md.
     @SerialName("Carbs") val carbs: Double? = null,
     @SerialName("Fiber") val fiber: Double? = null,
+    // No unit stated and no field in Tidemark; counted and reported as not imported.
     @SerialName("Exercise") val exercise: Double? = null,
 )
 

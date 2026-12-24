@@ -7,6 +7,52 @@ import org.junit.Test
 class ValidatorsTest {
 
     @Test
+    fun `an editable field keeps whole numbers whole`() {
+        // Regression: the helper trimmed trailing zeros unconditionally, so a protein of 100 g was
+        // written into the field as "1" and saved back as 1 g.
+        assertEquals("100", Validators.plainNumber(100.0, 0))
+        assertEquals("2000", Validators.plainNumber(2000.0, 0))
+        assertEquals("1368", Validators.plainNumber(1368.0, 0))
+        assertEquals("0", Validators.plainNumber(0.0, 0))
+    }
+
+    @Test
+    fun `an editable field drops only padding zeros after the point`() {
+        assertEquals("93.4", Validators.plainNumber(93.4, 1))
+        assertEquals("200", Validators.plainNumber(200.0, 1))
+        assertEquals("2.5", Validators.plainNumber(2.5, 3))
+    }
+
+    @Test
+    fun `what a field shows is what it reads back`() {
+        for (v in listOf(0.0, 1.0, 100.0, 1368.0, 2000.0, 12345.0)) {
+            assertEquals(v, Validators.parseDecimal(Validators.plainNumber(v, 0))!!, 1e-9)
+        }
+        for (v in listOf(0.5, 93.4, 196.0, 1234.5)) {
+            assertEquals(v, Validators.parseDecimal(Validators.plainNumber(v, 1))!!, 1e-9)
+        }
+    }
+
+
+    @Test
+    fun `a grouped number is not mistaken for a decimal`() {
+        // Regression: the day editor seeded its fields with Format.number, which groups thousands.
+        // Saving an untouched day then read "1,368" kcal back as 1.368 and destroyed the value.
+        assertEquals(1234.5, Validators.parseDecimal("1,234.5")!!, 1e-9)
+        assertEquals(1234.5, Validators.parseDecimal("1.234,5")!!, 1e-9)
+        assertEquals(1234567.0, Validators.parseDecimal("1,234,567")!!, 1e-9)
+    }
+
+    @Test
+    fun `a lone comma is still a decimal point`() {
+        // Many locales write 1,5 for one and a half; that must keep working.
+        assertEquals(1.5, Validators.parseDecimal("1,5")!!, 1e-9)
+        assertEquals(0.75, Validators.parseDecimal("0,75")!!, 1e-9)
+        assertEquals(2.5, Validators.parseDecimal("2.5")!!, 1e-9)
+    }
+
+
+    @Test
     fun `dose must be a positive, plausible number`() {
         assertNull(Validators.dose(2.5))
         assertEquals(ValidationError.NUMBER_INVALID, Validators.dose(null))

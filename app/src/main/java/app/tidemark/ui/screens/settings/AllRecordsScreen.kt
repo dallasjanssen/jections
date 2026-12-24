@@ -97,6 +97,7 @@ fun AllRecordsScreen(vm: MainViewModel, nav: Nav) {
                         RecordRow(
                             "nutrition:${r.date}",
                             listOfNotNull(r.caloriesKcal?.let { fmt.kcal(it) }, r.proteinG?.let { fmt.grams(it) },
+                                r.carbsG?.let { fmt.grams(it) }, r.fiberG?.let { fmt.grams(it) },
                                 r.waterMl?.let { fmt.fluid(it, d.settings.fluidUnit) }).joinToString(" · "),
                             fmt.date(LocalDate.parse(r.date)), selected,
                         ) { selected = it }

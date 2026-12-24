@@ -19,8 +19,7 @@ import app.tidemark.domain.Validators
 import app.tidemark.domain.WeightUnit
 import java.util.Locale
 
-private fun plain(v: Double, decimals: Int): String =
-    String.format(Locale.ROOT, "%.${decimals}f", v).trimEnd('0').trimEnd('.')
+private fun plain(v: Double, decimals: Int): String = Validators.plainNumber(v, decimals)
 
 /**
  * Weight entry in the user's unit; reports kilograms (or null when blank/invalid). Stones use two
