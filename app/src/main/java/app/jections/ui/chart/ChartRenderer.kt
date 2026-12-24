@@ -83,7 +83,14 @@ object ChartRenderer {
         spec.yMinFloor?.let { lo = minOf(lo, it) }
         if (abs(hi - lo) < 1e-9) { hi += 1.0; lo -= if (spec.yMinFloor != null && lo <= spec.yMinFloor) 0.0 else 1.0 }
         val step = niceStep((hi - lo) / 4)
-        val yMin = if (spec.yMinFloor != null && lo >= spec.yMinFloor) max(spec.yMinFloor, floor(lo / step) * step) else floor(lo / step) * step
+        // Leave a little air under the lowest point before snapping to a step. A weight series
+        // running 200.9 to 225 floored to exactly 200, which put the line on the bottom rule:
+        // it read as a value that had hit the bottom of its range rather than one that happens
+        // to sit near a round number. A floor the caller set is still honoured -- a level chart
+        // asked to start at zero does not get negative headroom.
+        val padded = lo - (hi - lo) * 0.08
+        val rawMin = floor(padded / step) * step
+        val yMin = if (spec.yMinFloor != null) max(spec.yMinFloor, rawMin) else rawMin
         val yMax = ceil(hi / step) * step + if (hi % step == 0.0) step * 0.15 else 0.0
         val textPaint = Paint().apply { textSize = style.textSizeSp * d }
         val labelWidth = if (spec.showAxes) {

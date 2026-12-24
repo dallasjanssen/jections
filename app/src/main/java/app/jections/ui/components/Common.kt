@@ -49,6 +49,8 @@ import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -279,8 +281,33 @@ fun SwitchRow(title: String, checked: Boolean, onChange: (Boolean) -> Unit, subt
             Text(title, style = MaterialTheme.typography.bodyLarge)
             if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Switch(checked = checked, onCheckedChange = null, enabled = enabled)
+        StateSwitch(checked = checked, onCheckedChange = null, enabled = enabled)
     }
+}
+
+/**
+ * Material's switch with a mark in the thumb: a check when on, a cross when off.
+ *
+ * Off and on do differ without it -- the thumb moves and the track changes colour -- but in a
+ * list where everything is on, there is no neighbour to compare against and no absolute cue
+ * saying which end means on. Two reviewers looking at the dark theme said they could not tell
+ * whether their medications were switched on. The mark answers that from a single row.
+ */
+@Composable
+fun StateSwitch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?, enabled: Boolean = true, modifier: Modifier = Modifier) {
+    Switch(
+        checked = checked,
+        onCheckedChange = onCheckedChange,
+        enabled = enabled,
+        modifier = modifier,
+        thumbContent = {
+            Icon(
+                if (checked) Icons.Default.Check else Icons.Default.Close,
+                contentDescription = null,
+                modifier = Modifier.size(SwitchDefaults.IconSize),
+            )
+        },
+    )
 }
 
 @Composable

@@ -24,7 +24,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -42,6 +41,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.jections.R
 import app.jections.data.db.MedicationEntity
 import app.jections.ui.MainViewModel
+import app.jections.ui.components.StateSwitch
 import app.jections.ui.components.ColorDot
 import app.jections.ui.components.ConfirmDialog
 import app.jections.ui.components.ContentColumn
@@ -132,7 +132,7 @@ fun MedicationsScreen(vm: MainViewModel, nav: Nav) {
                             // like they came from different apps -- and Delete is no longer a
                             // mis-tap away from Edit, which was the reason for the 8dp gap below.
                             Spacer(Modifier.width(8.dp))
-                            Switch(checked = m.visible, onCheckedChange = { want ->
+                            StateSwitch(checked = m.visible, onCheckedChange = { want ->
                                 scope.launch {
                                     if (!vm.container.catalog.setMedicationVisible(m, want)) snackbar.showSnackbar(lastVisibleMessage)
                                 }

@@ -12,9 +12,12 @@ data class TakenShot(
     val atEpochMs: Long,
     val doseMg: Double,
     val medicationName: String,
+    /** The dose's colour, as the dose list and the calendar use it. */
     val colorHex: String?,
     val siteId: Long?,
     val siteName: String?,
+    /** The injection site's own colour, so a group of sites is not coloured by dose. */
+    val siteColorHex: String? = null,
 )
 
 data class DaySideEffects(val date: LocalDate, val effects: List<Pair<String, Int>>)
@@ -118,6 +121,15 @@ object Results {
         zone: ZoneId,
         keyOf: (TakenShot) -> String,
         labelOf: (TakenShot) -> String,
+        /**
+         * The swatch for a group. It defaults to the dose's colour, which is right for groups of
+         * doses and wrong for groups of sites: those took the colour of whichever dose happened to
+         * be the first shot in the group, so a screen of sites came out in one colour, and the
+         * reader was shown the dose palette twice over with one of the two meaning nothing.
+         *
+         * It is the last parameter, so pass [labelOf] by name: a trailing lambda lands here.
+         */
+        colorOf: (TakenShot) -> String? = { it.colorHex },
     ): List<GroupStats> {
         val sorted = shots.sortedBy { it.atEpochMs }
         if (sorted.isEmpty()) return emptyList()
@@ -162,7 +174,7 @@ object Results {
             GroupStats(
                 key = key,
                 label = labelOf(first.getValue(key)),
-                colorHex = first.getValue(key).colorHex,
+                colorHex = colorOf(first.getValue(key)),
                 shots = a.shots,
                 daysActive = days,
                 totalChangeKg = a.change,

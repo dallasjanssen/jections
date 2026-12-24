@@ -79,7 +79,7 @@ class ResultsTest {
             TakenShot(Results.noonMs(d(14), zone), 5.0, "Zepbound", "#222222", 1, "Stomach"),
         )
         val now = Results.noonMs(d(28), zone)
-        val stats = Results.groupStats(shots, weights, emptyList(), now, zone, Results::doseKey) { it.medicationName }
+        val stats = Results.groupStats(shots, weights, emptyList(), now, zone, Results::doseKey, labelOf = { it.medicationName })
         assertEquals(2, stats.size)
         val low = stats.first { it.key.endsWith("2.500") }
         val high = stats.first { it.key.endsWith("5.000") }
@@ -116,7 +116,8 @@ class ResultsTest {
     @Test
     fun `groups report null change when there are no weigh-ins`() {
         val shots = listOf(TakenShot(Results.noonMs(d(0), zone), 5.0, "Zepbound", null, null, null))
-        val stats = Results.groupStats(shots, emptyList(), emptyList(), Results.noonMs(d(7), zone), zone, Results::doseKey) { it.medicationName }
+        val stats = Results.groupStats(shots, emptyList(), emptyList(), Results.noonMs(d(7), zone), zone, Results::doseKey,
+            labelOf = { it.medicationName })
         assertEquals(1, stats.size)
         assertNull(stats[0].totalChangeKg)
         assertNull(stats[0].percentChange)
@@ -124,8 +125,29 @@ class ResultsTest {
     }
 
     @Test
+    fun `a group takes its swatch from the selector, not always from the dose`() {
+        // Sites grouped by site took the colour of whichever dose happened to be the first shot
+        // in the group, so the Results screen drew the dose palette twice and one of the two
+        // meant nothing.
+        val shots = listOf(
+            TakenShot(Results.noonMs(d(0), zone), 2.5, "Zepbound", "#AAAAAA", 1L, "Left arm", siteColorHex = "#111111"),
+            TakenShot(Results.noonMs(d(7), zone), 5.0, "Zepbound", "#BBBBBB", 2L, "Right arm", siteColorHex = "#222222"),
+        )
+        val now = Results.noonMs(d(14), zone)
+
+        val byDose = Results.groupStats(shots, emptyList(), emptyList(), now, zone, Results::doseKey,
+            labelOf = { it.medicationName })
+        assertEquals(listOf("#AAAAAA", "#BBBBBB"), byDose.map { it.colorHex })
+
+        val bySite = Results.groupStats(shots, emptyList(), emptyList(), now, zone,
+            keyOf = { it.siteId.toString() }, labelOf = { it.siteName.orEmpty() },
+            colorOf = { it.siteColorHex })
+        assertEquals(listOf("#111111", "#222222"), bySite.map { it.colorHex })
+    }
+
+    @Test
     fun `no shots gives no groups`() {
-        assertTrue(Results.groupStats(emptyList(), weights, emptyList(), 0, zone, Results::doseKey) { "" }.isEmpty())
+        assertTrue(Results.groupStats(emptyList(), weights, emptyList(), 0, zone, Results::doseKey, labelOf = { "" }).isEmpty())
     }
 
     @Test

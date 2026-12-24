@@ -75,6 +75,7 @@ data class TrackerData(
             TakenShot(
                 it.occurredAtEpochMs, it.dosageStrengthMg, it.medicationName, it.dosageColorHex,
                 it.injectionSiteId, it.siteName ?: it.injectionSiteId?.let { id -> sitesById[id]?.name },
+                siteColorHex = it.injectionSiteId?.let { id -> sitesById[id]?.colorHex },
             )
         }
     }

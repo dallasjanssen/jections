@@ -6,6 +6,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.Dashboard
+import androidx.compose.material.icons.filled.Insights
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Vaccines
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Dashboard
 import androidx.compose.material.icons.outlined.Insights
@@ -105,14 +110,23 @@ object Routes {
     fun editMedication(id: Long) = "settings/medication?id=$id"
 }
 
-private data class Tab(val route: String, val label: Int, val icon: ImageVector)
+/**
+ * A destination in the bottom bar. [selectedIcon] is the filled twin of [icon].
+ *
+ * Both were needed because the selected tab was marked by hue alone: a pill in the light theme's
+ * secondaryContainer, which measures about 1.06:1 against the surface behind it -- not a visible
+ * shape, a slightly different white -- plus two dark tints for the icon that differ in hue more
+ * than in tone. Filled against outlined is a difference in the mark itself, so "where am I" does
+ * not depend on separating two pale greens or on the screen being held out of the sun.
+ */
+private data class Tab(val route: String, val label: Int, val icon: ImageVector, val selectedIcon: ImageVector)
 
 private val tabs = listOf(
-    Tab(Routes.SUMMARY, R.string.nav_summary, Icons.Outlined.Dashboard),
-    Tab(Routes.SHOTS, R.string.nav_shots, Icons.Outlined.Vaccines),
-    Tab(Routes.CALENDAR, R.string.nav_calendar, Icons.Outlined.CalendarMonth),
-    Tab(Routes.RESULTS, R.string.nav_results, Icons.Outlined.Insights),
-    Tab(Routes.SETTINGS, R.string.nav_settings, Icons.Outlined.Settings),
+    Tab(Routes.SUMMARY, R.string.nav_summary, Icons.Outlined.Dashboard, Icons.Filled.Dashboard),
+    Tab(Routes.SHOTS, R.string.nav_shots, Icons.Outlined.Vaccines, Icons.Filled.Vaccines),
+    Tab(Routes.CALENDAR, R.string.nav_calendar, Icons.Outlined.CalendarMonth, Icons.Filled.CalendarMonth),
+    Tab(Routes.RESULTS, R.string.nav_results, Icons.Outlined.Insights, Icons.Filled.Insights),
+    Tab(Routes.SETTINGS, R.string.nav_settings, Icons.Outlined.Settings, Icons.Filled.Settings),
 )
 
 /** Thin navigation facade handed to screens so they don't depend on NavController directly. */
@@ -155,10 +169,11 @@ fun JectionsNavHost(vm: MainViewModel) {
             bottomBar = {
                 if (showBar) NavigationBar {
                     tabs.forEach { t ->
+                        val selected = current == t.route
                         NavigationBarItem(
-                            selected = current == t.route,
+                            selected = selected,
                             onClick = { nav.tab(t.route) },
-                            icon = { Icon(t.icon, null) },
+                            icon = { Icon(if (selected) t.selectedIcon else t.icon, null) },
                             label = { Text(stringResource(t.label), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, style = androidx.compose.material3.MaterialTheme.typography.labelSmall) },
                             alwaysShowLabel = true,
                         )

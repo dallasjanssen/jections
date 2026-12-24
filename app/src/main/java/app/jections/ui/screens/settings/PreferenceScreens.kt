@@ -24,7 +24,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
@@ -39,6 +38,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.jections.ui.components.StateSwitch
 import app.jections.ui.components.SelectableChip
 import app.jections.R
 import app.jections.data.Accent
@@ -308,7 +308,7 @@ fun SummarySettingsScreen(vm: MainViewModel, nav: Nav) {
                             IconButton(enabled = index < order.lastIndex, onClick = {
                                 vm.updateSettings { s -> s.copy(summaryOrder = order.toMutableList().also { it.add(index + 1, it.removeAt(index)) }) }
                             }) { Icon(Icons.Default.KeyboardArrowDown, stringResource(R.string.action_move_down)) }
-                            Switch(checked = section !in settings.summaryHidden, onCheckedChange = { want ->
+                            StateSwitch(checked = section !in settings.summaryHidden, onCheckedChange = { want ->
                                 vm.updateSettings { s -> s.copy(summaryHidden = if (want) s.summaryHidden - section else s.summaryHidden + section) }
                             })
                         }

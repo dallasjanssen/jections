@@ -157,6 +157,7 @@
     <string name="results_sites">By injection site</string>
     <string name="results_nutrition">Nutrition</string>
     <string name="results_maintenance">Maintenance</string>
+    <string name="results_maintenance_since">Since %1$s, not the period above</string>
     <string name="results_maintenance_range">Target range: %1$s</string>
     <string name="results_maintenance_days">In range on %1$d of %2$d recorded days (%3$s)</string>
     <string name="results_maintenance_duration">Maintaining for %1$d days · at or below goal on %2$d days</string>
@@ -164,12 +165,13 @@
     <string name="maintenance_plus_minus">%1$s to %2$s</string>
     <string name="maintenance_mode_range">Range around goal</string>
     <string name="maintenance_mode_below">At or below goal</string>
+    <string name="results_data_scope">These figures cover only the time each one was in use, so they will not add up to the totals on the Charts tab.</string>
     <string name="results_col_group">Group</string>
     <string name="results_col_shots">Shots</string>
-    <string name="results_col_days">Days</string>
-    <string name="results_col_per_week">Per week</string>
-    <string name="results_col_total">Total</string>
-    <string name="results_col_percent">Percent</string>
+    <string name="results_col_days">Days in use</string>
+    <string name="results_col_per_week">Per week in use</string>
+    <string name="results_col_total">Change while in use</string>
+    <string name="results_col_percent">Percent while in use</string>
     <string name="results_col_severity">Severity</string>
     <string name="results_col_avg_dose">Avg dose</string>
     <string name="results_settings_charts">Charts to show</string>

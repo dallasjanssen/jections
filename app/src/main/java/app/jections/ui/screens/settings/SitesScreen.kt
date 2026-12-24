@@ -25,7 +25,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -48,6 +47,7 @@ import app.jections.data.db.InjectionSiteEntity
 import app.jections.domain.RotationMode
 import app.jections.domain.Validators
 import app.jections.ui.MainViewModel
+import app.jections.ui.components.StateSwitch
 import app.jections.ui.components.ColorDot
 import app.jections.ui.components.ColorSwatches
 import app.jections.ui.components.ConfirmDialog
@@ -138,7 +138,7 @@ fun SitesScreen(vm: MainViewModel, nav: Nav) {
                                     color = MaterialTheme.colorScheme.primary)
                             }
                             Spacer(Modifier.width(8.dp))
-                            Switch(checked = site.visible, onCheckedChange = { want ->
+                            StateSwitch(checked = site.visible, onCheckedChange = { want ->
                                 scope.launch { vm.container.catalog.updateSites(listOf(site.copy(visible = want))) }
                             })
                             Box {

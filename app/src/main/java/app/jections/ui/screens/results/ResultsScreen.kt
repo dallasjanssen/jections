@@ -61,6 +61,7 @@ import app.jections.ui.components.ChartView
 import app.jections.ui.components.ContentColumn
 import app.jections.ui.components.EmptyState
 import app.jections.ui.components.ScreenScaffold
+import app.jections.ui.components.InfoNote
 import app.jections.ui.components.SectionCard
 import app.jections.ui.components.SegmentedSelector
 import app.jections.ui.nav.Nav
@@ -233,6 +234,15 @@ private fun ChartsTab(d: TrackerData, period: Period, nav: Nav) {
             val stats = Results.maintenance(pastWeights, mStart, goal, s.maintenanceMode, s.maintenanceDeltaKg, today)
             SectionCard(stringResource(R.string.results_maintenance)) {
                 if (stats == null) NotEnoughData() else {
+                    // This chart does not share the period picker's window: it runs from the
+                    // maintenance start date, which is the only span its figures mean anything
+                    // over. Stacked under a chart that does follow the picker, with both axes
+                    // showing bare dates, two different spans looked like one. Said in words
+                    // above the plot, the difference is a fact rather than a trap.
+                    Text(stringResource(R.string.results_maintenance_since, fmt.date(mStart)),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Spacer(Modifier.height(8.dp))
                     val pts = pastWeights.filter { !it.date.isBefore(mStart) }
                     val color = MaterialTheme.colorScheme.primary.toArgb()
                     val spec = remember(d, mStart, color, s.maintenanceColorHex, s.maintenanceMode, s.maintenanceDeltaKg, s.weightUnit) {
@@ -339,10 +349,20 @@ private fun DataTab(d: TrackerData, period: Period) {
     val s = d.settings
     val hidden = s.hiddenCharts
 
+    // These figures are not the Charts tab's figures, and they are not meant to be. A dose's
+    // "change while in use" covers only the stretches when that dose was the one being taken;
+    // the Charts tab's "total change" covers the whole window, including days before the first
+    // shot in it. Over a 3M window the two read 22.6 lb and 24.2 lb -- both right, two
+    // different questions -- and under a pill both labelled "3M" that looked like a bug. The
+    // columns now say "while in use" and the note says why, rather than quietly presenting one
+    // of them as the other.
+    InfoNote(stringResource(R.string.results_data_scope))
+    Spacer(Modifier.height(12.dp))
     if (ResultsChart.DOSAGE !in hidden) {
         SectionCard(stringResource(R.string.results_dosages)) {
             val stats = remember(d, period) {
-                Results.groupStats(shots, weights, effects, now, zone, Results::doseKey) { "${it.medicationName} ${fmtMg(it.doseMg)}" }
+                Results.groupStats(shots, weights, effects, now, zone, Results::doseKey,
+                    labelOf = { "${it.medicationName} ${fmtMg(it.doseMg)}" })
             }
             if (stats.isEmpty()) NotEnoughData() else StatsTable(stats, d, showSeverity = false, showWeight = true)
         }
@@ -359,7 +379,8 @@ private fun DataTab(d: TrackerData, period: Period) {
                     keyOf = { it.siteName?.let { n -> it.siteId?.toString() ?: n } ?: "unknown" },
                     // Shots logged without a site. Shown as a bare dash, this read as a
                     // broken row rather than as a real group of records.
-                    labelOf = { it.siteName ?: noSite })
+                    labelOf = { it.siteName ?: noSite },
+                    colorOf = { it.siteColorHex })
             }
             val doseByKey = shots.groupBy { it.siteId?.toString() ?: it.siteName ?: "unknown" }
                 .mapValues { (_, l) -> l.map { it.doseMg }.average() }

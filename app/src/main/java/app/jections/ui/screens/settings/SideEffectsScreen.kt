@@ -19,7 +19,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -46,6 +45,7 @@ import androidx.compose.material3.MaterialTheme
 import app.jections.data.db.SideEffectDefinitionEntity
 import app.jections.domain.Validators
 import app.jections.ui.MainViewModel
+import app.jections.ui.components.StateSwitch
 import app.jections.ui.components.ConfirmDialog
 import app.jections.ui.components.ContentColumn
 import app.jections.ui.components.InfoNote
@@ -116,7 +116,7 @@ fun SideEffectsScreen(vm: MainViewModel, nav: Nav) {
                             IconButton(enabled = index < ordered.lastIndex, onClick = {
                                 scope.launch { vm.container.catalog.reorderSideEffects(ordered.toMutableList().also { it.add(index + 1, it.removeAt(index)) }) }
                             }) { Icon(Icons.Default.KeyboardArrowDown, stringResource(R.string.action_move_down)) }
-                            Switch(checked = def.visible, onCheckedChange = { want ->
+                            StateSwitch(checked = def.visible, onCheckedChange = { want ->
                                 scope.launch { vm.container.catalog.updateSideEffects(listOf(def.copy(visible = want))) }
                             })
                             if (!def.isBuiltIn) IconButton(onClick = {
