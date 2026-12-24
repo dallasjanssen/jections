@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="widget_chart_line">#FF6FD3C6</color>
+    <color name="widget_chart_axis">#FFC5CECC</color>
+    <color name="widget_chart_grid">#33FFFFFF</color>
+</resources>

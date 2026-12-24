@@ -1,0 +1,240 @@
+package app.tidemark.ui.screens.settings
+
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.FileDownload
+import androidx.compose.material.icons.outlined.FileUpload
+import androidx.compose.material.icons.outlined.PictureAsPdf
+import androidx.compose.material.icons.outlined.Storage
+import androidx.compose.material.icons.outlined.Warning
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.tidemark.R
+import app.tidemark.data.backup.BackupException
+import app.tidemark.data.backup.BackupProblem
+import app.tidemark.data.backup.ImportMode
+import app.tidemark.data.backup.ImportSummary
+import app.tidemark.ui.MainViewModel
+import app.tidemark.ui.components.ConfirmDialog
+import app.tidemark.ui.components.ContentColumn
+import app.tidemark.ui.components.InfoNote
+import app.tidemark.ui.components.ScreenScaffold
+import app.tidemark.ui.components.SectionHeader
+import app.tidemark.ui.components.SettingsRow
+import app.tidemark.ui.nav.Nav
+import app.tidemark.ui.nav.Routes
+import app.tidemark.util.FileExports
+import kotlinx.coroutines.launch
+
+/** Export, import, report and destructive data actions. All file access goes through SAF. */
+@Composable
+fun DataScreen(vm: MainViewModel, nav: Nav) {
+    val context = LocalContext.current
+    val data by vm.data.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
+    var busy by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf<String?>(null) }
+    var summary by remember { mutableStateOf<ImportSummary?>(null) }
+    var pendingImportUri by remember { mutableStateOf<android.net.Uri?>(null) }
+    var confirmWipe by remember { mutableStateOf(false) }
+    val exports = remember { FileExports(context) }
+    // Resource lookups are hoisted out of the callbacks: a lambda runs outside composition.
+    val savedMessage = stringResource(R.string.data_export_done)
+    val saveFailedFormat = stringResource(R.string.data_export_failed_format)
+    val deletedMessage = stringResource(R.string.data_deleted)
+    val importProblemText = mapOf(
+        BackupProblem.EMPTY to stringResource(R.string.data_import_empty),
+        BackupProblem.TOO_LARGE to stringResource(R.string.data_import_too_large),
+        BackupProblem.NOT_JSON to stringResource(R.string.data_import_not_json),
+        BackupProblem.WRONG_FORMAT to stringResource(R.string.data_import_wrong_format),
+        BackupProblem.NEWER_VERSION to stringResource(R.string.data_import_newer),
+        BackupProblem.INVALID_CONTENT to stringResource(R.string.data_import_invalid),
+    )
+    val importFailedFormat = stringResource(R.string.data_import_failed_format)
+
+    val saveBackup = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            busy = true
+            message = runCatching { exports.writeBackup(vm.container, uri) }
+                .fold({ savedMessage }, { saveFailedFormat.format(it.message.orEmpty()) })
+            busy = false
+        }
+    }
+    val saveShotsCsv = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            busy = true
+            message = runCatching { exports.writeShotsCsv(vm.container, uri) }
+                .fold({ savedMessage }, { saveFailedFormat.format(it.message.orEmpty()) })
+            busy = false
+        }
+    }
+    val saveDaysCsv = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            busy = true
+            message = runCatching { exports.writeDaysCsv(vm.container, uri) }
+                .fold({ savedMessage }, { saveFailedFormat.format(it.message.orEmpty()) })
+            busy = false
+        }
+    }
+    val pickBackup = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) pendingImportUri = uri
+    }
+
+    ScreenScaffold(stringResource(R.string.settings_data), onBack = nav::back) { padding ->
+        ContentColumn(padding) {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Column(Modifier.padding(16.dp)) { InfoNote(stringResource(R.string.data_intro)) }
+                SectionHeader(stringResource(R.string.data_backup))
+                SettingsRow(stringResource(R.string.data_export_json), stringResource(R.string.data_export_json_help),
+                    Icons.Outlined.FileDownload, onClick = { saveBackup.launch(exports.backupFileName()) })
+                SettingsRow(stringResource(R.string.data_import_json), stringResource(R.string.data_import_json_help),
+                    Icons.Outlined.FileUpload, onClick = { pickBackup.launch(arrayOf("application/json", "application/octet-stream", "*/*")) })
+
+                SectionHeader(stringResource(R.string.data_exports))
+                SettingsRow(stringResource(R.string.data_export_shots_csv), null, Icons.Outlined.Description,
+                    onClick = { saveShotsCsv.launch(exports.csvFileName("shots")) })
+                SettingsRow(stringResource(R.string.data_export_days_csv), null, Icons.Outlined.Description,
+                    onClick = { saveDaysCsv.launch(exports.csvFileName("daily")) })
+                SettingsRow(stringResource(R.string.data_report), stringResource(R.string.data_report_help),
+                    Icons.Outlined.PictureAsPdf, onClick = { nav.go(Routes.REPORT) })
+
+                SectionHeader(stringResource(R.string.data_manage))
+                SettingsRow(stringResource(R.string.data_all_records), stringResource(R.string.data_all_records_help),
+                    Icons.Outlined.Storage, onClick = { nav.go(Routes.RECORDS) })
+                SettingsRow(stringResource(R.string.data_delete_all), stringResource(R.string.data_delete_all_help),
+                    Icons.Outlined.Warning, onClick = { confirmWipe = true })
+
+                if (busy) {
+                    Spacer(Modifier.height(16.dp))
+                    CircularProgressIndicator(Modifier.padding(horizontal = 16.dp))
+                }
+                message?.let {
+                    Spacer(Modifier.height(16.dp))
+                    Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(horizontal = 16.dp))
+                }
+                data?.let { d ->
+                    Spacer(Modifier.height(16.dp))
+                    HorizontalDivider()
+                    Text(stringResource(R.string.data_counts, d.shots.size, d.records.size, d.daySideEffects.size),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(16.dp))
+                }
+                Spacer(Modifier.height(24.dp))
+            }
+        }
+    }
+
+    pendingImportUri?.let { uri ->
+        AlertDialog(
+            onDismissRequest = { pendingImportUri = null },
+            title = { Text(stringResource(R.string.data_import_mode_title)) },
+            text = { Text(stringResource(R.string.data_import_mode_body)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    pendingImportUri = null
+                    scope.launch {
+                        busy = true
+                        runImport(vm, exports, uri, ImportMode.MERGE, { summary = it }, { message = it }, importProblemText, importFailedFormat)
+                        busy = false
+                    }
+                }) { Text(stringResource(R.string.data_import_merge)) }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    pendingImportUri = null
+                    scope.launch {
+                        busy = true
+                        runImport(vm, exports, uri, ImportMode.REPLACE, { summary = it }, { message = it }, importProblemText, importFailedFormat)
+                        busy = false
+                    }
+                }) { Text(stringResource(R.string.data_import_replace), color = MaterialTheme.colorScheme.error) }
+            },
+        )
+    }
+
+    summary?.let { s ->
+        AlertDialog(
+            onDismissRequest = { summary = null },
+            title = { Text(stringResource(R.string.data_import_summary_title)) },
+            text = {
+                Column {
+                    listOf(
+                        stringResource(R.string.settings_medications) to s.medications,
+                        stringResource(R.string.medication_doses) to s.dosages,
+                        stringResource(R.string.settings_sites) to s.sites,
+                        stringResource(R.string.settings_side_effects) to s.sideEffects,
+                        stringResource(R.string.nav_shots) to s.shots,
+                        stringResource(R.string.data_days) to s.days,
+                    ).forEach { (label, c) ->
+                        Text(stringResource(R.string.data_import_counts, label, c.imported, c.skipped, c.failed),
+                            style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { summary = null }) { Text(stringResource(R.string.action_done)) } },
+        )
+    }
+
+    if (confirmWipe) ConfirmDialog(
+        stringResource(R.string.data_delete_all_title), stringResource(R.string.data_delete_all_body),
+        stringResource(R.string.data_delete_all_confirm),
+        onConfirm = {
+            scope.launch {
+                vm.container.db.wipeDao().wipeAll()
+                vm.container.catalog.ensureSeeded(app.tidemark.SeedStrings.names(context))
+                message = deletedMessage
+            }
+        },
+        onDismiss = { confirmWipe = false },
+    )
+}
+
+/**
+ * Runs a restore and reports either a summary or a message. Messages are passed in already resolved
+ * from resources, so this stays free of Android context.
+ */
+private suspend fun runImport(
+    vm: MainViewModel,
+    exports: FileExports,
+    uri: android.net.Uri,
+    mode: ImportMode,
+    onSummary: (ImportSummary) -> Unit,
+    onMessage: (String) -> Unit,
+    problemText: Map<BackupProblem, String>,
+    failedFormat: String,
+) {
+    try {
+        onSummary(exports.importBackup(vm.container, uri, mode))
+    } catch (e: BackupException) {
+        onMessage(problemText[e.problem] ?: failedFormat.format(e.message.orEmpty()))
+    } catch (e: Exception) {
+        onMessage(failedFormat.format(e.message.orEmpty()))
+    }
+}

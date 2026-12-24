@@ -1,0 +1,106 @@
+# Manual QA checklist
+
+Automated coverage (94 unit tests, `./gradlew testDebugUnitTest`) covers the PK model, unit
+conversions, validators, site rotation, scheduling, analytics, CSV, the Room layer and the
+backup round-trip. This list covers what those cannot: real UI, real files, real alarms.
+
+Test on at least one Android 8–12 device and one Android 13+ device, and once with the system font
+size at maximum and once in dark mode.
+
+## Shots
+
+- [ ] Log a shot: date, time, medication, preset dose, site, pain, notes — appears in Shots and on the dashboard.
+- [ ] The recommended site is pre-selected and follows the rotation order after each shot.
+- [ ] Custom dose: enter a value not in the presets; it saves and shows in history.
+- [ ] Dose validation: `0`, `-1`, `1001` and `abc` are each rejected with a clear message.
+- [ ] Notes: the counter updates and input stops at 300 characters.
+- [ ] A **taken** shot in the future is refused with an explanation.
+- [ ] A **planned** shot in the future saves and shows a countdown on the dashboard.
+- [ ] "Mark as taken" sets the time to now, on the dashboard and in the list.
+- [ ] "Log again" pre-fills a new shot from an existing one.
+- [ ] Editing a shot updates history and the levels chart.
+- [ ] Deleting a shot asks for confirmation and removes it from charts.
+- [ ] Tapping a disabled site explains why and offers to open site settings.
+
+## Calendar and days
+
+- [ ] Days with shots and entries show markers; today is outlined; month navigation works.
+- [ ] Add weight, calories, protein, water, notes and two side effects with severities; reopen and verify.
+- [ ] Add a weight for a date months in the past; it appears in the weight chart.
+- [ ] Clearing every field removes the day's marker.
+- [ ] A future day shows the explanatory note and does not break the weight chart.
+
+## Levels
+
+- [ ] With no shots, the empty state offers to log one.
+- [ ] After one shot, current and peak values are plausible and the peak time matches the medication.
+- [ ] Period selector (1M/3M/6M/all) redraws correctly.
+- [ ] A planned shot appears as a dashed projection beyond "now".
+- [ ] With two medication types logged, the type chips switch the chart.
+- [ ] Source citation shows and the link opens a browser.
+- [ ] Tap and drag on the chart shows the value at that point.
+
+## Results
+
+- [ ] Weight, levels, calories, side-effect and maintenance charts render; hidden ones disappear.
+- [ ] Metrics match hand calculation for a small data set.
+- [ ] Dose and site tables scroll horizontally and show "—" where data is missing.
+- [ ] Sparse data shows "not enough data yet" rather than a broken chart.
+- [ ] Maintenance appears only once configured and with weigh-ins after its start date.
+
+## Settings
+
+- [ ] Hiding every medication is refused with a message; the last visible one cannot be deleted.
+- [ ] Deleting a medication used by shots warns, then leaves history intact.
+- [ ] Adding a duplicate dose strength is refused.
+- [ ] Site names: 1 character, 51 characters, `Thigh (left)` and a duplicate are each refused with the right message.
+- [ ] Reordering sites and side effects persists across a restart.
+- [ ] Switching lb → kg → stones changes displays only; stored values are unchanged.
+- [ ] Theme, accent and Material You apply immediately; dark mode is legible throughout.
+- [ ] Dashboard sections reorder and hide as configured.
+
+## Reminders
+
+- [ ] Enabling asks for notification permission on Android 13+.
+- [ ] "Next reminder" shows the expected time for the chosen lead time.
+- [ ] Custom title and message appear in the preview and in the delivered notification.
+- [ ] Set a shot due a few minutes ahead with a short lead; the notification arrives and opens the shot form.
+- [ ] Reboot the device; the reminder is still scheduled.
+- [ ] Change the system timezone; the schedule recalculates.
+- [ ] With exact alarms denied, the explanatory note appears and the reminder still fires.
+
+## Widgets
+
+- [ ] All three widgets can be added and resized.
+- [ ] Next Shot shows upcoming, shot-day and past-due states correctly.
+- [ ] "Mark as taken" on the widget updates the app and the widget.
+- [ ] The full level widget's configuration screen sets medication and period.
+- [ ] Widgets refresh after logging a shot and read correctly on light and dark wallpapers.
+
+## Data
+
+- [ ] Export a backup; the file is valid JSON with `format` and `schemaVersion`.
+- [ ] Delete all data, restore with **Replace**: shots, days, custom sites and settings all return.
+- [ ] Restore the same file again with **Merge**: counts show everything skipped, nothing duplicated.
+- [ ] Import a text file, an empty file and a JSON file from another app: each gives its own clear message.
+- [ ] CSV exports open in a spreadsheet with correct columns; a note starting with `=` is not a formula.
+- [ ] PDF report: pick a range, toggle sections, add a name and notes, share — the PDF is paginated, charts render, the footer and disclaimer are present, and the name is not stored anywhere.
+- [ ] All Records: filter each type, multi-select, delete, and confirm the charts update.
+- [ ] Delete all data asks twice-over and leaves a usable seeded catalog.
+
+## Health Connect
+
+- [ ] Without Health Connect installed, the screen explains and offers the store link.
+- [ ] Grant partial permission (weight only): import succeeds and fills only weight.
+- [ ] Deny permission: the screen says so and the rest of the app is unaffected.
+- [ ] A manually entered value is not overwritten by an import.
+- [ ] Auto-import toggle survives a restart and respects the six-hour interval.
+
+## Robustness
+
+- [ ] Airplane mode throughout: every feature behaves identically.
+- [ ] Force-stop and reopen mid-edit: no data loss or crash.
+- [ ] Rotate on every screen; state is preserved.
+- [ ] Maximum font size: no clipped labels on the dashboard, levels, results or settings.
+- [ ] TalkBack: the dashboard, shot form, calendar and charts are all navigable and announce sensibly.
+- [ ] `aapt2 dump permissions` on the release APK shows no `INTERNET`.

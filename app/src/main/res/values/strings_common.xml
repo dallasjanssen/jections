@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Tidemark</string>
+    <string name="app_tagline">A private GLP-1 shot and progress journal</string>
+
+    <string name="fmt_mg">%1$s mg</string>
+    <string name="fmt_kg">%1$s kg</string>
+    <string name="fmt_lb">%1$s lb</string>
+    <string name="fmt_st_lb">%1$d st %2$s lb</string>
+    <string name="fmt_cm">%1$s cm</string>
+    <string name="fmt_in">%1$s in</string>
+    <string name="fmt_ft_in">%1$d ft %2$s in</string>
+    <string name="fmt_ml">%1$s ml</string>
+    <string name="fmt_floz">%1$s fl oz</string>
+    <string name="fmt_kcal">%1$s kcal</string>
+    <string name="fmt_g">%1$s g</string>
+    <string name="fmt_percent">%1$s%%</string>
+    <string name="fmt_relative_future">in %1$s</string>
+    <string name="fmt_relative_past">%1$s ago</string>
+
+    <string name="unit_kg">kg</string>
+    <string name="unit_lb">lb</string>
+    <string name="unit_st">st</string>
+    <string name="unit_cm">cm</string>
+    <string name="unit_in">in</string>
+    <string name="unit_ft">ft</string>
+    <string name="unit_ml">ml</string>
+    <string name="unit_floz">fl oz</string>
+    <string name="unit_kcal">kcal</string>
+    <string name="unit_g">g</string>
+    <string name="unit_mg">mg</string>
+
+    <plurals name="days">
+        <item quantity="one">%d day</item>
+        <item quantity="other">%d days</item>
+    </plurals>
+    <plurals name="hours">
+        <item quantity="one">%d hour</item>
+        <item quantity="other">%d hours</item>
+    </plurals>
+    <plurals name="minutes">
+        <item quantity="one">%d minute</item>
+        <item quantity="other">%d minutes</item>
+    </plurals>
+    <plurals name="shots">
+        <item quantity="one">%d shot</item>
+        <item quantity="other">%d shots</item>
+    </plurals>
+    <plurals name="weeks">
+        <item quantity="one">%d week</item>
+        <item quantity="other">%d weeks</item>
+    </plurals>
+
+    <string name="due_upcoming">Next shot</string>
+    <string name="due_shot_day">It\'s shot day</string>
+    <string name="due_past_due">Shot past due</string>
+    <string name="due_upcoming_detail">In %1$s · %2$s</string>
+    <string name="due_shot_day_detail">Planned for %1$s</string>
+    <string name="due_past_due_detail">Due %1$s ago</string>
+
+    <string name="action_save">Save</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_edit">Edit</string>
+    <string name="action_add">Add</string>
+    <string name="action_done">Done</string>
+    <string name="action_back">Back</string>
+    <string name="action_close">Close</string>
+    <string name="action_ok">OK</string>
+    <string name="action_continue">Continue</string>
+    <string name="action_skip">Skip</string>
+    <string name="action_share">Share</string>
+    <string name="action_clear">Clear</string>
+    <string name="action_more">More options</string>
+    <string name="action_move_up">Move up</string>
+    <string name="action_move_down">Move down</string>
+    <string name="action_open_source">Open source document</string>
+    <string name="action_mark_taken">Mark as taken</string>
+    <string name="action_log_shot">Log shot</string>
+    <string name="action_take_again">Log again</string>
+    <string name="action_view_all">View all</string>
+    <string name="action_settings">Settings</string>
+    <string name="state_on">On</string>
+    <string name="state_off">Off</string>
+    <string name="not_set">Not set</string>
+    <string name="optional">Optional</string>
+    <string name="estimate_badge">Estimate</string>
+
+    <string name="nav_summary">Summary</string>
+    <string name="nav_shots">Shots</string>
+    <string name="nav_calendar">Calendar</string>
+    <string name="nav_results">Results</string>
+    <string name="nav_settings">Settings</string>
+
+    <string name="disclaimer_short">Educational estimates only. Not medical advice. Follow your prescriber\'s instructions.</string>
+    <string name="disclaimer_long">Tidemark is a personal journal, not a medical device. Medication levels are estimates calculated from published population averages and can differ a lot from what is actually in your body, especially with split doses, irregular schedules, missed doses or more than one medication. Never change a dose based on this app. Talk to your prescriber about your treatment.</string>
+
+    <string name="period_1m">1M</string>
+    <string name="period_3m">3M</string>
+    <string name="period_6m">6M</string>
+    <string name="period_all">All</string>
+    <string name="period_1m_long">1 month</string>
+    <string name="period_3m_long">3 months</string>
+    <string name="period_6m_long">6 months</string>
+    <string name="period_all_long">All time</string>
+
+    <string name="error_dose_not_positive">Enter a dose above 0 mg</string>
+    <string name="error_dose_too_large">That dose is larger than 1000 mg. Check the value.</string>
+    <string name="error_dose_duplicate">This dose already exists for this medication</string>
+    <string name="error_note_too_long">Notes can be up to 300 characters</string>
+    <string name="error_taken_in_future">A taken shot can\'t be in the future. Mark it as planned, or pick an earlier time.</string>
+    <string name="error_pain_range">Pain must be between 0 and 10</string>
+    <string name="error_site_missing">That injection site no longer exists</string>
+    <string name="error_site_name_length">Use 2 to 50 characters</string>
+    <string name="error_site_name_characters">Use letters, numbers, spaces, hyphens or slashes</string>
+    <string name="error_name_duplicate">That name is already used</string>
+    <string name="error_name_blank">Enter a name</string>
+    <string name="error_name_too_long">Use 50 characters or fewer</string>
+    <string name="error_severity_range">Severity must be 1 to 10</string>
+    <string name="error_number_invalid">Enter a number</string>
+    <string name="error_number_range">That value looks out of range</string>
+    <string name="error_no_visible_medication">At least one medication must stay visible</string>
+</resources>

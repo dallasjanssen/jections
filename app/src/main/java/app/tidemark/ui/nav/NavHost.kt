@@ -1,0 +1,217 @@
+package app.tidemark.ui.nav
+
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.Dashboard
+import androidx.compose.material.icons.outlined.Insights
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Vaccines
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavHostController
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import app.tidemark.R
+import app.tidemark.ui.MainViewModel
+import app.tidemark.ui.components.Confetti
+import app.tidemark.ui.screens.calendar.CalendarScreen
+import app.tidemark.ui.screens.calendar.DayEditScreen
+import app.tidemark.ui.screens.levels.LevelsScreen
+import app.tidemark.ui.screens.onboarding.OnboardingScreen
+import app.tidemark.ui.screens.results.ResultsScreen
+import app.tidemark.ui.screens.settings.AboutScreen
+import app.tidemark.ui.screens.settings.AllRecordsScreen
+import app.tidemark.ui.screens.settings.AppearanceScreen
+import app.tidemark.ui.screens.settings.BodyScreen
+import app.tidemark.ui.screens.settings.DataScreen
+import app.tidemark.ui.screens.settings.HealthScreen
+import app.tidemark.ui.screens.settings.HelpScreen
+import app.tidemark.ui.screens.settings.MedicationEditScreen
+import app.tidemark.ui.screens.settings.MedicationsScreen
+import app.tidemark.ui.screens.settings.NotificationsScreen
+import app.tidemark.ui.screens.settings.PrivacyScreen
+import app.tidemark.ui.screens.settings.ReportScreen
+import app.tidemark.ui.screens.settings.ResultsSettingsScreen
+import app.tidemark.ui.screens.settings.ScheduleScreen
+import app.tidemark.ui.screens.settings.SettingsScreen
+import app.tidemark.ui.screens.settings.SideEffectsScreen
+import app.tidemark.ui.screens.settings.SitesScreen
+import app.tidemark.ui.screens.settings.SummarySettingsScreen
+import app.tidemark.ui.screens.settings.UnitsScreen
+import app.tidemark.ui.screens.settings.WhatsNewScreen
+import app.tidemark.ui.screens.settings.WidgetsScreen
+import app.tidemark.ui.screens.shots.ShotEditScreen
+import app.tidemark.ui.screens.shots.ShotsScreen
+import app.tidemark.ui.screens.summary.SummaryScreen
+
+object Routes {
+    const val ONBOARDING = "onboarding"
+    const val SUMMARY = "summary"
+    const val SHOTS = "shots"
+    const val CALENDAR = "calendar"
+    const val RESULTS = "results"
+    const val SETTINGS = "settings"
+    const val LEVELS = "levels"
+    const val SHOT_EDIT = "shot?id={id}&planned={planned}&copy={copy}"
+    const val DAY = "day/{date}"
+    const val MEDICATIONS = "settings/medications"
+    const val MEDICATION_EDIT = "settings/medication?id={id}"
+    const val SITES = "settings/sites"
+    const val SIDE_EFFECTS = "settings/side-effects"
+    const val SCHEDULE = "settings/schedule"
+    const val NOTIFICATIONS = "settings/notifications"
+    const val WIDGETS = "settings/widgets"
+    const val HEALTH = "settings/health"
+    const val BODY = "settings/body"
+    const val UNITS = "settings/units"
+    const val APPEARANCE = "settings/appearance"
+    const val RESULTS_SETTINGS = "settings/results"
+    const val SUMMARY_SETTINGS = "settings/summary"
+    const val DATA = "settings/data"
+    const val RECORDS = "settings/records"
+    const val REPORT = "settings/report"
+    const val PRIVACY = "settings/privacy"
+    const val HELP = "settings/help"
+    const val ABOUT = "settings/about"
+    const val WHATS_NEW = "settings/whats-new"
+
+    fun newShot(planned: Boolean = false) = "shot?id=0&planned=$planned&copy=0"
+    fun editShot(id: Long) = "shot?id=$id&planned=false&copy=0"
+    fun copyShot(id: Long) = "shot?id=0&planned=false&copy=$id"
+    fun day(date: java.time.LocalDate) = "day/$date"
+    fun editMedication(id: Long) = "settings/medication?id=$id"
+}
+
+private data class Tab(val route: String, val label: Int, val icon: ImageVector)
+
+private val tabs = listOf(
+    Tab(Routes.SUMMARY, R.string.nav_summary, Icons.Outlined.Dashboard),
+    Tab(Routes.SHOTS, R.string.nav_shots, Icons.Outlined.Vaccines),
+    Tab(Routes.CALENDAR, R.string.nav_calendar, Icons.Outlined.CalendarMonth),
+    Tab(Routes.RESULTS, R.string.nav_results, Icons.Outlined.Insights),
+    Tab(Routes.SETTINGS, R.string.nav_settings, Icons.Outlined.Settings),
+)
+
+/** Thin navigation facade handed to screens so they don't depend on NavController directly. */
+class Nav(private val c: NavHostController) {
+    fun go(route: String) = c.navigate(route) { launchSingleTop = true }
+    fun back() { if (!c.popBackStack()) c.navigate(Routes.SUMMARY) }
+    fun tab(route: String) = c.navigate(route) {
+        popUpTo(Routes.SUMMARY) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
+    }
+    fun finishOnboarding() = c.navigate(Routes.SUMMARY) { popUpTo(Routes.ONBOARDING) { inclusive = true } }
+}
+
+@Composable
+fun TidemarkNavHost(vm: MainViewModel) {
+    val loaded by vm.settingsLoaded.collectAsStateWithLifecycle()
+    if (!loaded) return
+    val controller = rememberNavController()
+    val nav = Nav(controller)
+    val settings by vm.settings.collectAsStateWithLifecycle()
+    val pending by vm.pendingDestination.collectAsStateWithLifecycle()
+    val celebrate by vm.celebrate.collectAsStateWithLifecycle()
+    val start = if (settings.onboardingDone) Routes.SUMMARY else Routes.ONBOARDING
+
+    LaunchedEffect(pending) {
+        pending?.let { if (settings.onboardingDone) nav.go(it); vm.pendingDestination.value = null }
+    }
+
+    val entry by controller.currentBackStackEntryAsState()
+    val current = entry?.destination?.route
+    val showBar = tabs.any { it.route == current }
+
+    Box(Modifier.fillMaxSize()) {
+        Scaffold(
+            bottomBar = {
+                if (showBar) NavigationBar {
+                    tabs.forEach { t ->
+                        NavigationBarItem(
+                            selected = current == t.route,
+                            onClick = { nav.tab(t.route) },
+                            icon = { Icon(t.icon, null) },
+                            label = { Text(stringResource(t.label)) },
+                        )
+                    }
+                }
+            },
+        ) { inner ->
+            NavHost(
+                controller, startDestination = start,
+                modifier = Modifier.padding(bottom = inner.calculateBottomPadding()),
+                enterTransition = { fadeIn() }, exitTransition = { fadeOut() },
+            ) {
+                composable(Routes.ONBOARDING) { OnboardingScreen(vm) { nav.finishOnboarding() } }
+                composable(Routes.SUMMARY) { SummaryScreen(vm, nav) }
+                composable(Routes.SHOTS) { ShotsScreen(vm, nav) }
+                composable(Routes.CALENDAR) { CalendarScreen(vm, nav) }
+                composable(Routes.RESULTS) { ResultsScreen(vm, nav) }
+                composable(Routes.SETTINGS) { SettingsScreen(vm, nav) }
+                composable(Routes.LEVELS) { LevelsScreen(vm, nav) }
+                composable(
+                    Routes.SHOT_EDIT,
+                    arguments = listOf(
+                        navArgument("id") { type = NavType.LongType; defaultValue = 0L },
+                        navArgument("planned") { type = NavType.BoolType; defaultValue = false },
+                        navArgument("copy") { type = NavType.LongType; defaultValue = 0L },
+                    ),
+                ) { e ->
+                    val a = e.arguments!!
+                    ShotEditScreen(
+                        shotId = a.getLong("id").takeIf { it > 0 },
+                        planned = a.getBoolean("planned"),
+                        copyFrom = a.getLong("copy").takeIf { it > 0 },
+                        nav = nav,
+                    )
+                }
+                composable(Routes.DAY, arguments = listOf(navArgument("date") { type = NavType.StringType })) { e ->
+                    DayEditScreen(java.time.LocalDate.parse(e.arguments!!.getString("date")), vm, nav)
+                }
+                composable(Routes.MEDICATIONS) { MedicationsScreen(vm, nav) }
+                composable(Routes.MEDICATION_EDIT, arguments = listOf(navArgument("id") { type = NavType.LongType; defaultValue = 0L })) { e ->
+                    MedicationEditScreen(e.arguments!!.getLong("id").takeIf { it > 0 }, nav)
+                }
+                composable(Routes.SITES) { SitesScreen(vm, nav) }
+                composable(Routes.SIDE_EFFECTS) { SideEffectsScreen(vm, nav) }
+                composable(Routes.SCHEDULE) { ScheduleScreen(vm, nav) }
+                composable(Routes.NOTIFICATIONS) { NotificationsScreen(vm, nav) }
+                composable(Routes.WIDGETS) { WidgetsScreen(nav) }
+                composable(Routes.HEALTH) { HealthScreen(vm, nav) }
+                composable(Routes.BODY) { BodyScreen(vm, nav) }
+                composable(Routes.UNITS) { UnitsScreen(vm, nav) }
+                composable(Routes.APPEARANCE) { AppearanceScreen(vm, nav) }
+                composable(Routes.RESULTS_SETTINGS) { ResultsSettingsScreen(vm, nav) }
+                composable(Routes.SUMMARY_SETTINGS) { SummarySettingsScreen(vm, nav) }
+                composable(Routes.DATA) { DataScreen(vm, nav) }
+                composable(Routes.RECORDS) { AllRecordsScreen(vm, nav) }
+                composable(Routes.REPORT) { ReportScreen(vm, nav) }
+                composable(Routes.PRIVACY) { PrivacyScreen(nav) }
+                composable(Routes.HELP) { HelpScreen(nav) }
+                composable(Routes.ABOUT) { AboutScreen(nav) }
+                composable(Routes.WHATS_NEW) { WhatsNewScreen(nav) }
+            }
+        }
+        if (celebrate) Confetti { vm.celebrate.value = false }
+    }
+}

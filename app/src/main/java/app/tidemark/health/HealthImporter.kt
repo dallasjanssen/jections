@@ -1,0 +1,135 @@
+package app.tidemark.health
+
+import android.content.Context
+import androidx.health.connect.client.HealthConnectClient
+import androidx.health.connect.client.permission.HealthPermission
+import androidx.health.connect.client.records.HydrationRecord
+import androidx.health.connect.client.records.NutritionRecord
+import androidx.health.connect.client.records.WeightRecord
+import androidx.health.connect.client.request.AggregateGroupByPeriodRequest
+import androidx.health.connect.client.request.ReadRecordsRequest
+import androidx.health.connect.client.time.TimeRangeFilter
+import app.tidemark.data.DayRepository
+import app.tidemark.data.ImportedDay
+import app.tidemark.data.SettingsRepository
+import app.tidemark.data.ShotRepository
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.Period
+import java.time.ZoneId
+
+enum class HealthAvailability { AVAILABLE, NOT_INSTALLED, UPDATE_REQUIRED, UNSUPPORTED }
+
+sealed interface HealthImportResult {
+    data class Success(val daysChanged: Int, val from: LocalDate, val to: LocalDate) : HealthImportResult
+    data object NoPermission : HealthImportResult
+    data class Unavailable(val reason: HealthAvailability) : HealthImportResult
+    data class Failed(val message: String) : HealthImportResult
+}
+
+/**
+ * Optional, read-only import from Health Connect. Health Connect is an on-device store; reading it
+ * involves no network or account. Imported values only fill empty fields (manual entries win).
+ */
+class HealthImporter(
+    private val context: Context,
+    private val days: DayRepository,
+    private val shots: ShotRepository,
+    private val settings: SettingsRepository,
+) {
+    val permissions: Set<String> = setOf(
+        HealthPermission.getReadPermission(NutritionRecord::class),
+        HealthPermission.getReadPermission(HydrationRecord::class),
+        HealthPermission.getReadPermission(WeightRecord::class),
+    )
+
+    fun availability(): HealthAvailability = when (HealthConnectClient.getSdkStatus(context, PROVIDER)) {
+        HealthConnectClient.SDK_AVAILABLE -> HealthAvailability.AVAILABLE
+        HealthConnectClient.SDK_UNAVAILABLE_PROVIDER_UPDATE_REQUIRED -> HealthAvailability.UPDATE_REQUIRED
+        else -> if (android.os.Build.VERSION.SDK_INT >= 34) HealthAvailability.UNSUPPORTED else HealthAvailability.NOT_INSTALLED
+    }
+
+    private fun client() = HealthConnectClient.getOrCreate(context)
+
+    suspend fun grantedPermissions(): Set<String> =
+        if (availability() == HealthAvailability.AVAILABLE) client().permissionController.getGrantedPermissions() else emptySet()
+
+    /**
+     * Default window: since the first recorded shot, or the last 6 months when there are none.
+     * Health Connect itself only lets apps read data from 30 days before permission was first
+     * granted unless the user grants history access; older days simply come back empty.
+     */
+    suspend fun defaultStart(today: LocalDate, zone: ZoneId): LocalDate {
+        val first = shots.all().minOfOrNull { it.occurredAtEpochMs }
+        return first?.let { Instant.ofEpochMilli(it).atZone(zone).toLocalDate() } ?: today.minusMonths(6)
+    }
+
+    suspend fun import(
+        from: LocalDate? = null,
+        to: LocalDate = LocalDate.now(),
+        zone: ZoneId = ZoneId.systemDefault(),
+        nowMs: Long = System.currentTimeMillis(),
+    ): HealthImportResult {
+        val availability = availability()
+        if (availability != HealthAvailability.AVAILABLE) return HealthImportResult.Unavailable(availability)
+        val granted = grantedPermissions()
+        if (granted.isEmpty()) return HealthImportResult.NoPermission
+        val start = from ?: defaultStart(to, zone)
+        return try {
+            val c = client()
+            val values = mutableMapOf<LocalDate, ImportedDay>()
+            val range = TimeRangeFilter.between(LocalDateTime.of(start, java.time.LocalTime.MIN), LocalDateTime.of(to.plusDays(1), java.time.LocalTime.MIN))
+
+            val nutritionOk = HealthPermission.getReadPermission(NutritionRecord::class) in granted
+            val hydrationOk = HealthPermission.getReadPermission(HydrationRecord::class) in granted
+            if (nutritionOk || hydrationOk) {
+                val metrics = buildSet {
+                    if (nutritionOk) { add(NutritionRecord.ENERGY_TOTAL); add(NutritionRecord.PROTEIN_TOTAL) }
+                    if (hydrationOk) add(HydrationRecord.VOLUME_TOTAL)
+                }
+                c.aggregateGroupByPeriod(AggregateGroupByPeriodRequest(metrics, range, Period.ofDays(1))).forEach { bucket ->
+                    val date = bucket.startTime.toLocalDate()
+                    val kcal = if (nutritionOk) bucket.result[NutritionRecord.ENERGY_TOTAL]?.inKilocalories else null
+                    val protein = if (nutritionOk) bucket.result[NutritionRecord.PROTEIN_TOTAL]?.inGrams else null
+                    val water = if (hydrationOk) bucket.result[HydrationRecord.VOLUME_TOTAL]?.inMilliliters else null
+                    val prev = values[date] ?: ImportedDay()
+                    values[date] = prev.copy(
+                        caloriesKcal = kcal?.takeIf { it > 0 } ?: prev.caloriesKcal,
+                        proteinG = protein?.takeIf { it > 0 } ?: prev.proteinG,
+                        waterMl = water?.takeIf { it > 0 } ?: prev.waterMl,
+                    )
+                }
+            }
+
+            if (HealthPermission.getReadPermission(WeightRecord::class) in granted) {
+                var token: String? = null
+                val latestPerDay = mutableMapOf<LocalDate, Pair<Instant, Double>>()
+                do {
+                    val resp = c.readRecords(ReadRecordsRequest(WeightRecord::class, range, pageToken = token))
+                    resp.records.forEach { w ->
+                        val date = w.time.atZone(zone).toLocalDate()
+                        val prev = latestPerDay[date]
+                        if (prev == null || w.time.isAfter(prev.first)) latestPerDay[date] = w.time to w.weight.inKilograms
+                    }
+                    token = resp.pageToken
+                } while (token != null)
+                latestPerDay.forEach { (date, v) ->
+                    values[date] = (values[date] ?: ImportedDay()).copy(weightKg = v.second)
+                }
+            }
+
+            val changed = days.mergeImported(values, nowMs)
+            settings.update { it.copy(healthLastImportMs = nowMs) }
+            HealthImportResult.Success(changed, start, to)
+        } catch (e: SecurityException) {
+            HealthImportResult.NoPermission
+        } catch (e: Exception) {
+            HealthImportResult.Failed(e.message ?: e.javaClass.simpleName)
+        }
+    }
+
+    companion object {
+        const val PROVIDER = "com.google.android.apps.healthdata"
+    }
+}

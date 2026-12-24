@@ -1,0 +1,227 @@
+package app.tidemark.data
+
+import androidx.room.withTransaction
+import app.tidemark.data.db.DayRecordEntity
+import app.tidemark.data.db.DaySideEffectEntity
+import app.tidemark.data.db.DosageEntity
+import app.tidemark.data.db.InjectionSiteEntity
+import app.tidemark.data.db.MedicationEntity
+import app.tidemark.data.db.MedicationTypeEntity
+import app.tidemark.data.db.ShotEntity
+import app.tidemark.data.db.SideEffectDefinitionEntity
+import app.tidemark.data.db.TidemarkDatabase
+import app.tidemark.domain.pk.PkProfile
+import kotlinx.coroutines.flow.Flow
+import java.time.LocalDate
+import java.time.ZoneId
+
+/** Resolves seed keys to localized names. Separated so tests can seed without resources. */
+fun interface SeedNames {
+    fun name(kind: String, key: String): String
+
+}
+
+class CatalogRepository(private val db: TidemarkDatabase) {
+    private val dao = db.catalogDao()
+
+    val types: Flow<List<MedicationTypeEntity>> = dao.observeTypes()
+    val medications: Flow<List<MedicationEntity>> = dao.observeMedications()
+    val dosages: Flow<List<DosageEntity>> = dao.observeDosages()
+    val sites: Flow<List<InjectionSiteEntity>> = dao.observeSites()
+    val sideEffects: Flow<List<SideEffectDefinitionEntity>> = dao.observeSideEffects()
+
+    /**
+     * Seeds on first run and refreshes built-in PK values on every launch (except the user-editable
+     * Custom type). Idempotent and transactional.
+     */
+    suspend fun ensureSeeded(names: SeedNames) = db.withTransaction {
+        val existing = dao.types().associateBy { it.id }
+        Catalog.types.forEach { t ->
+            if (t.id != Catalog.CUSTOM || existing[t.id] == null) dao.upsertType(t)
+        }
+        if (dao.medications().isEmpty()) {
+            Catalog.products.forEachIndexed { i, p ->
+                val id = dao.insertMedication(
+                    MedicationEntity(name = p.name, typeId = p.typeId, visible = true, isBuiltIn = true, sortOrder = i),
+                )
+                p.dosesMg.forEachIndexed { j, mg ->
+                    dao.insertDosage(DosageEntity(medicationId = id, strengthMg = mg, colorHex = Catalog.colorForIndex(j), sortOrder = j))
+                }
+            }
+        }
+        if (dao.sites().isEmpty()) {
+            Catalog.sites.forEachIndexed { i, s ->
+                dao.insertSite(InjectionSiteEntity(
+                    name = names.name("site", s.key), colorHex = s.colorHex, region = s.region,
+                    visible = true, isBuiltIn = true, isUnknown = s.isUnknown, sortOrder = i,
+                ))
+            }
+        }
+        if (dao.sideEffects().isEmpty()) {
+            (Catalog.sideEffectsVisible.map { it to true } + Catalog.sideEffectsHidden.map { it to false })
+                .forEachIndexed { i, (key, visible) ->
+                    dao.insertSideEffect(SideEffectDefinitionEntity(
+                        name = names.name("side_effect", key), visible = visible, isBuiltIn = true, sortOrder = i,
+                    ))
+                }
+        }
+    }
+
+    suspend fun types() = dao.types()
+    suspend fun medications() = dao.medications()
+    suspend fun medication(id: Long) = dao.medication(id)
+    suspend fun dosages() = dao.dosages()
+    suspend fun dosagesFor(medicationId: Long) = dao.dosagesFor(medicationId)
+    suspend fun sites() = dao.sites()
+    suspend fun sideEffects() = dao.sideEffects()
+
+    suspend fun profiles(): List<PkProfile> = dao.types().map { it.toProfile() }
+
+    suspend fun saveType(t: MedicationTypeEntity) = dao.upsertType(t)
+
+    /** Creates or updates a medication together with its dose list in one transaction. */
+    suspend fun saveMedication(m: MedicationEntity, doses: List<DosageEntity>): Long = db.withTransaction {
+        val id = if (m.id == 0L) {
+            dao.insertMedication(m.copy(sortOrder = (dao.medications().maxOfOrNull { it.sortOrder } ?: 0) + 1))
+        } else {
+            dao.updateMedication(m); m.id
+        }
+        val existing = dao.dosagesFor(id)
+        val keepIds = doses.mapNotNull { d -> d.id.takeIf { it != 0L } }.toSet()
+        existing.filter { it.id !in keepIds }.forEach { dao.deleteDosage(it) }
+        doses.forEachIndexed { i, d ->
+            val row = d.copy(medicationId = id, sortOrder = i)
+            if (d.id == 0L) dao.insertDosage(row) else dao.updateDosage(row)
+        }
+        id
+    }
+
+    suspend fun setMedicationVisible(m: MedicationEntity, visible: Boolean): Boolean {
+        if (!visible && m.visible && dao.visibleMedicationCount() <= 1) return false
+        dao.updateMedication(m.copy(visible = visible))
+        return true
+    }
+
+    suspend fun reorderMedications(ordered: List<MedicationEntity>) = db.withTransaction {
+        ordered.forEachIndexed { i, m -> dao.updateMedication(m.copy(sortOrder = i)) }
+    }
+
+    /** Shots keep their snapshots; their medication link becomes null. */
+    suspend fun deleteMedication(m: MedicationEntity): Boolean {
+        if (m.visible && dao.visibleMedicationCount() <= 1) return false
+        dao.deleteMedication(m); return true
+    }
+
+    suspend fun shotCountForMedication(id: Long) = dao.shotCountForMedication(id)
+    suspend fun shotCountForDose(medicationId: Long, mg: Double) = dao.shotCountForDose(medicationId, mg)
+    suspend fun shotCountForSite(id: Long) = dao.shotCountForSite(id)
+    suspend fun dayCountForSideEffect(id: Long) = dao.dayCountForSideEffect(id)
+
+    suspend fun addSite(name: String, colorHex: String?): Long =
+        dao.insertSite(InjectionSiteEntity(name = name.trim(), colorHex = colorHex, region = "other",
+            sortOrder = (dao.sites().maxOfOrNull { it.sortOrder } ?: 0) + 1))
+
+    suspend fun updateSites(list: List<InjectionSiteEntity>) = dao.updateSites(list)
+    suspend fun reorderSites(ordered: List<InjectionSiteEntity>) =
+        dao.updateSites(ordered.mapIndexed { i, s -> s.copy(sortOrder = i) })
+    suspend fun deleteSite(s: InjectionSiteEntity) = dao.deleteSite(s)
+
+    suspend fun addSideEffect(name: String): Long =
+        dao.insertSideEffect(SideEffectDefinitionEntity(name = name.trim(),
+            sortOrder = (dao.sideEffects().maxOfOrNull { it.sortOrder } ?: 0) + 1))
+    suspend fun updateSideEffects(list: List<SideEffectDefinitionEntity>) = dao.updateSideEffects(list)
+    suspend fun reorderSideEffects(ordered: List<SideEffectDefinitionEntity>) =
+        dao.updateSideEffects(ordered.mapIndexed { i, s -> s.copy(sortOrder = i) })
+    suspend fun deleteSideEffect(s: SideEffectDefinitionEntity) = dao.deleteSideEffect(s)
+}
+
+fun MedicationTypeEntity.toProfile() = PkProfile(id, bioavailability, tmaxHours, halfLifeHours)
+
+fun MedicationTypeEntity.timePoints(): List<Int> =
+    timePointsHours.split(',').mapNotNull { it.trim().toIntOrNull() }
+
+class ShotRepository(private val db: TidemarkDatabase) {
+    private val dao = db.shotDao()
+    val shots: Flow<List<ShotEntity>> = dao.observeAll()
+
+    suspend fun all() = dao.all()
+    suspend fun byId(id: Long) = dao.byId(id)
+    suspend fun latestTaken() = dao.latestTaken()
+    suspend fun earliestPlanned() = dao.earliestPlanned()
+
+    suspend fun save(shot: ShotEntity): Long =
+        if (shot.id == 0L) dao.insert(shot) else { dao.update(shot); shot.id }
+
+    suspend fun delete(ids: List<Long>) = dao.deleteIds(ids)
+
+    suspend fun markTaken(id: Long, nowMs: Long = System.currentTimeMillis(), zone: ZoneId = ZoneId.systemDefault()) =
+        dao.markTaken(id, nowMs, zone.id)
+}
+
+/** A day with its side effects, as edited in the day editor. */
+data class DayEntry(val record: DayRecordEntity, val sideEffects: List<DaySideEffectEntity>) {
+    val isEmpty: Boolean
+        get() = record.notes.isBlank() && record.caloriesKcal == null && record.proteinG == null &&
+            record.waterMl == null && record.weightKg == null && sideEffects.isEmpty()
+}
+
+class DayRepository(private val db: TidemarkDatabase) {
+    private val dao = db.dayDao()
+    val records: Flow<List<DayRecordEntity>> = dao.observeRecords()
+    val sideEffects: Flow<List<DaySideEffectEntity>> = dao.observeSideEffects()
+
+    suspend fun records() = dao.records()
+    suspend fun sideEffects() = dao.sideEffects()
+
+    suspend fun day(date: LocalDate): DayEntry {
+        val key = date.toString()
+        val rec = dao.record(key) ?: DayRecordEntity(date = key, updatedAtEpochMs = 0)
+        return DayEntry(rec, dao.sideEffectsFor(key))
+    }
+
+    /** Saves a day; a day with nothing in it is deleted so empty days never linger as records. */
+    suspend fun save(entry: DayEntry, nowMs: Long = System.currentTimeMillis()) {
+        if (entry.isEmpty) {
+            dao.deleteRecords(listOf(entry.record.date))
+        } else {
+            dao.saveDay(entry.record.copy(updatedAtEpochMs = nowMs), entry.sideEffects.map { it.copy(id = 0, date = entry.record.date) })
+        }
+    }
+
+    /** Sets only the weight of a day, keeping its other fields. */
+    suspend fun setWeight(date: LocalDate, kg: Double?, nowMs: Long = System.currentTimeMillis()) {
+        val d = day(date)
+        save(d.copy(record = d.record.copy(weightKg = kg)), nowMs)
+    }
+
+    suspend fun deleteDays(dates: List<String>) = dao.deleteRecords(dates)
+    suspend fun deleteSideEffectIds(ids: List<Long>) = dao.deleteSideEffectIds(ids)
+
+    /**
+     * Imported values fill only fields that are empty for that day, so a manual entry always wins
+     * over an imported one. Returns the number of days changed.
+     */
+    suspend fun mergeImported(values: Map<LocalDate, ImportedDay>, nowMs: Long): Int = db.withTransaction {
+        var changed = 0
+        values.forEach { (date, v) ->
+            val d = day(date)
+            val r = d.record
+            val merged = r.copy(
+                caloriesKcal = r.caloriesKcal ?: v.caloriesKcal,
+                proteinG = r.proteinG ?: v.proteinG,
+                waterMl = r.waterMl ?: v.waterMl,
+                weightKg = r.weightKg ?: v.weightKg,
+            )
+            if (merged != r) { save(d.copy(record = merged), nowMs); changed++ }
+        }
+        changed
+    }
+}
+
+data class ImportedDay(
+    val caloriesKcal: Double? = null,
+    val proteinG: Double? = null,
+    val waterMl: Double? = null,
+    val weightKg: Double? = null,
+)
+

@@ -1,0 +1,181 @@
+package app.tidemark.ui.screens.calendar
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.tidemark.R
+import app.tidemark.data.DayEntry
+import app.tidemark.data.db.DayRecordEntity
+import app.tidemark.data.db.DaySideEffectEntity
+import app.tidemark.domain.Validators
+import app.tidemark.ui.MainViewModel
+import app.tidemark.ui.components.ConfirmDialog
+import app.tidemark.ui.components.ContentColumn
+import app.tidemark.ui.components.FluidInput
+import app.tidemark.ui.components.NumberField
+import app.tidemark.ui.components.ScreenScaffold
+import app.tidemark.ui.components.SectionHeader
+import app.tidemark.ui.components.WeightInput
+import app.tidemark.ui.nav.Nav
+import app.tidemark.ui.nav.Routes
+import app.tidemark.ui.rememberFmt
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+
+/**
+ * Editor for one day: weight, nutrition, water, side effects with severity, and notes.
+ * Clearing every field deletes the day's record, so empty days leave no trace.
+ */
+@Composable
+fun DayEditScreen(date: LocalDate, vm: MainViewModel, nav: Nav) {
+    val data by vm.data.collectAsStateWithLifecycle()
+    val fmt = rememberFmt()
+    val scope = rememberCoroutineScope()
+    var loaded by remember { mutableStateOf(false) }
+    var weightKg by remember { mutableStateOf<Double?>(null) }
+    var calories by remember { mutableStateOf("") }
+    var protein by remember { mutableStateOf("") }
+    var waterMl by remember { mutableStateOf<Double?>(null) }
+    var notes by remember { mutableStateOf("") }
+    var effects by remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
+    var confirmDelete by remember { mutableStateOf(false) }
+
+    LaunchedEffect(date) {
+        val entry = vm.container.days.day(date)
+        weightKg = entry.record.weightKg
+        calories = entry.record.caloriesKcal?.let { fmt.number(it, 0) }.orEmpty()
+        protein = entry.record.proteinG?.let { fmt.number(it, 0) }.orEmpty()
+        waterMl = entry.record.waterMl
+        notes = entry.record.notes
+        effects = entry.sideEffects.associate { it.name to it.severity }
+        loaded = true
+    }
+
+    fun save() {
+        val d = data ?: return
+        scope.launch {
+            val defs = d.sideEffectDefs.associateBy { it.name }
+            val entry = DayEntry(
+                record = DayRecordEntity(
+                    date = date.toString(), notes = notes.trim(),
+                    caloriesKcal = Validators.parseDecimal(calories)?.takeIf { it in 0.0..20_000.0 },
+                    proteinG = Validators.parseDecimal(protein)?.takeIf { it in 0.0..2_000.0 },
+                    waterMl = waterMl, weightKg = weightKg, updatedAtEpochMs = 0,
+                ),
+                sideEffects = effects.map { (name, sev) ->
+                    DaySideEffectEntity(date = date.toString(), sideEffectId = defs[name]?.id, name = name, severity = sev)
+                },
+            )
+            vm.container.days.save(entry)
+            vm.checkMilestone()
+            nav.back()
+        }
+    }
+
+    ScreenScaffold(
+        title = fmt.dayHeader(date),
+        onBack = nav::back,
+        actions = {
+            IconButton(onClick = { confirmDelete = true }) { Icon(Icons.Outlined.Delete, stringResource(R.string.day_clear)) }
+        },
+    ) { padding ->
+        val d = data ?: return@ScreenScaffold
+        if (!loaded) return@ScreenScaffold
+        ContentColumn(padding) {
+            Column(Modifier.verticalScroll(rememberScrollState()).imePadding().padding(16.dp)) {
+                if (date.isAfter(LocalDate.now())) {
+                    Text(stringResource(R.string.day_future_note), style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Spacer(Modifier.height(8.dp))
+                }
+                WeightInput(weightKg, d.settings.weightUnit, { weightKg = it }, Modifier.fillMaxWidth())
+                Spacer(Modifier.height(12.dp))
+                Row {
+                    NumberField(calories, { calories = it }, stringResource(R.string.field_calories), Modifier.weight(1f),
+                        suffix = stringResource(R.string.unit_kcal), decimal = false)
+                    Spacer(Modifier.width(8.dp))
+                    NumberField(protein, { protein = it }, stringResource(R.string.field_protein), Modifier.weight(1f),
+                        suffix = stringResource(R.string.unit_g), decimal = false)
+                }
+                Spacer(Modifier.height(12.dp))
+                FluidInput(waterMl, d.settings.fluidUnit, { waterMl = it }, Modifier.fillMaxWidth())
+
+                SectionHeader(stringResource(R.string.day_side_effects))
+                val defs = d.sideEffectDefs.filter { it.visible || effects.containsKey(it.name) }
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    defs.forEach { def ->
+                        FilterChip(
+                            selected = effects.containsKey(def.name),
+                            onClick = {
+                                effects = if (effects.containsKey(def.name)) effects - def.name else effects + (def.name to 5)
+                            },
+                            label = { Text(def.name) },
+                        )
+                    }
+                }
+                TextButton(onClick = { nav.go(Routes.SIDE_EFFECTS) }) { Text(stringResource(R.string.day_manage_effects)) }
+                effects.toList().sortedBy { it.first }.forEach { (name, sev) ->
+                    Column(Modifier.padding(top = 8.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(name, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                            Text(stringResource(R.string.day_severity_value, sev), style = MaterialTheme.typography.bodyMedium)
+                        }
+                        Slider(
+                            value = sev.toFloat(),
+                            onValueChange = { effects = effects + (name to it.toInt().coerceIn(1, 10)) },
+                            valueRange = 1f..10f, steps = 8,
+                        )
+                    }
+                }
+
+                SectionHeader(stringResource(R.string.field_notes))
+                OutlinedTextField(notes, { if (it.length <= 1000) notes = it }, Modifier.fillMaxWidth(), minLines = 3,
+                    supportingText = { Text(stringResource(R.string.notes_counter, notes.length, 1000)) })
+                Spacer(Modifier.height(16.dp))
+                Button(onClick = ::save, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.action_save)) }
+                Spacer(Modifier.height(24.dp))
+            }
+        }
+    }
+
+    if (confirmDelete) ConfirmDialog(
+        stringResource(R.string.day_clear_title), stringResource(R.string.day_clear_body), stringResource(R.string.day_clear),
+        onConfirm = {
+            weightKg = null; calories = ""; protein = ""; waterMl = null; notes = ""; effects = emptyMap()
+            save()
+        },
+        onDismiss = { confirmDelete = false },
+    )
+}

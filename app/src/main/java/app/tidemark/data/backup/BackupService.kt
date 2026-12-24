@@ -1,0 +1,209 @@
+package app.tidemark.data.backup
+
+import androidx.room.withTransaction
+import app.tidemark.data.Catalog
+import app.tidemark.data.SettingsRepository
+import app.tidemark.data.db.DayRecordEntity
+import app.tidemark.data.db.DaySideEffectEntity
+import app.tidemark.data.db.DosageEntity
+import app.tidemark.data.db.InjectionSiteEntity
+import app.tidemark.data.db.MedicationEntity
+import app.tidemark.data.db.MedicationTypeEntity
+import app.tidemark.data.db.ShotEntity
+import app.tidemark.data.db.SideEffectDefinitionEntity
+import app.tidemark.data.db.TidemarkDatabase
+import java.time.Instant
+import kotlin.math.abs
+
+enum class ImportMode {
+    /** Adds what is missing; existing records win on conflict. Settings are kept. */
+    MERGE,
+    /** Wipes all data and settings, then restores the backup exactly. */
+    REPLACE,
+}
+
+data class ImportCounts(var imported: Int = 0, var skipped: Int = 0, var failed: Int = 0)
+
+data class ImportSummary(
+    val medications: ImportCounts = ImportCounts(),
+    val dosages: ImportCounts = ImportCounts(),
+    val sites: ImportCounts = ImportCounts(),
+    val sideEffects: ImportCounts = ImportCounts(),
+    val shots: ImportCounts = ImportCounts(),
+    val days: ImportCounts = ImportCounts(),
+)
+
+/** Builds backups from the database and restores them inside a single transaction. */
+class BackupService(
+    private val db: TidemarkDatabase,
+    private val settings: SettingsRepository,
+    private val appVersion: String,
+) {
+    private val catalog = db.catalogDao()
+    private val shots = db.shotDao()
+    private val days = db.dayDao()
+
+    suspend fun export(nowMs: Long = System.currentTimeMillis()): BackupFile {
+        val effects = days.sideEffects().groupBy { it.date }
+        return BackupFile(
+            exportedAt = Instant.ofEpochMilli(nowMs).toString(),
+            appVersion = appVersion,
+            settings = settings.current(),
+            reminder = settings.currentReminder(),
+            medicationTypes = catalog.types().map { BType(it.id, it.name, it.bioavailability, it.tmaxHours, it.halfLifeHours, it.timePointsHours, it.note, it.publicationTitle, it.publicationUrl, it.isBuiltIn) },
+            medications = catalog.medications().map { BMedication(it.id, it.name, it.typeId, it.visible, it.isBuiltIn, it.note, it.sortOrder) },
+            dosages = catalog.dosages().map { BDosage(it.id, it.medicationId, it.strengthMg, it.colorHex, it.sortOrder) },
+            injectionSites = catalog.sites().map { BSite(it.id, it.name, it.colorHex, it.region, it.visible, it.isBuiltIn, it.isUnknown, it.sortOrder) },
+            sideEffectDefinitions = catalog.sideEffects().map { BSideEffectDef(it.id, it.name, it.visible, it.isBuiltIn, it.sortOrder) },
+            shots = shots.all().sortedBy { it.occurredAtEpochMs }.map {
+                BShot(it.id, it.occurredAtEpochMs, it.zoneId, it.wasTaken, it.medicationId, it.medicationName, it.typeId,
+                    it.dosageStrengthMg, it.dosageColorHex, it.injectionSiteId, it.siteName, it.painLevel, it.notes,
+                    it.createdAtEpochMs, it.updatedAtEpochMs)
+            },
+            days = days.records().map { r ->
+                BDay(r.date, r.notes, r.caloriesKcal, r.proteinG, r.waterMl, r.weightKg, r.updatedAtEpochMs,
+                    effects[r.date].orEmpty().map { BDaySideEffect(it.sideEffectId, it.name, it.severity) })
+            },
+        )
+    }
+
+    suspend fun import(file: BackupFile, mode: ImportMode): ImportSummary {
+        val summary = ImportSummary()
+        db.withTransaction {
+            if (mode == ImportMode.REPLACE) db.wipeDao().wipeAll()
+            // Types: built-ins always present; custom type parameters restored in replace mode.
+            val localTypes = catalog.types().associateBy { it.id }
+            Catalog.types.forEach { if (localTypes[it.id] == null) catalog.upsertType(it) }
+            file.medicationTypes.forEach { t ->
+                val isCustom = !Catalog.types.any { it.id == t.id } || t.id == Catalog.CUSTOM
+                if (isCustom && (mode == ImportMode.REPLACE || localTypes[t.id] == null) &&
+                    t.bioavailability in 0.0001..1.0 && t.tmaxHours > 0 && t.halfLifeHours > 0) {
+                    catalog.upsertType(MedicationTypeEntity(t.id, t.name, t.bioavailability, t.tmaxHours, t.halfLifeHours,
+                        t.timePointsHours, t.note, t.publicationTitle, t.publicationUrl, t.isBuiltIn))
+                }
+            }
+            val typeIds = catalog.types().map { it.id }.toSet()
+
+            val medMap = importMedications(file, typeIds, summary.medications)
+            importDosages(file, medMap, summary.dosages)
+            val siteMap = importSites(file, summary.sites)
+            val effectMap = importSideEffectDefs(file, summary.sideEffects)
+            importShots(file, mode, typeIds, medMap, siteMap, summary.shots)
+            importDays(file, mode, effectMap, summary.days)
+
+            if (catalog.medications().none { it.visible }) {
+                catalog.medications().firstOrNull()?.let { catalog.updateMedication(it.copy(visible = true)) }
+            }
+        }
+        // DataStore is not part of the SQLite transaction, so settings change only after it commits.
+        if (mode == ImportMode.REPLACE) settings.replaceAll(file.settings, file.reminder)
+        return summary
+    }
+
+    private suspend fun importMedications(file: BackupFile, typeIds: Set<String>, c: ImportCounts): Map<Long, Long> {
+        val map = mutableMapOf<Long, Long>()
+        val existing = catalog.medications().associateBy { it.name.lowercase() }
+        file.medications.forEach { m ->
+            if (m.name.isBlank()) { c.failed++; return@forEach }
+            val match = existing[m.name.trim().lowercase()]
+            if (match != null) { map[m.id] = match.id; c.skipped++; return@forEach }
+            val id = catalog.insertMedication(MedicationEntity(
+                name = m.name.trim(), typeId = if (m.typeId in typeIds) m.typeId else Catalog.CUSTOM,
+                visible = m.visible, isBuiltIn = m.isBuiltIn, note = m.note.take(300), sortOrder = m.sortOrder,
+            ))
+            map[m.id] = id; c.imported++
+        }
+        return map
+    }
+
+    private suspend fun importDosages(file: BackupFile, medMap: Map<Long, Long>, c: ImportCounts) {
+        file.dosages.forEach { d ->
+            val medId = medMap[d.medicationId]
+            if (medId == null || d.strengthMg <= 0 || d.strengthMg > 1000) { c.failed++; return@forEach }
+            if (catalog.dosagesFor(medId).any { abs(it.strengthMg - d.strengthMg) < 0.0005 }) { c.skipped++; return@forEach }
+            catalog.insertDosage(DosageEntity(medicationId = medId, strengthMg = d.strengthMg, colorHex = d.colorHex, sortOrder = d.sortOrder))
+            c.imported++
+        }
+    }
+
+    private suspend fun importSites(file: BackupFile, c: ImportCounts): Map<Long, Long> {
+        val map = mutableMapOf<Long, Long>()
+        val existing = catalog.sites().associateBy { it.name.lowercase() }
+        file.injectionSites.forEach { s ->
+            if (s.name.isBlank()) { c.failed++; return@forEach }
+            val match = existing[s.name.trim().lowercase()]
+            if (match != null) { map[s.id] = match.id; c.skipped++; return@forEach }
+            map[s.id] = catalog.insertSite(InjectionSiteEntity(
+                name = s.name.trim(), colorHex = s.colorHex, region = s.region, visible = s.visible,
+                isBuiltIn = s.isBuiltIn, isUnknown = s.isUnknown, sortOrder = s.sortOrder,
+            ))
+            c.imported++
+        }
+        return map
+    }
+
+    private suspend fun importSideEffectDefs(file: BackupFile, c: ImportCounts): Map<Long, Long> {
+        val map = mutableMapOf<Long, Long>()
+        val existing = catalog.sideEffects().associateBy { it.name.lowercase() }
+        file.sideEffectDefinitions.forEach { s ->
+            if (s.name.isBlank()) { c.failed++; return@forEach }
+            val match = existing[s.name.trim().lowercase()]
+            if (match != null) { map[s.id] = match.id; c.skipped++; return@forEach }
+            map[s.id] = catalog.insertSideEffect(SideEffectDefinitionEntity(
+                name = s.name.trim(), visible = s.visible, isBuiltIn = s.isBuiltIn, sortOrder = s.sortOrder,
+            ))
+            c.imported++
+        }
+        return map
+    }
+
+    private suspend fun importShots(
+        file: BackupFile, mode: ImportMode, typeIds: Set<String>,
+        medMap: Map<Long, Long>, siteMap: Map<Long, Long>, c: ImportCounts,
+    ) {
+        fun key(at: Long, name: String, mg: Double, taken: Boolean) =
+            "$at|${name.lowercase()}|${(mg * 1000).toLong()}|$taken"
+        val existing = if (mode == ImportMode.MERGE) {
+            shots.all().map { key(it.occurredAtEpochMs, it.medicationName, it.dosageStrengthMg, it.wasTaken) }.toMutableSet()
+        } else mutableSetOf()
+        file.shots.forEach { s ->
+            if (!BackupCodec.isValid(s)) { c.failed++; return@forEach }
+            val k = key(s.occurredAtEpochMs, s.medicationName, s.dosageStrengthMg, s.wasTaken)
+            if (!existing.add(k)) { c.skipped++; return@forEach }
+            shots.insert(ShotEntity(
+                occurredAtEpochMs = s.occurredAtEpochMs, zoneId = s.zoneId, wasTaken = s.wasTaken,
+                medicationId = s.medicationId?.let { medMap[it] }, medicationName = s.medicationName,
+                typeId = if (s.typeId in typeIds) s.typeId else Catalog.CUSTOM,
+                dosageStrengthMg = s.dosageStrengthMg, dosageColorHex = s.dosageColorHex,
+                injectionSiteId = s.injectionSiteId?.let { siteMap[it] }, siteName = s.siteName,
+                painLevel = s.painLevel, notes = s.notes,
+                createdAtEpochMs = s.createdAtEpochMs, updatedAtEpochMs = s.updatedAtEpochMs,
+            ))
+            c.imported++
+        }
+    }
+
+    private suspend fun importDays(file: BackupFile, mode: ImportMode, effectMap: Map<Long, Long>, c: ImportCounts) {
+        file.days.forEach { d ->
+            if (!BackupCodec.isValid(d)) { c.failed++; return@forEach }
+            val local = if (mode == ImportMode.MERGE) days.record(d.date) else null
+            val localEffects = if (local != null) days.sideEffectsFor(d.date) else emptyList()
+            val record = DayRecordEntity(
+                date = d.date,
+                notes = local?.notes?.ifBlank { null } ?: d.notes.take(1000),
+                caloriesKcal = local?.caloriesKcal ?: d.caloriesKcal,
+                proteinG = local?.proteinG ?: d.proteinG,
+                waterMl = local?.waterMl ?: d.waterMl,
+                weightKg = local?.weightKg ?: d.weightKg,
+                updatedAtEpochMs = maxOf(local?.updatedAtEpochMs ?: 0, d.updatedAtEpochMs),
+            )
+            val names = localEffects.map { it.name.lowercase() }.toMutableSet()
+            val effects = localEffects + d.sideEffects.filter { names.add(it.name.lowercase()) }.map {
+                DaySideEffectEntity(date = d.date, sideEffectId = it.sideEffectId?.let { id -> effectMap[id] }, name = it.name, severity = it.severity)
+            }
+            if (local != null && record == local && effects.size == localEffects.size) { c.skipped++; return@forEach }
+            days.saveDay(record, effects.map { it.copy(id = 0) })
+            c.imported++
+        }
+    }
+}

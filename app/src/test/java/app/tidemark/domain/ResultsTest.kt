@@ -1,0 +1,170 @@
+package app.tidemark.domain
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.time.LocalDate
+import java.time.ZoneId
+
+class ResultsTest {
+
+    private val zone = ZoneId.of("UTC")
+    private fun d(day: Int) = LocalDate.of(2026, 1, 1).plusDays(day.toLong())
+
+    private val weights = listOf(
+        WeightPoint(d(0), 100.0),
+        WeightPoint(d(7), 99.0),
+        WeightPoint(d(14), 98.0),
+        WeightPoint(d(28), 96.0),
+    )
+
+    @Test
+    fun `weight metrics use the first weigh-in when no start is configured`() {
+        val m = Results.weightMetrics(weights, null, goalKg = 90.0, heightInches = 70.0)!!
+        assertEquals(100.0, m.startKg, 0.0)
+        assertEquals(96.0, m.currentKg, 0.0)
+        assertEquals(-4.0, m.changeKg, 1e-9)
+        assertEquals(-4.0, m.percentChange, 1e-9)
+        assertEquals(-1.0, m.avgChangePerWeekKg!!, 1e-9) // 4 kg over 28 days
+        assertEquals(6.0, m.remainingKg!!, 1e-9)
+        assertEquals(0.4, m.goalProgress!!, 1e-9) // 4 of 10 kg
+        assertNotNull(m.bmi)
+    }
+
+    @Test
+    fun `a configured start weight overrides the first weigh-in`() {
+        val m = Results.weightMetrics(weights, WeightPoint(d(-7), 104.0), goalKg = null, heightInches = null)!!
+        assertEquals(104.0, m.startKg, 0.0)
+        assertEquals(-8.0, m.changeKg, 1e-9)
+        assertNull(m.goalProgress)
+        assertNull(m.remainingKg)
+    }
+
+    @Test
+    fun `fewer than seven days gives no weekly average`() {
+        val m = Results.weightMetrics(listOf(WeightPoint(d(0), 100.0), WeightPoint(d(3), 99.0)), null, null, null)!!
+        assertNull(m.avgChangePerWeekKg)
+    }
+
+    @Test
+    fun `no weigh-ins means no metrics`() {
+        assertNull(Results.weightMetrics(emptyList(), null, 90.0, 70.0))
+    }
+
+    @Test
+    fun `goal progress is clamped and never negative`() {
+        val gaining = listOf(WeightPoint(d(0), 100.0), WeightPoint(d(14), 103.0))
+        assertEquals(0.0, Results.weightMetrics(gaining, null, 90.0, null)!!.goalProgress!!, 0.0)
+        val overshoot = listOf(WeightPoint(d(0), 100.0), WeightPoint(d(14), 85.0))
+        assertEquals(1.0, Results.weightMetrics(overshoot, null, 90.0, null)!!.goalProgress!!, 0.0)
+    }
+
+    @Test
+    fun `weight interpolation is linear and bounded by recorded days`() {
+        val pts = weights.map { Results.noonMs(it.date, zone) to it.kg }
+        assertEquals(99.5, Results.weightAt(pts, Results.noonMs(d(3), zone) + 12 * 3_600_000)!!, 0.05)
+        assertEquals(100.0, Results.weightAt(pts, Results.noonMs(d(0), zone))!!, 0.0)
+        assertNull(Results.weightAt(pts, Results.noonMs(d(-1), zone)))
+        assertNull(Results.weightAt(pts, Results.noonMs(d(40), zone)))
+        assertNull(Results.weightAt(emptyList(), 0))
+    }
+
+    @Test
+    fun `dose groups measure shots, active days and change inside their periods`() {
+        val shots = listOf(
+            TakenShot(Results.noonMs(d(0), zone), 2.5, "Zepbound", "#111111", 1, "Stomach"),
+            TakenShot(Results.noonMs(d(7), zone), 2.5, "Zepbound", "#111111", 2, "Thigh"),
+            TakenShot(Results.noonMs(d(14), zone), 5.0, "Zepbound", "#222222", 1, "Stomach"),
+        )
+        val now = Results.noonMs(d(28), zone)
+        val stats = Results.groupStats(shots, weights, emptyList(), now, zone, Results::doseKey) { it.medicationName }
+        assertEquals(2, stats.size)
+        val low = stats.first { it.key.endsWith("2.500") }
+        val high = stats.first { it.key.endsWith("5.000") }
+        assertEquals(2, low.shots)
+        assertEquals(1, high.shots)
+        assertEquals(14.0, low.daysActive, 1e-6)
+        assertEquals(14.0, high.daysActive, 1e-6)
+        assertEquals(-2.0, low.totalChangeKg!!, 1e-6)  // 100 → 98 over its two weeks
+        assertEquals(-2.0, high.totalChangeKg!!, 1e-6) // 98 → 96 over its two weeks
+        assertEquals(-1.0, low.avgChangePerWeekKg!!, 1e-6)
+    }
+
+    @Test
+    fun `site groups collect side effect counts and average severity`() {
+        val shots = listOf(
+            TakenShot(Results.noonMs(d(0), zone), 5.0, "Zepbound", null, 1, "Stomach"),
+            TakenShot(Results.noonMs(d(7), zone), 5.0, "Zepbound", null, 2, "Thigh"),
+        )
+        val effects = listOf(
+            DaySideEffects(d(1), listOf("Nausea" to 6)),
+            DaySideEffects(d(3), listOf("Nausea" to 4, "Fatigue" to 8)),
+            DaySideEffects(d(9), listOf("Nausea" to 2)),
+        )
+        val now = Results.noonMs(d(14), zone)
+        val stats = Results.groupStats(shots, weights, effects, now, zone, { it.siteId.toString() }, { it.siteName!! })
+        val stomach = stats.first { it.label == "Stomach" }
+        val thigh = stats.first { it.label == "Thigh" }
+        assertEquals(mapOf("Nausea" to 2, "Fatigue" to 1), stomach.sideEffectCounts)
+        assertEquals(6.0, stomach.avgSideEffectSeverity!!, 1e-9) // (6+4+8)/3
+        assertEquals(mapOf("Nausea" to 1), thigh.sideEffectCounts)
+        assertEquals(2.0, thigh.avgSideEffectSeverity!!, 1e-9)
+    }
+
+    @Test
+    fun `groups report null change when there are no weigh-ins`() {
+        val shots = listOf(TakenShot(Results.noonMs(d(0), zone), 5.0, "Zepbound", null, null, null))
+        val stats = Results.groupStats(shots, emptyList(), emptyList(), Results.noonMs(d(7), zone), zone, Results::doseKey) { it.medicationName }
+        assertEquals(1, stats.size)
+        assertNull(stats[0].totalChangeKg)
+        assertNull(stats[0].percentChange)
+        assertNull(stats[0].avgSideEffectSeverity)
+    }
+
+    @Test
+    fun `no shots gives no groups`() {
+        assertTrue(Results.groupStats(emptyList(), weights, emptyList(), 0, zone, Results::doseKey) { "" }.isEmpty())
+    }
+
+    @Test
+    fun `side effect averages are ordered by severity`() {
+        val days = listOf(
+            DaySideEffects(d(0), listOf("Nausea" to 3, "Fatigue" to 9)),
+            DaySideEffects(d(1), listOf("Nausea" to 5)),
+        )
+        assertEquals(listOf("Fatigue" to 9.0, "Nausea" to 4.0), Results.sideEffectAverages(days))
+        assertTrue(Results.sideEffectAverages(emptyList()).isEmpty())
+    }
+
+    @Test
+    fun `maintenance counts days inside a range around the goal`() {
+        val w = listOf(
+            WeightPoint(d(0), 90.5), WeightPoint(d(1), 91.6), WeightPoint(d(2), 89.8), WeightPoint(d(3), 90.0),
+        )
+        val stats = Results.maintenance(w, d(0), goalKg = 90.0, MaintenanceMode.PLUS_MINUS, deltaKg = 1.0, today = d(3))!!
+        assertEquals(89.0, stats.lowKg, 1e-9)
+        assertEquals(91.0, stats.highKg, 1e-9)
+        assertEquals(4, stats.weighInDays)
+        assertEquals(3, stats.daysInRange)
+        assertEquals(75.0, stats.percentInRange, 1e-9)
+        assertEquals(2, stats.daysAtOrBelowGoal)
+        assertEquals(3, stats.durationDays)
+    }
+
+    @Test
+    fun `at-or-below mode has no lower bound and ignores the range size`() {
+        val w = listOf(WeightPoint(d(0), 80.0), WeightPoint(d(1), 90.0), WeightPoint(d(2), 90.5))
+        val stats = Results.maintenance(w, d(0), 90.0, MaintenanceMode.AT_OR_BELOW, 1.0, d(2))!!
+        assertTrue(stats.lowKg.isInfinite())
+        assertEquals(90.0, stats.highKg, 1e-9)
+        assertEquals(2, stats.daysInRange)
+        assertEquals(2, stats.daysAtOrBelowGoal)
+    }
+
+    @Test
+    fun `maintenance needs weigh-ins after its start date`() {
+        assertNull(Results.maintenance(weights, d(60), 90.0, MaintenanceMode.PLUS_MINUS, 1.0, d(70)))
+    }
+}

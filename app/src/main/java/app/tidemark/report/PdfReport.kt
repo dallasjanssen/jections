@@ -1,0 +1,210 @@
+package app.tidemark.report
+
+import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Typeface
+import android.graphics.pdf.PdfDocument
+import app.tidemark.R
+import app.tidemark.core.LevelCharts
+import app.tidemark.core.TrackerData
+import app.tidemark.domain.Results
+import app.tidemark.domain.Units
+import app.tidemark.ui.Fmt
+import app.tidemark.ui.chart.ChartPoint
+import app.tidemark.ui.chart.ChartRenderer
+import app.tidemark.ui.chart.ChartSeries
+import app.tidemark.ui.chart.ChartSpec
+import app.tidemark.ui.chart.ChartStyle
+import java.io.OutputStream
+import java.time.LocalDate
+import java.time.ZoneId
+
+data class ReportOptions(
+    val from: LocalDate,
+    val to: LocalDate,
+    /** Shown in the header only; never stored. */
+    val personName: String = "",
+    val dateOfBirth: String = "",
+    val notes: String = "",
+    val includeWeight: Boolean = true,
+    val includeLevels: Boolean = true,
+    val includeNutrition: Boolean = true,
+    val includeSideEffects: Boolean = true,
+    val includeShots: Boolean = true,
+    val includeNotes: Boolean = true,
+)
+
+/**
+ * A4 PDF summary for appointments. Pure drawing: it receives a snapshot and writes to a stream,
+ * so it can be unit tested and shared through FileProvider without touching the database.
+ */
+class PdfReport(private val context: Context, private val fmt: Fmt) {
+
+    private val pageWidth = 595
+    private val pageHeight = 842
+    private val margin = 40f
+
+    fun write(data: TrackerData, options: ReportOptions, out: OutputStream, nowMs: Long = System.currentTimeMillis()) {
+        val doc = PdfDocument()
+        val zone = ZoneId.systemDefault()
+        var pageNo = 1
+        var page = doc.startPage(PdfDocument.PageInfo.Builder(pageWidth, pageHeight, pageNo).create())
+        var canvas = page.canvas
+        var y = margin
+
+        val title = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 20f; typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD) }
+        val heading = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 13f; typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD) }
+        val body = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 10.5f }
+        val small = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 8.5f; color = 0xFF555555.toInt() }
+
+        fun newPage() {
+            doc.finishPage(page)
+            pageNo++
+            page = doc.startPage(PdfDocument.PageInfo.Builder(pageWidth, pageHeight, pageNo).create())
+            canvas = page.canvas
+            y = margin
+        }
+        fun space(h: Float) { if (y + h > pageHeight - margin - 24) newPage() else y += h }
+        fun text(s: String, p: Paint = body, indent: Float = 0f) {
+            if (y + p.textSize + 4 > pageHeight - margin - 24) newPage()
+            canvas.drawText(s, margin + indent, y + p.textSize, p)
+            y += p.textSize + 4
+        }
+        /** Wraps a paragraph to the page width. */
+        fun paragraph(s: String, p: Paint = body) {
+            val max = pageWidth - 2 * margin
+            var line = StringBuilder()
+            s.split(Regex("\\s+")).forEach { word ->
+                val candidate = if (line.isEmpty()) word else "$line $word"
+                if (p.measureText(candidate) > max) { text(line.toString(), p); line = StringBuilder(word) } else line = StringBuilder(candidate)
+            }
+            if (line.isNotEmpty()) text(line.toString(), p)
+        }
+
+        text(context.getString(R.string.report_title), title)
+        space(2f)
+        text(context.getString(R.string.report_range, fmt.date(options.from), fmt.date(options.to)), body)
+        if (options.personName.isNotBlank()) text(context.getString(R.string.report_person, options.personName), body)
+        if (options.dateOfBirth.isNotBlank()) text(context.getString(R.string.report_dob, options.dateOfBirth), body)
+        space(6f)
+        paragraph(context.getString(R.string.disclaimer_long), small)
+        space(10f)
+
+        val style = ChartStyle(axisText = 0xFF444444.toInt(), grid = 0xFFDDDDDD.toInt(), highlight = 0xFF888888.toInt(), density = 1.6f, textSizeSp = 7f)
+        val chartHeight = 150f
+        val chartWidth = pageWidth - 2 * margin
+        val startMs = options.from.atStartOfDay(zone).toInstant().toEpochMilli()
+        val endMs = options.to.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli().coerceAtMost(nowMs)
+        val unit = data.settings.weightUnit
+
+        if (options.includeWeight) {
+            val weights = data.weights.filter { it.date >= options.from && it.date <= options.to }
+            text(context.getString(R.string.report_weight), heading)
+            if (weights.isEmpty()) {
+                text(context.getString(R.string.report_no_data), body)
+            } else {
+                val configuredStart = data.settings.weightStartKg?.let { kg ->
+                    data.settings.weightStartDate?.let { app.tidemark.domain.WeightPoint(LocalDate.parse(it), kg) }
+                }
+                val m = Results.weightMetrics(weights, configuredStart, data.settings.goalWeightKg, data.settings.heightInches)
+                if (m != null) {
+                    text(context.getString(R.string.report_weight_start, fmt.weight(m.startKg, unit), fmt.date(m.startDate)))
+                    text(context.getString(R.string.report_weight_current, fmt.weight(m.currentKg, unit), fmt.date(m.currentDate)))
+                    text(context.getString(R.string.report_weight_change, fmt.weightChange(m.changeKg, unit), fmt.percent(m.percentChange)))
+                    m.avgChangePerWeekKg?.let { text(context.getString(R.string.report_weight_per_week, fmt.weightChange(it, unit))) }
+                    m.bmi?.let { text(context.getString(R.string.report_bmi, fmt.number(it, 1))) }
+                }
+                space(6f)
+                if (y + chartHeight > pageHeight - margin - 24) newPage()
+                canvas.save()
+                canvas.translate(margin, y)
+                ChartRenderer.draw(canvas, ChartSpec(
+                    series = listOf(ChartSeries(weights.map { ChartPoint(Results.noonMs(it.date, zone), Units.kgTo(unit, it.kg)) },
+                        0xFF17847A.toInt(), dots = weights.size < 40)),
+                    xStart = startMs, xEnd = endMs, yMinFloor = null,
+                    formatX = { fmt.shortDate(fmt.localDate(it)) }, formatY = { fmt.number(it, 1) },
+                ), chartWidth, chartHeight, style)
+                canvas.restore()
+                y += chartHeight
+                space(8f)
+            }
+            space(8f)
+        }
+
+        if (options.includeLevels && data.taken.isNotEmpty()) {
+            val typeId = data.defaultTypeId
+            text(context.getString(R.string.report_levels), heading)
+            val type = data.typesById[typeId]
+            val summary = data.engine.summary(data.events(typeId), nowMs)
+            text(context.getString(R.string.report_levels_current, fmt.level(summary.currentMg), type?.name.orEmpty()))
+            if (y + chartHeight > pageHeight - margin - 24) newPage()
+            canvas.save()
+            canvas.translate(margin, y)
+            ChartRenderer.draw(canvas, LevelCharts.spec(data, typeId, startMs, endMs, nowMs, 0xFF2B66B8.toInt(),
+                formatX = { fmt.shortDate(fmt.localDate(it)) }, formatY = { fmt.number(it, 1) }), chartWidth, chartHeight, style)
+            canvas.restore()
+            y += chartHeight
+            space(6f)
+            type?.let { paragraph(context.getString(R.string.report_levels_source, it.publicationTitle), small) }
+            space(10f)
+        }
+
+        if (options.includeNutrition) {
+            val recs = data.records.filter { LocalDate.parse(it.date) in options.from..options.to }
+            text(context.getString(R.string.report_nutrition), heading)
+            val cal = recs.mapNotNull { it.caloriesKcal }
+            val pro = recs.mapNotNull { it.proteinG }
+            val wat = recs.mapNotNull { it.waterMl }
+            if (cal.isEmpty() && pro.isEmpty() && wat.isEmpty()) text(context.getString(R.string.report_no_data))
+            if (cal.isNotEmpty()) text(context.getString(R.string.report_calories, fmt.kcal(cal.average()), cal.size))
+            if (pro.isNotEmpty()) text(context.getString(R.string.report_protein, fmt.grams(pro.average()), pro.size))
+            if (wat.isNotEmpty()) text(context.getString(R.string.report_water, fmt.fluid(wat.average(), data.settings.fluidUnit), wat.size))
+            space(10f)
+        }
+
+        if (options.includeSideEffects) {
+            text(context.getString(R.string.report_side_effects), heading)
+            val days = data.dayEffects.filter { it.date in options.from..options.to }
+            val top = Results.sideEffectAverages(days).take(3)
+            if (top.isEmpty()) text(context.getString(R.string.report_no_data)) else top.forEach { (name, sev) ->
+                val count = days.count { d -> d.effects.any { it.first == name } }
+                text("• " + context.getString(R.string.report_side_effect_line, name, fmt.number(sev, 1), count))
+            }
+            space(10f)
+        }
+
+        if (options.includeShots) {
+            text(context.getString(R.string.report_shots), heading)
+            val shots = data.taken.filter { fmt.localDate(it.occurredAtEpochMs) in options.from..options.to }
+            if (shots.isEmpty()) text(context.getString(R.string.report_no_data)) else {
+                text(context.getString(R.string.report_shots_header), small)
+                shots.forEach { s ->
+                    text(
+                        listOf(
+                            fmt.date(fmt.localDate(s.occurredAtEpochMs)),
+                            s.medicationName,
+                            fmt.dose(s.dosageStrengthMg),
+                            s.injectionSiteId?.let { data.sitesById[it]?.name } ?: s.siteName ?: "—",
+                            s.painLevel?.toString() ?: "—",
+                        ).joinToString("   "),
+                    )
+                }
+            }
+            space(10f)
+        }
+
+        if (options.includeNotes && options.notes.isNotBlank()) {
+            text(context.getString(R.string.report_notes), heading)
+            paragraph(options.notes)
+            space(10f)
+        }
+
+        // Footer on every page.
+        val footer = context.getString(R.string.report_footer, fmt.dateTime(nowMs), context.getString(R.string.app_name))
+        canvas.drawText(footer, margin, pageHeight - margin / 2, small)
+        doc.finishPage(page)
+        doc.writeTo(out)
+        doc.close()
+    }
+}

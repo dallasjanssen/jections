@@ -1,0 +1,479 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Summary -->
+    <string name="summary_customize">Customize dashboard</string>
+    <string name="summary_today">Today</string>
+    <string name="summary_next_shot">Next shot</string>
+    <string name="summary_levels">Estimated level</string>
+    <string name="summary_results">Progress</string>
+    <string name="summary_history">Recent shots</string>
+    <string name="summary_welcome_title">Start your log</string>
+    <string name="summary_welcome_body">Log a shot you have already taken, or plan your next one. Everything stays on this device.</string>
+    <string name="summary_plan_first">Plan a future shot instead</string>
+    <string name="summary_plan_shot">Plan a shot</string>
+    <string name="summary_today_weight">Weight today: %1$s</string>
+    <string name="summary_today_no_effects">No side effects recorded today</string>
+    <string name="summary_open_today">Open today\'s entry</string>
+    <string name="summary_planned_dose">%1$s · %2$s</string>
+    <string name="summary_results_empty">Add a weight to see progress here.</string>
+    <string name="summary_settings_hint">Reorder sections with the arrows, or switch off the ones you don\'t use.</string>
+    <string name="field_weight_today">Weight today</string>
+
+    <!-- Shots -->
+    <string name="shot_new_title">Log shot</string>
+    <string name="shot_plan_title">Plan shot</string>
+    <string name="shot_edit_title">Edit shot</string>
+    <string name="shot_taken">Taken</string>
+    <string name="shot_planned">Planned</string>
+    <string name="shot_custom_dose">Custom</string>
+    <string name="shot_pain_value">Pain %1$d of 10</string>
+    <string name="shot_pain_short">Pain %1$d/10</string>
+    <string name="shot_pain_none">No pain recorded</string>
+    <string name="shot_site_recommended">Next in rotation: %1$s</string>
+    <string name="shot_site_deleted">Recorded site: %1$s (removed from your list)</string>
+    <string name="shot_med_deleted">%1$s (deleted)</string>
+    <string name="shot_planned_hint">Planned shots appear on your dashboard with a countdown and a one-tap button to mark them taken.</string>
+    <string name="shot_delete_title">Delete this shot?</string>
+    <string name="shot_delete_body">This removes the shot from your history and from level estimates. It can\'t be undone.</string>
+    <string name="shots_empty_title">No shots yet</string>
+    <string name="shots_empty_body">Log your first shot to start tracking levels, sites and progress.</string>
+    <string name="notes_counter">%1$d / %2$d</string>
+
+    <string name="field_medication">Medication</string>
+    <string name="field_dose">Dose</string>
+    <string name="field_dose_mg">Dose</string>
+    <string name="field_site">Injection site</string>
+    <string name="field_pain">Pain</string>
+    <string name="field_notes">Notes</string>
+    <string name="field_name">Name</string>
+    <string name="field_type">Medication type</string>
+    <string name="field_note_optional">Note (optional)</string>
+    <string name="field_weight">Weight</string>
+    <string name="field_height">Height</string>
+    <string name="field_water">Water</string>
+    <string name="field_calories">Calories</string>
+    <string name="field_protein">Protein</string>
+    <string name="field_goal_weight">Goal weight</string>
+    <string name="field_start_weight">Starting weight</string>
+    <string name="field_start_date">Start date</string>
+
+    <!-- Site dialogs -->
+    <string name="site_disabled_title">Site turned off</string>
+    <string name="site_disabled_body">%1$s is switched off, so it isn\'t part of your rotation. Turn it back on in Injection sites to use it.</string>
+    <string name="site_manage">Manage sites</string>
+
+    <!-- Calendar and day editor -->
+    <string name="calendar_today">Jump to today</string>
+    <string name="calendar_prev">Previous month</string>
+    <string name="calendar_next">Next month</string>
+    <string name="calendar_has_shot">has a shot</string>
+    <string name="calendar_has_record">has an entry</string>
+    <string name="calendar_empty_day">Nothing recorded for this day yet.</string>
+    <string name="calendar_add_entry">Add entry</string>
+    <string name="calendar_edit_entry">Edit entry</string>
+    <string name="calendar_level">Estimated level around midday: %1$s</string>
+    <string name="day_side_effects">Side effects</string>
+    <string name="day_manage_effects">Manage the list</string>
+    <string name="day_severity_value">%1$d / 10</string>
+    <string name="day_clear">Clear day</string>
+    <string name="day_clear_title">Clear this day?</string>
+    <string name="day_clear_body">This removes the weight, nutrition, notes and side effects recorded for this day. Shots are not affected.</string>
+    <string name="day_future_note">This day is in the future. You can prepare an entry, but weight charts only use days up to today.</string>
+
+    <!-- Levels -->
+    <string name="levels_title">Estimated levels</string>
+    <string name="levels_current">Estimated now</string>
+    <string name="levels_peak">Peak after last shot</string>
+    <string name="levels_peak_past">Peaked %1$s</string>
+    <string name="levels_peak_future">Peaks %1$s</string>
+    <string name="levels_estimated_now">%1$s, estimated now</string>
+    <string name="levels_chart_description">Estimated medication level over time. Currently %1$s.</string>
+    <string name="levels_dashed_note">The dashed line projects forward, including any planned shots.</string>
+    <string name="levels_empty_title">No estimates yet</string>
+    <string name="levels_empty_body">Once you log a taken shot, Tidemark estimates how much medication is in your body over time.</string>
+    <string name="levels_how_title">How this is calculated</string>
+    <string name="levels_how_body">Each shot is modelled as an amount that is absorbed, peaks, and then clears with a steady half-life. Overlapping shots are added together. The numbers are population averages from published sources, not a measurement of your blood.</string>
+    <string name="levels_params">%1$s: %2$s%% reaches circulation, peaks about %3$s hours after the shot, half-life about %4$s days.</string>
+    <string name="levels_source">Source: %1$s</string>
+    <string name="levels_trouble_title">Numbers look too high?</string>
+    <string name="levels_trouble_body">The most common cause is a shot logged twice. Open All records to check for duplicates on the same day and remove the extra entry.</string>
+    <string name="levels_trouble_action">Open All records</string>
+
+    <!-- Results -->
+    <string name="results_tab_charts">Charts</string>
+    <string name="results_tab_data">Data</string>
+    <string name="results_settings">Results settings</string>
+    <string name="results_empty_title">Nothing to chart yet</string>
+    <string name="results_empty_body">Add a weight or log a shot and your progress will appear here.</string>
+    <string name="results_not_enough">Not enough data yet for this period.</string>
+    <string name="results_details">Details</string>
+    <string name="results_weight">Weight</string>
+    <string name="results_weight_description">Weight over time. Currently %1$s.</string>
+    <string name="results_current">Current</string>
+    <string name="results_total_change">Total change</string>
+    <string name="results_percent_change">Percent of start</string>
+    <string name="results_avg_week">Average per week</string>
+    <string name="results_bmi">BMI</string>
+    <string name="results_remaining">To goal</string>
+    <string name="results_goal_progress">%1$s of the way to %2$s</string>
+    <string name="results_start">Start: %1$s on %2$s</string>
+    <string name="results_calories">Calories</string>
+    <string name="results_calories_avg">Average calories: %1$s per recorded day</string>
+    <string name="results_protein_avg">Average protein: %1$s per recorded day</string>
+    <string name="results_water_avg">Average water: %1$s per recorded day</string>
+    <string name="results_side_effects">Side effects</string>
+    <string name="results_dosages">By dose</string>
+    <string name="results_sites">By injection site</string>
+    <string name="results_nutrition">Nutrition</string>
+    <string name="results_maintenance">Maintenance</string>
+    <string name="results_maintenance_range">Target range: %1$s</string>
+    <string name="results_maintenance_days">In range on %1$d of %2$d recorded days (%3$s)</string>
+    <string name="results_maintenance_duration">Maintaining for %1$d days · at or below goal on %2$d days</string>
+    <string name="maintenance_at_or_below">at or below %1$s</string>
+    <string name="maintenance_plus_minus">%1$s to %2$s</string>
+    <string name="maintenance_mode_range">Range around goal</string>
+    <string name="maintenance_mode_below">At or below goal</string>
+    <string name="results_col_group">Group</string>
+    <string name="results_col_shots">Shots</string>
+    <string name="results_col_days">Days</string>
+    <string name="results_col_per_week">Per week</string>
+    <string name="results_col_total">Total</string>
+    <string name="results_col_percent">Percent</string>
+    <string name="results_col_severity">Severity</string>
+    <string name="results_settings_charts">Charts to show</string>
+    <string name="results_settings_metrics">Metrics to show</string>
+    <string name="results_settings_more">Related</string>
+    <string name="results_settings_body_help">Height, goal weight and maintenance</string>
+
+    <!-- Settings groups -->
+    <string name="settings_group_treatment">Treatment</string>
+    <string name="settings_group_you">You</string>
+    <string name="settings_group_app">App</string>
+    <string name="settings_group_data">Data</string>
+    <string name="settings_group_about">About</string>
+    <string name="settings_medications">Medications</string>
+    <string name="settings_medications_visible">visible</string>
+    <string name="settings_sites">Injection sites</string>
+    <string name="settings_sites_enabled">in rotation</string>
+    <string name="settings_side_effects">Side effects</string>
+    <string name="settings_schedule">Days between shots</string>
+    <string name="settings_schedule_value">Every %1$d days</string>
+    <string name="settings_notifications">Shot reminder</string>
+    <string name="settings_body">Height and goals</string>
+    <string name="settings_units">Measurement units</string>
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_summary">Dashboard</string>
+    <string name="settings_results">Results</string>
+    <string name="settings_widgets">Widgets</string>
+    <string name="settings_health">Health Connect</string>
+    <string name="settings_data">Manage my data</string>
+    <string name="settings_data_summary">Export, import, reports</string>
+    <string name="settings_privacy">Privacy</string>
+    <string name="settings_privacy_summary">Nothing leaves this device</string>
+    <string name="settings_help">Help and FAQ</string>
+    <string name="settings_whats_new">What\'s new</string>
+    <string name="settings_about">About</string>
+
+    <!-- Medications -->
+    <string name="medications_add">Add medication</string>
+    <string name="medications_hint">Switch off anything you don\'t use to keep the shot form short. Your history is never changed.</string>
+    <string name="medications_delete_title">Delete %1$s?</string>
+    <string name="medications_delete_body">The medication is removed from the list you choose from.</string>
+    <string name="medications_delete_body_used">%1$d logged shots use this medication. Their name and dose stay in your history, but they will no longer link to it.</string>
+    <string name="medication_new">New medication</string>
+    <string name="medication_edit">Edit medication</string>
+    <string name="medication_doses">Doses</string>
+    <string name="medication_no_doses">No doses yet. Add the strengths you use, or enter a custom dose when logging a shot.</string>
+    <string name="medication_add_dose">Add dose</string>
+    <string name="medication_type_note">%1$s%% reaches circulation · peaks about %2$s h after the shot · half-life about %3$s days</string>
+    <string name="medication_history_note">Each shot stores its own medication name, dose and colour, so editing or deleting here never changes your history.</string>
+    <string name="medication_delete_dose_title">Delete %1$s?</string>
+    <string name="medication_delete_dose_body">The dose is removed from the quick-pick list.</string>
+    <string name="medication_delete_dose_used">%1$d logged shots use this dose. They stay in your history exactly as recorded.</string>
+
+    <!-- Sites -->
+    <string name="sites_add">Add site</string>
+    <string name="sites_edit">Edit site</string>
+    <string name="sites_order">Rotation order</string>
+    <string name="sites_rotation_mode">How to pick the next site</string>
+    <string name="sites_mode_ordered">In order</string>
+    <string name="sites_mode_least_recent">Longest unused</string>
+    <string name="sites_mode_ordered_help">Follows your list: the site after the one you used last, skipping any that are switched off.</string>
+    <string name="sites_mode_least_recent_help">Suggests whichever enabled site has gone unused the longest. Useful if you don\'t always follow the order.</string>
+    <string name="sites_hint">The next site is pre-selected when you log a shot. You can always pick a different one.</string>
+    <string name="sites_next_up">Next in rotation</string>
+    <string name="sites_unknown_note">Never suggested</string>
+    <string name="sites_delete_title">Delete %1$s?</string>
+    <string name="sites_delete_body">The site is removed from your rotation.</string>
+    <string name="sites_delete_body_used">%1$d shots used this site. The site name stays in those records.</string>
+
+    <!-- Side effects -->
+    <string name="side_effects_add">Add side effect</string>
+    <string name="side_effects_hint">Switch on the ones you want to see in the day editor, and add your own.</string>
+    <string name="side_effects_delete_title">Delete %1$s?</string>
+    <string name="side_effects_delete_body">It is removed from the list you choose from.</string>
+    <string name="side_effects_delete_used">It is recorded on %1$d days. Those records keep the name.</string>
+
+    <!-- Schedule -->
+    <string name="schedule_value">Every %1$d days</string>
+    <string name="schedule_preset">%1$d days</string>
+    <string name="schedule_hint">Used to work out your next shot when you haven\'t planned one. A planned shot always takes priority.</string>
+
+    <!-- Units -->
+    <string name="units_weight">Weight</string>
+    <string name="units_height">Height</string>
+    <string name="units_fluid">Fluids</string>
+    <string name="units_hint">Values are stored once and converted for display, so switching units never changes your data.</string>
+
+    <!-- Body -->
+    <string name="body_goal_bmi">BMI at goal weight: %1$s</string>
+    <string name="body_start">Starting point</string>
+    <string name="body_start_help">Leave blank to use your earliest recorded weight.</string>
+    <string name="body_start_clear">Use my earliest weight instead</string>
+    <string name="body_maintenance">Maintenance</string>
+    <string name="body_maintenance_help">Set this when you stop losing and start holding a weight. The Results tab then shows how often you stay in range.</string>
+    <string name="body_maintenance_start">Maintenance start</string>
+    <string name="body_maintenance_delta">Range size</string>
+    <string name="body_maintenance_color">Range colour</string>
+    <string name="body_maintenance_clear">Turn off maintenance tracking</string>
+
+    <!-- Appearance -->
+    <string name="appearance_theme">Theme</string>
+    <string name="appearance_accent">Accent colour</string>
+    <string name="appearance_icon">App icon</string>
+    <string name="appearance_icon_default">Light</string>
+    <string name="appearance_icon_night">Dark</string>
+    <string name="appearance_icon_help">Changing the icon briefly removes the app from the launcher while Android updates it.</string>
+    <string name="appearance_confetti">Celebrate milestones</string>
+    <string name="appearance_confetti_help">A brief animation when you pass a 5%% milestone or reach your goal. No streaks, no nudges.</string>
+    <string name="appearance_haptics">Haptic feedback</string>
+    <string name="appearance_annotations">Mark shots on charts</string>
+    <string name="appearance_annotations_help">Shows a small dot on the time axis for each shot.</string>
+    <string name="theme_system">System</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="accent_tide">Tide</string>
+    <string name="accent_ocean">Ocean</string>
+    <string name="accent_violet">Violet</string>
+    <string name="accent_rose">Rose</string>
+    <string name="accent_ember">Ember</string>
+    <string name="accent_moss">Moss</string>
+    <string name="accent_system">Wallpaper</string>
+
+    <!-- Notifications -->
+    <string name="reminder_channel_name">Shot reminders</string>
+    <string name="reminder_channel_description">A reminder before your next scheduled shot.</string>
+    <string name="reminder_default_title">Shot reminder</string>
+    <string name="reminder_default_message">Your next shot is coming up.</string>
+    <string name="notifications_enable">Remind me before a shot</string>
+    <string name="notifications_enable_help">The only notification this app sends.</string>
+    <string name="notifications_permission_needed">Android needs permission to show notifications before reminders can appear.</string>
+    <string name="notifications_grant">Allow notifications</string>
+    <string name="notifications_inexact">Exact alarms are not allowed for this app, so reminders may arrive a few minutes late.</string>
+    <string name="notifications_allow_exact">Allow exact alarms</string>
+    <string name="notifications_lead">How far ahead</string>
+    <string name="notifications_text">Wording</string>
+    <string name="notifications_title_field">Title</string>
+    <string name="notifications_message_field">Message</string>
+    <string name="notifications_preview">Preview</string>
+    <string name="notifications_next">Next reminder: %1$s</string>
+    <string name="notifications_next_none">No reminder scheduled. Log or plan a shot to set the next one.</string>
+
+    <!-- Widgets -->
+    <string name="widgets_intro">Three widgets are available. Everything they show is calculated on this device.</string>
+    <string name="widgets_how">To add one, long-press your home screen, choose Widgets, then find Tidemark.</string>
+    <string name="widgets_battery">Widgets refresh when your data changes and at most twice an hour otherwise, so they use very little battery.</string>
+    <string name="widget_next_shot_name">Next shot</string>
+    <string name="widget_next_shot_description">Time until your next shot, with a button to mark a planned shot as taken.</string>
+    <string name="widget_level_compact_name">Estimated level</string>
+    <string name="widget_level_compact_description">Your current estimated medication level with a small chart.</string>
+    <string name="widget_level_full_name">Estimated level (large)</string>
+    <string name="widget_level_full_description">A level chart with your next-shot countdown. Choose the medication and period.</string>
+    <string name="widget_no_shots">No shots logged</string>
+    <string name="widget_level_label">Estimated level</string>
+    <string name="widget_config_title">Widget settings</string>
+    <string name="widget_config_type">Medication</string>
+    <string name="widget_config_period">Period shown</string>
+
+    <!-- Health Connect -->
+    <string name="health_intro">Tidemark can read calories, protein, water and weight from Health Connect so you don\'t have to type them twice. This is optional.</string>
+    <string name="health_privacy_note">Health Connect is a store on your phone. Reading it involves no account and no internet. Imported values only fill fields you have left empty.</string>
+    <string name="health_not_installed">Health Connect isn\'t installed on this device.</string>
+    <string name="health_update_required">Health Connect needs updating before it can be used.</string>
+    <string name="health_unsupported">Health Connect isn\'t available on this device.</string>
+    <string name="health_open_store">Get Health Connect</string>
+    <string name="health_no_permission">No read permission granted yet.</string>
+    <string name="health_grant">Choose what to share</string>
+    <string name="health_granted">%1$d data types shared with Tidemark</string>
+    <string name="health_import_now">Import health data</string>
+    <string name="health_import_success">Updated %1$d days (%2$s to %3$s).</string>
+    <!-- Formatted in code after an import finishes; keep %d and both %s in this order. -->
+    <string name="health_import_success_format">Updated %d days (%s to %s).</string>
+    <string name="health_import_failed">Import failed: %1$s</string>
+    <!-- Formatted in code after an import finishes; keep the %s. -->
+    <string name="health_import_failed_format">Import failed: %s</string>
+    <string name="health_last_import">Last imported %1$s</string>
+    <string name="health_never_imported">Not imported yet</string>
+    <string name="health_auto">Import automatically</string>
+    <string name="health_auto_help">Checks for new data when you open the app, at most every six hours.</string>
+    <string name="health_window_help">By default Tidemark reads from your first shot onwards, or the last six months. Health Connect may limit how far back apps can read unless you grant history access.</string>
+
+    <!-- Data -->
+    <string name="data_intro">Your data lives only on this device. Export a backup regularly if you don\'t want to lose it when you change phone.</string>
+    <string name="data_backup">Backup</string>
+    <string name="data_exports">Exports</string>
+    <string name="data_manage">Manage</string>
+    <string name="data_export_json">Export a full backup</string>
+    <string name="data_export_json_help">One JSON file with everything, including settings</string>
+    <string name="data_import_json">Restore from a backup</string>
+    <string name="data_import_json_help">Merge with what you have, or replace it</string>
+    <string name="data_export_shots_csv">Export shots as CSV</string>
+    <string name="data_export_days_csv">Export daily metrics as CSV</string>
+    <string name="data_report">PDF report</string>
+    <string name="data_report_help">A summary to share with your prescriber</string>
+    <string name="data_all_records">All records</string>
+    <string name="data_all_records_help">Find and remove duplicates or bad entries</string>
+    <string name="data_delete_all">Delete all my data</string>
+    <string name="data_delete_all_help">Clears every shot and entry on this device</string>
+    <string name="data_delete_all_title">Delete everything?</string>
+    <string name="data_delete_all_body">Every shot, day entry, custom medication and site on this device is deleted. This can\'t be undone. Export a backup first if you might want this data back.</string>
+    <string name="data_delete_all_confirm">Delete everything</string>
+    <string name="data_deleted">All data deleted.</string>
+    <string name="data_export_done">Saved.</string>
+    <string name="data_export_failed">Could not save: %1$s</string>
+    <!-- Formatted in code after an export finishes; keep the %s. -->
+    <string name="data_export_failed_format">Could not save: %s</string>
+    <string name="data_import_mode_title">How should this be restored?</string>
+    <string name="data_import_mode_body">Merge keeps what you already have and adds anything missing. Replace deletes everything on this device first and restores the backup exactly, including settings.</string>
+    <string name="data_import_merge">Merge</string>
+    <string name="data_import_replace">Replace everything</string>
+    <string name="data_import_summary_title">Restore finished</string>
+    <string name="data_import_counts">%1$s: %2$d added, %3$d already there, %4$d skipped</string>
+    <string name="data_days">Day entries</string>
+    <string name="data_counts">On this device: %1$d shots, %2$d day entries, %3$d side-effect records</string>
+    <string name="data_import_empty">That file is empty.</string>
+    <string name="data_import_too_large">That file is too large to be a Tidemark backup.</string>
+    <string name="data_import_not_json">That file isn\'t valid JSON.</string>
+    <string name="data_import_wrong_format">That doesn\'t look like a Tidemark backup.</string>
+    <string name="data_import_newer">That backup was made by a newer version of Tidemark. Update the app and try again.</string>
+    <string name="data_import_invalid">The backup is readable but its contents are not valid.</string>
+    <string name="data_import_failed">Restore failed: %1$s</string>
+    <!-- Formatted in code after a restore finishes; keep the %s. -->
+    <string name="data_import_failed_format">Restore failed: %s</string>
+    <string name="records_hint">This is the raw list of everything stored. Select entries to delete them.</string>
+    <string name="records_delete_title">Delete %1$d records?</string>
+    <string name="records_delete_body">The selected entries are removed. This can\'t be undone.</string>
+
+    <!-- Report -->
+    <string name="report_intro">Builds a PDF you can share or print. Nothing is uploaded; the file is created on this device.</string>
+    <string name="report_range_header">Date range</string>
+    <string name="report_from">From</string>
+    <string name="report_to">To</string>
+    <string name="report_personal">Personal details</string>
+    <string name="report_name_field">Name (optional)</string>
+    <string name="report_dob_field">Date of birth (optional)</string>
+    <string name="report_personal_note">These appear in the PDF only and are never saved.</string>
+    <string name="report_notes_field">Notes for your prescriber</string>
+    <string name="report_sections">Sections</string>
+    <string name="report_create">Create and share PDF</string>
+    <string name="report_share">Share report</string>
+    <string name="report_failed">Could not create the report: %1$s</string>
+    <!-- Formatted in code after the PDF is built; keep the %s. -->
+    <string name="report_failed_format">Could not create the report: %s</string>
+    <string name="report_title">Tidemark report</string>
+    <string name="report_range">%1$s to %2$s</string>
+    <string name="report_person">Name: %1$s</string>
+    <string name="report_dob">Date of birth: %1$s</string>
+    <string name="report_weight">Weight</string>
+    <string name="report_weight_start">Start: %1$s on %2$s</string>
+    <string name="report_weight_current">Latest: %1$s on %2$s</string>
+    <string name="report_weight_change">Change: %1$s (%2$s of starting weight)</string>
+    <string name="report_weight_per_week">Average per week: %1$s</string>
+    <string name="report_bmi">BMI: %1$s</string>
+    <string name="report_levels">Estimated medication level</string>
+    <string name="report_levels_current">Estimated now: %1$s (%2$s)</string>
+    <string name="report_levels_source">Estimates are modelled from published pharmacokinetics. Source: %1$s</string>
+    <string name="report_nutrition">Nutrition</string>
+    <string name="report_calories">Average calories: %1$s over %2$d recorded days</string>
+    <string name="report_protein">Average protein: %1$s over %2$d recorded days</string>
+    <string name="report_water">Average water: %1$s over %2$d recorded days</string>
+    <string name="report_side_effects">Side effects</string>
+    <string name="report_side_effect_line">%1$s — average severity %2$s over %3$d days</string>
+    <string name="report_shots">Shots</string>
+    <string name="report_shots_header">Date   Medication   Dose   Site   Pain</string>
+    <string name="report_notes">Notes</string>
+    <string name="report_no_data">No data in this range.</string>
+    <string name="report_footer">Generated %1$s by %2$s</string>
+
+    <!-- About -->
+    <string name="about_version">Version %1$s (%2$d)</string>
+    <string name="about_offline_title">Offline by design</string>
+    <string name="about_offline_body">Tidemark has no internet permission at all. There is no account, no sync, no analytics and no advertising. Every feature is free and unlocked.</string>
+    <string name="about_sources_title">Pharmacokinetic sources</string>
+    <string name="about_disclaimer_title">Important</string>
+
+    <!-- Onboarding -->
+    <string name="onboarding_welcome_body">A private journal for GLP-1 shots: doses, injection sites, weight, side effects and estimated medication levels. No account, no internet, nothing to pay for.</string>
+    <string name="onboarding_accept">I understand these are estimates, not medical advice.</string>
+    <string name="onboarding_accept_required">Please confirm to continue.</string>
+    <string name="onboarding_skip">Skip setup</string>
+    <string name="onboarding_stage_title">Where are you now?</string>
+    <string name="onboarding_already">Already taking</string>
+    <string name="onboarding_planning">Planning to start</string>
+    <string name="onboarding_already_help">Log your most recent shot once you finish setup and your levels chart will fill in.</string>
+    <string name="onboarding_planning_help">You can plan a future shot and Tidemark will remind you when it\'s due.</string>
+    <string name="onboarding_medication_title">Your medication</string>
+    <string name="onboarding_frequency">Shot every %1$d days</string>
+    <string name="onboarding_units_title">Units and goals</string>
+    <string name="onboarding_current_weight">Current weight (optional)</string>
+    <string name="onboarding_reminders_title">Reminders</string>
+    <string name="onboarding_reminders_body">Tidemark can remind you before a shot is due. That is the only notification it ever sends.</string>
+    <string name="onboarding_enable_reminders">Turn on shot reminders</string>
+    <string name="onboarding_import_body">Already have a Tidemark backup? Restore it from Settings → Manage my data.</string>
+
+    <string name="file_provider_authority">app.tidemark.files</string>
+
+    <string-array name="privacy_paragraphs">
+        <item>Tidemark stores everything in a database on this device. There is no account and no server.</item>
+        <item>The app does not hold the internet permission. It cannot send your data anywhere, even if it wanted to. You can verify this in Android\'s app info screen or by reading the manifest in the source code.</item>
+        <item>There is no analytics, crash reporting, advertising or tracking of any kind. Nobody, including the developer, can see what you log.</item>
+        <item>Health Connect, if you choose to use it, is also on-device. Tidemark asks only for read access to calories, protein, water and weight, and never writes to it.</item>
+        <item>Backups, CSV exports and PDF reports are files you create yourself. Where they go after that is up to you — a file saved to cloud storage leaves the device.</item>
+        <item>Android\'s own cloud backup is switched off for this app\'s database, so your health data isn\'t copied to Google\'s servers. Use the JSON export to move data to a new phone.</item>
+        <item>Uninstalling the app deletes everything. Export a backup first if you want to keep it.</item>
+    </string-array>
+
+    <string-array name="about_sources">
+        <item>Tirzepatide: FDA prescribing information for Mounjaro, section 12.3, and the FDA Clinical Pharmacology Review for NDA 215866.</item>
+        <item>Semaglutide: FDA prescribing information for Ozempic, section 12.3.</item>
+        <item>Liraglutide: FDA prescribing information for Victoza, section 12.3.</item>
+        <item>Dulaglutide: FDA prescribing information for Trulicity, section 12.3.</item>
+        <item>Retatrutide: Jastreboff AM and colleagues, New England Journal of Medicine 2023;389:514–526. Not an approved medicine; its values are estimates.</item>
+    </string-array>
+
+    <string-array name="faq_questions">
+        <item>How do I add a dose that isn\'t listed?</item>
+        <item>How do I edit or delete a shot?</item>
+        <item>How does injection site rotation work?</item>
+        <item>Can I add my own side effects?</item>
+        <item>How do I add a weight for a past date?</item>
+        <item>My estimated level looks twice as high as it should</item>
+        <item>What do the estimated levels actually mean?</item>
+        <item>Can I use this with compounded or custom medication?</item>
+        <item>How do I move my data to a new phone?</item>
+        <item>Does anything leave my device?</item>
+    </string-array>
+
+    <string-array name="faq_answers">
+        <item>When logging a shot, tap Custom next to the dose chips and type the amount in mg. To keep a dose for next time, open Settings → Medications, choose the medication, and add it under Doses.</item>
+        <item>Open the Shots tab and tap any shot to edit it. The delete button is in the top right of the edit screen. Deleting a shot also removes it from level estimates.</item>
+        <item>Sites are used in the order shown in Settings → Injection sites, skipping any you have switched off. The next one is pre-selected when you log a shot, and you can always choose another. If you don\'t follow a strict order, switch the mode to Longest unused.</item>
+        <item>Yes. Settings → Side effects lets you add your own, hide the ones you don\'t get, and reorder the list. Each recorded side effect has a severity from 1 to 10.</item>
+        <item>Open the Calendar tab, tap the day, then Add entry. You can record or correct a weight for any date, including days before you installed the app.</item>
+        <item>Almost always a shot logged twice. Open Settings → Manage my data → All records, filter by Shots, and look for two entries at the same date and time. Select the extra one and delete it.</item>
+        <item>They are a model, not a measurement. Each shot is assumed to be absorbed and cleared at the published average rate for that medication, and overlapping shots are added together. Real absorption varies between people and between injections, so treat the number as a rough guide and never change a dose because of it.</item>
+        <item>Yes. Create a medication in Settings → Medications, choose the type that matches the active ingredient, and add your doses. If the ingredient isn\'t listed, pick Custom — but note that Custom uses generic absorption values, so its level estimates are only indicative.</item>
+        <item>Settings → Manage my data → Export a full backup, save the JSON file somewhere you can reach from the new phone, then install Tidemark there and use Restore from a backup.</item>
+        <item>No. The app has no internet permission, so it cannot transmit anything. Only files you export yourself, and where you choose to put them, ever leave the device.</item>
+    </string-array>
+</resources>

@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Names written into the database on first run. Translating these changes only new installs. -->
+<resources>
+    <string name="site_stomach_upper_left">Stomach upper left</string>
+    <string name="site_stomach_upper_mid">Stomach upper middle</string>
+    <string name="site_stomach_upper_right">Stomach upper right</string>
+    <string name="site_stomach_mid_right">Stomach right</string>
+    <string name="site_stomach_lower_right">Stomach lower right</string>
+    <string name="site_stomach_lower_mid">Stomach lower middle</string>
+    <string name="site_stomach_lower_left">Stomach lower left</string>
+    <string name="site_stomach_mid_left">Stomach left</string>
+    <string name="site_arm_left">Left arm</string>
+    <string name="site_arm_right">Right arm</string>
+    <string name="site_thigh_left">Left thigh</string>
+    <string name="site_thigh_right">Right thigh</string>
+    <string name="site_hip_left">Left hip</string>
+    <string name="site_hip_right">Right hip</string>
+    <string name="site_unknown">Unknown</string>
+
+    <string name="side_effect_nausea">Nausea</string>
+    <string name="side_effect_heartburn">Heartburn</string>
+    <string name="side_effect_food_noise">Food noise</string>
+    <string name="side_effect_suppressed_appetite">Suppressed appetite</string>
+    <string name="side_effect_constipation">Constipation</string>
+    <string name="side_effect_diarrhea">Diarrhea</string>
+    <string name="side_effect_belching">Belching</string>
+    <string name="side_effect_injection_site_reaction">Injection site reaction</string>
+    <string name="side_effect_mood_swings">Mood swings</string>
+    <string name="side_effect_indigestion">Indigestion</string>
+    <string name="side_effect_metallic_taste">Metallic taste</string>
+    <string name="side_effect_stomach_pain">Stomach pain</string>
+    <string name="side_effect_hair_loss">Hair loss</string>
+    <string name="side_effect_fatigue">Fatigue</string>
+    <string name="side_effect_migraine">Migraine</string>
+    <string name="side_effect_injection_anxiety">Injection anxiety</string>
+    <string name="side_effect_loose_skin">Loose skin</string>
+    <string name="side_effect_muscle_loss">Muscle loss</string>
+    <string name="side_effect_other">Other</string>
+</resources>

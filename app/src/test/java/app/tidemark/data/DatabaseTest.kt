@@ -1,0 +1,247 @@
+package app.tidemark.data
+
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import app.tidemark.data.db.DayRecordEntity
+import app.tidemark.data.db.DaySideEffectEntity
+import app.tidemark.data.db.DosageEntity
+import app.tidemark.data.db.InjectionSiteEntity
+import app.tidemark.data.db.MedicationEntity
+import app.tidemark.data.db.ShotEntity
+import app.tidemark.data.db.SideEffectDefinitionEntity
+import app.tidemark.data.db.TidemarkDatabase
+import kotlinx.coroutines.test.runTest
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import java.time.LocalDate
+
+/** Seed names in tests are just the keys, so no resources are needed. */
+private val testNames = SeedNames { _, key -> key.replace('_', ' ').replaceFirstChar { it.uppercase() } }
+
+@RunWith(RobolectricTestRunner::class)
+class DatabaseTest {
+
+    private lateinit var db: TidemarkDatabase
+    private lateinit var catalog: CatalogRepository
+    private lateinit var shots: ShotRepository
+    private lateinit var days: DayRepository
+
+    @Before
+    fun setUp() {
+        db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), TidemarkDatabase::class.java)
+            .allowMainThreadQueries().build()
+        catalog = CatalogRepository(db)
+        shots = ShotRepository(db)
+        days = DayRepository(db)
+    }
+
+    @After
+    fun tearDown() = db.close()
+
+    @Test
+    fun `seeding creates the catalog once and is idempotent`() = runTest {
+        catalog.ensureSeeded(testNames)
+        val meds = catalog.medications()
+        assertEquals(10, meds.size)
+        assertEquals(6, catalog.types().size)
+        assertEquals(15, catalog.sites().size)
+        assertEquals(19, catalog.sideEffects().size)
+        // Zepbound, Mounjaro and Tirzepatide each carry the six tirzepatide doses.
+        assertEquals(6, catalog.dosagesFor(meds.first { it.name == "Zepbound" }.id).size)
+        assertEquals(listOf(0.25, 0.5, 1.0, 2.0), catalog.dosagesFor(meds.first { it.name == "Ozempic" }.id).map { it.strengthMg })
+
+        catalog.ensureSeeded(testNames)
+        assertEquals(10, catalog.medications().size)
+        assertEquals(15, catalog.sites().size)
+    }
+
+    @Test
+    fun `seeded side effects are visible except the optional extras`() = runTest {
+        catalog.ensureSeeded(testNames)
+        val defs = catalog.sideEffects()
+        assertEquals(15, defs.count { it.visible })
+        assertEquals(4, defs.count { !it.visible })
+    }
+
+    @Test
+    fun `deleting a medication keeps its shots with their snapshots`() = runTest {
+        catalog.ensureSeeded(testNames)
+        val med = catalog.medications().first { it.name == "Zepbound" }
+        val id = shots.save(shotFor(med.id, "Zepbound", 7.5, siteId = catalog.sites().first().id))
+        assertEquals(1, catalog.shotCountForMedication(med.id))
+
+        assertTrue(catalog.deleteMedication(med))
+        val kept = shots.byId(id)!!
+        assertNull(kept.medicationId)
+        assertEquals("Zepbound", kept.medicationName)
+        assertEquals(7.5, kept.dosageStrengthMg, 0.0)
+        assertEquals(Catalog.TIRZEPATIDE, kept.typeId)
+        // Its dosages are gone with the medication.
+        assertTrue(catalog.dosagesFor(med.id).isEmpty())
+    }
+
+    @Test
+    fun `deleting a site keeps the recorded site name on the shot`() = runTest {
+        catalog.ensureSeeded(testNames)
+        val site = InjectionSiteEntity(name = "Custom spot", region = "other")
+        val siteId = catalog.addSite(site.name, "#2BA59B")
+        val med = catalog.medications().first()
+        val shotId = shots.save(shotFor(med.id, med.name, 5.0, siteId = siteId, siteName = "Custom spot"))
+
+        catalog.deleteSite(catalog.sites().first { it.id == siteId })
+        val kept = shots.byId(shotId)!!
+        assertNull(kept.injectionSiteId)
+        assertEquals("Custom spot", kept.siteName)
+    }
+
+    @Test
+    fun `the last visible medication cannot be hidden or deleted`() = runTest {
+        catalog.ensureSeeded(testNames)
+        val meds = catalog.medications()
+        meds.drop(1).forEach { assertTrue(catalog.setMedicationVisible(it, false)) }
+        val last = catalog.medications().first { it.visible }
+        assertEquals(false, catalog.setMedicationVisible(last, false))
+        assertEquals(false, catalog.deleteMedication(last))
+        assertEquals(1, catalog.medications().count { it.visible })
+    }
+
+    @Test
+    fun `duplicate dose strengths are rejected by the database`() = runTest {
+        catalog.ensureSeeded(testNames)
+        val med = catalog.medications().first()
+        val existing = catalog.dosagesFor(med.id).first()
+        var failed = false
+        try {
+            db.catalogDao().insertDosage(DosageEntity(medicationId = med.id, strengthMg = existing.strengthMg, colorHex = "#000000"))
+        } catch (e: android.database.sqlite.SQLiteConstraintException) {
+            failed = true
+        }
+        assertTrue(failed)
+    }
+
+    @Test
+    fun `saving a medication replaces its dose list in one go`() = runTest {
+        catalog.ensureSeeded(testNames)
+        val med = catalog.medications().first { it.name == "Ozempic" }
+        val id = catalog.saveMedication(med, listOf(DosageEntity(medicationId = med.id, strengthMg = 1.0, colorHex = "#111111")))
+        assertEquals(listOf(1.0), catalog.dosagesFor(id).map { it.strengthMg })
+    }
+
+    @Test
+    fun `planned shots can be marked taken`() = runTest {
+        catalog.ensureSeeded(testNames)
+        val med = catalog.medications().first()
+        val future = System.currentTimeMillis() + 3 * 86_400_000L
+        val id = shots.save(shotFor(med.id, med.name, 5.0, atMs = future).copy(wasTaken = false))
+        assertNotNull(shots.earliestPlanned())
+        assertNull(shots.latestTaken())
+
+        shots.markTaken(id, nowMs = 1_700_000_000_000L)
+        val taken = shots.byId(id)!!
+        assertTrue(taken.wasTaken)
+        assertEquals(1_700_000_000_000L, taken.occurredAtEpochMs)
+        assertNull(shots.earliestPlanned())
+        assertNotNull(shots.latestTaken())
+    }
+
+    @Test
+    fun `a day with nothing left in it is removed`() = runTest {
+        val date = LocalDate.of(2026, 2, 3)
+        days.setWeight(date, 91.2)
+        assertEquals(91.2, days.day(date).record.weightKg!!, 0.0)
+        days.setWeight(date, null)
+        assertTrue(days.records().isEmpty())
+    }
+
+    @Test
+    fun `saving a day replaces its side effects`() = runTest {
+        catalog.ensureSeeded(testNames)
+        val date = LocalDate.of(2026, 2, 3)
+        val defs = catalog.sideEffects()
+        days.save(DayEntry(
+            DayRecordEntity(date = date.toString(), notes = "rough", updatedAtEpochMs = 0),
+            listOf(
+                DaySideEffectEntity(date = date.toString(), sideEffectId = defs[0].id, name = defs[0].name, severity = 5),
+                DaySideEffectEntity(date = date.toString(), sideEffectId = defs[1].id, name = defs[1].name, severity = 2),
+            ),
+        ))
+        assertEquals(2, days.day(date).sideEffects.size)
+
+        days.save(days.day(date).let { it.copy(sideEffects = it.sideEffects.take(1)) })
+        assertEquals(1, days.day(date).sideEffects.size)
+        assertEquals(1, days.sideEffects().size)
+    }
+
+    @Test
+    fun `deleting a side effect definition keeps the recorded name`() = runTest {
+        catalog.ensureSeeded(testNames)
+        val custom = catalog.addSideEffect("Dizzy spells")
+        val date = LocalDate.of(2026, 2, 4)
+        days.save(DayEntry(
+            DayRecordEntity(date = date.toString(), updatedAtEpochMs = 0),
+            listOf(DaySideEffectEntity(date = date.toString(), sideEffectId = custom, name = "Dizzy spells", severity = 6)),
+        ))
+        assertEquals(1, catalog.dayCountForSideEffect(custom))
+
+        catalog.deleteSideEffect(catalog.sideEffects().first { it.id == custom })
+        val kept = days.day(date).sideEffects.single()
+        assertNull(kept.sideEffectId)
+        assertEquals("Dizzy spells", kept.name)
+        assertEquals(6, kept.severity)
+    }
+
+    @Test
+    fun `imported values never overwrite manual entries`() = runTest {
+        val date = LocalDate.of(2026, 2, 5)
+        days.save(DayEntry(DayRecordEntity(date = date.toString(), weightKg = 90.0, caloriesKcal = null, updatedAtEpochMs = 0), emptyList()))
+        val changed = days.mergeImported(mapOf(date to ImportedDay(caloriesKcal = 2100.0, weightKg = 95.0)), nowMs = 1)
+        assertEquals(1, changed)
+        val record = days.day(date).record
+        assertEquals(90.0, record.weightKg!!, 0.0)      // manual value wins
+        assertEquals(2100.0, record.caloriesKcal!!, 0.0) // empty field filled
+    }
+
+    @Test
+    fun `wipe clears user data and keeps built-in types`() = runTest {
+        catalog.ensureSeeded(testNames)
+        val med = catalog.medications().first()
+        shots.save(shotFor(med.id, med.name, 5.0))
+        days.setWeight(LocalDate.of(2026, 2, 6), 90.0)
+
+        db.wipeDao().wipeAll()
+        assertTrue(shots.all().isEmpty())
+        assertTrue(days.records().isEmpty())
+        assertTrue(catalog.medications().isEmpty())
+        assertEquals(6, catalog.types().size)
+
+        // Seeding restores a usable catalog afterwards.
+        catalog.ensureSeeded(testNames)
+        assertEquals(10, catalog.medications().size)
+    }
+
+    @Test
+    fun `reordering sites renumbers them from zero`() = runTest {
+        catalog.ensureSeeded(testNames)
+        val reversed = catalog.sites().sortedBy { it.sortOrder }.reversed()
+        catalog.reorderSites(reversed)
+        assertEquals(reversed.map { it.id }, catalog.sites().map { it.id })
+        assertEquals((0 until reversed.size).toList(), catalog.sites().map { it.sortOrder })
+    }
+
+    private fun shotFor(
+        medId: Long, name: String, mg: Double, siteId: Long? = null,
+        siteName: String? = null, atMs: Long = 1_700_000_000_000L,
+    ) = ShotEntity(
+        occurredAtEpochMs = atMs, zoneId = "UTC", wasTaken = true, medicationId = medId, medicationName = name,
+        typeId = Catalog.TIRZEPATIDE, dosageStrengthMg = mg, dosageColorHex = "#2BA59B",
+        injectionSiteId = siteId, siteName = siteName ?: siteId?.let { "Site $it" }, painLevel = null, notes = "",
+        createdAtEpochMs = atMs, updatedAtEpochMs = atMs,
+    )
+}

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Brand -->
+    <color name="brand_teal">#FF17847A</color>
+    <color name="brand_deep">#FF0B4F49</color>
+    <color name="brand_sand">#FFF2EFE6</color>
+    <color name="icon_background">#FFE7F2F0</color>
+    <color name="icon_background_night">#FF0B1B1A</color>
+
+    <!-- Widget chart colors; the -night variants invert for dark wallpapers. -->
+    <color name="widget_chart_line">#FF17847A</color>
+    <color name="widget_chart_axis">#FF49514F</color>
+    <color name="widget_chart_grid">#33000000</color>
+</resources>

@@ -1,0 +1,102 @@
+# Using Tidemark
+
+## First run
+
+Setup takes under a minute and every step is skippable. You will be asked to confirm that level
+estimates are not medical advice; everything else — medication, dose, shot frequency, units, height,
+goal and reminders — can be set later in Settings. There is no account and nothing to pay for.
+
+Already have a backup from another phone? Skip setup, then **Settings → Manage my data → Restore
+from a backup**.
+
+## Logging shots
+
+Tap **Log shot** on the dashboard. Pick the medication and dose, check the date and time, and
+choose an injection site — the next site in your rotation is already selected. Pain and notes are
+optional.
+
+To record a dose that isn't listed, tap **Custom** and type the amount in mg. To keep it for next
+time, add it under **Settings → Medications**.
+
+**Planning ahead:** switch the form to *Planned* (or use **Plan a shot**) and pick a future time.
+Planned shots show a countdown on the dashboard and on the Next shot widget, with a one-tap **Mark
+as taken** button that records the actual time.
+
+**Repeating a shot:** open any shot and use the copy button in the top bar to start a new one with
+the same details.
+
+## Daily tracking
+
+The **Calendar** tab shows your month. Tap any day — past, present or future — then **Add entry** to
+record weight, calories, protein, water, notes and side effects. Each side effect has a severity
+from 1 to 10. Nothing is required; an empty day is simply an empty day.
+
+For today's weight there is a shortcut on the dashboard.
+
+## Estimated levels
+
+The **Estimated level** card and the levels screen show how much medication the model thinks is in
+your body. Each shot is treated as an amount that absorbs, peaks, and then clears at the published
+average rate for that medication, with overlapping shots added together. The solid line is based on
+shots you have taken; the dashed line projects forward and includes any planned shots.
+
+These numbers are a model, not a measurement, and the sources behind each medication are listed on
+the screen. Never change a dose because of them.
+
+**If the number looks too high**, the usual cause is a shot logged twice. Go to **Settings → Manage
+my data → All records**, filter by Shots, and delete the duplicate.
+
+## Progress
+
+The **Results** tab has two views. *Charts* shows weight, levels, calories, side-effect severity and
+maintenance over 1, 3 or 6 months or all time. *Data* breaks your results down by dose and by
+injection site, including average weekly change and average side-effect severity per site.
+
+Set a height and goal weight under **Settings → Height and goals** to see BMI, remaining-to-goal and
+a progress bar. When you stop losing and start holding a weight, set a maintenance start date there
+too and Results will show how often you stay in your chosen range.
+
+## Injection sites
+
+**Settings → Injection sites** lists 15 built-in sites. Switch off any you don't use, drag the order
+to match your own rotation, and add your own with the **Add site** button. Choose how the next site
+is picked:
+
+- **In order** — the site after the one you used last, skipping anything switched off.
+- **Longest unused** — whichever enabled site has gone unused the longest.
+
+## Reminders
+
+**Settings → Shot reminder** turns on a single notification before a shot is due. Choose how far
+ahead, and write your own title and message if you like. This is the only notification the app ever
+sends. If Android asks, allow notifications; on some phones you may also want to allow exact alarms
+so the reminder arrives on time.
+
+## Widgets
+
+Long-press your home screen, choose **Widgets**, and find Tidemark:
+
+- **Next shot** — countdown, with a button to mark a planned shot taken.
+- **Estimated level** — the current number with a small chart.
+- **Estimated level (large)** — a full chart plus your countdown; tap and hold to configure which
+  medication and period it shows.
+
+## Your data
+
+Everything lives on this device. The app has no internet permission, so it cannot send your data
+anywhere, and uninstalling it deletes everything.
+
+- **Export a full backup** — one JSON file with every shot, entry and setting. Do this before
+  changing phone.
+- **Restore from a backup** — *Merge* keeps what you have and adds what's missing; *Replace* clears
+  this device and restores the file exactly.
+- **CSV exports** — shots and daily metrics, for spreadsheets.
+- **PDF report** — pick a date range and sections, optionally add your name and a note, then share or
+  print it for an appointment.
+- **All records** — the raw list of everything stored, for cleaning up duplicates.
+
+## Health Connect
+
+If you already track calories, protein, water or weight in another app that writes to Health
+Connect, **Settings → Health Connect** can import it so you don't type it twice. It is read-only and
+stays on your phone. Anything you typed yourself is never overwritten.
