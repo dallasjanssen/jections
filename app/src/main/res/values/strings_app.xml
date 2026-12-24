@@ -71,8 +71,7 @@
     <string name="calendar_has_shot">has a shot</string>
     <string name="calendar_has_record">has an entry</string>
     <string name="calendar_empty_day">Nothing recorded for this day yet.</string>
-    <string name="calendar_add_entry">Add entry</string>
-    <string name="calendar_edit_entry">Edit entry</string>
+    <string name="calendar_edit_day">Edit day</string>
     <string name="calendar_level">Estimated level around midday: %1$s</string>
     <string name="day_side_effects">Side effects</string>
     <string name="day_manage_effects">Manage the list</string>
@@ -494,6 +493,7 @@
     <string name="onboarding_reminders_title">Reminders</string>
     <string name="onboarding_reminders_body">Jections can remind you before a shot is due. That is the only notification it ever sends.</string>
     <string name="onboarding_enable_reminders">Turn on shot reminders</string>
+    <string name="onboarding_reminders_on">Shot reminders are on</string>
     <string name="onboarding_import_body">Already have a Jections backup? Restore it from Settings → Manage my data.</string>
 
     <string-array name="privacy_paragraphs">

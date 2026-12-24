@@ -98,13 +98,16 @@ class ComponentsTest {
     @Test
     fun `weight input rejects implausible values`() {
         var kg: Double? = 1.0
+        var invalid = false
         compose.setContent {
             JectionsTheme(ThemeMode.LIGHT, Accent.TIDE) {
-                WeightInput(null, WeightUnit.KG, { kg = it }, label = "Weight")
+                WeightInput(null, WeightUnit.KG, { kg = it }, label = "Weight", onInvalidChange = { invalid = it })
             }
         }
         compose.onNodeWithText("Weight").performTextInput("5")
-        assertNull(kg)
+        compose.waitForIdle()
+        assertEquals(1.0, kg!!, 0.0)
+        assertTrue(invalid)
     }
 
     @Test
@@ -151,7 +154,7 @@ class ComponentsTest {
             }
         }
         compose.onNodeWithText("Weight").performTextInput("1")
-        assertNull(kg)
+        assertEquals(70.0, kg!!, 0.0)
         compose.onNodeWithText("That value looks out of range").assertIsDisplayed()
     }
 
@@ -164,7 +167,7 @@ class ComponentsTest {
             }
         }
         compose.onNodeWithText("Height").performTextInput("10")
-        assertNull(inches)
+        assertEquals(68.0, inches!!, 0.0)
         compose.onNodeWithText("That value looks out of range").assertIsDisplayed()
     }
 
@@ -177,7 +180,7 @@ class ComponentsTest {
             }
         }
         compose.onNodeWithText("Water").performTextInput("50000")
-        assertNull(ml)
+        assertEquals(500.0, ml!!, 0.0)
         compose.onNodeWithText("That value looks out of range").assertIsDisplayed()
     }
 

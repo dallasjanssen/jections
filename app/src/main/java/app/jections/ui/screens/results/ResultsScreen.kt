@@ -84,6 +84,14 @@ enum class Period(@param:StringRes val labelRes: Int, val months: Long?) {
         java.time.Instant.ofEpochMilli(startMs(d, nowMs, zone)).atZone(zone).toLocalDate()
 }
 
+/**
+ * X position for a day-dated value: local noon, held inside the window. Today's noon is after "now"
+ * all morning (and the first day's noon can precede the window), and a point outside the window is
+ * left out of the Y axis range, which drew a lone weigh-in against a meaningless 0 to 1 axis.
+ */
+internal fun dayX(date: LocalDate, zone: ZoneId, startMs: Long, endMs: Long): Long =
+    Results.noonMs(date, zone).coerceIn(startMs, maxOf(startMs, endMs))
+
 @Composable
 fun ResultsScreen(vm: MainViewModel, nav: Nav) {
     val data by vm.data.collectAsStateWithLifecycle()
@@ -145,7 +153,7 @@ private fun ChartsTab(d: TrackerData, period: Period, nav: Nav) {
                 val color = MaterialTheme.colorScheme.primary.toArgb()
                 val spec = remember(d, period, color) {
                     ChartSpec(
-                        series = listOf(ChartSeries(weightsInPeriod.map { ChartPoint(Results.noonMs(it.date, zone), Units.kgTo(s.weightUnit, it.kg)) },
+                        series = listOf(ChartSeries(weightsInPeriod.map { ChartPoint(dayX(it.date, zone, startMs, now), Units.kgTo(s.weightUnit, it.kg)) },
                             color, dots = weightsInPeriod.size < 40)),
                         xStart = startMs, xEnd = now, yMinFloor = null,
                         formatX = { fmt.shortDate(fmt.localDate(it)) }, formatY = { fmt.number(it, 1) },
@@ -187,7 +195,7 @@ private fun ChartsTab(d: TrackerData, period: Period, nav: Nav) {
                 val color = MaterialTheme.colorScheme.tertiary.toArgb()
                 val spec = remember(d, period, color) {
                     ChartSpec(
-                        series = listOf(ChartSeries(cals.map { ChartPoint(Results.noonMs(LocalDate.parse(it.date), zone), it.caloriesKcal!!) }, color, dots = cals.size < 40)),
+                        series = listOf(ChartSeries(cals.map { ChartPoint(dayX(LocalDate.parse(it.date), zone, startMs, now), it.caloriesKcal!!) }, color, dots = cals.size < 40)),
                         xStart = startMs, xEnd = now, formatX = { fmt.shortDate(fmt.localDate(it)) }, formatY = { fmt.number(it, 0) },
                     )
                 }
@@ -229,7 +237,7 @@ private fun ChartsTab(d: TrackerData, period: Period, nav: Nav) {
                         val xStart = Results.noonMs(mStart, zone)
                         val xEnd = maxOf(now, xStart + 86_400_000L)
                         ChartSpec(
-                            series = listOf(ChartSeries(pts.map { ChartPoint(Results.noonMs(it.date, zone), Units.kgTo(s.weightUnit, it.kg)) }, color, dots = true)),
+                            series = listOf(ChartSeries(pts.map { ChartPoint(dayX(it.date, zone, xStart, xEnd), Units.kgTo(s.weightUnit, it.kg)) }, color, dots = true)),
                             xStart = xStart, xEnd = xEnd, yMinFloor = null,
                             band = ChartBand(
                                 if (stats.lowKg.isFinite()) Units.kgTo(s.weightUnit, stats.lowKg) else Double.NEGATIVE_INFINITY,

@@ -102,7 +102,7 @@ fun LevelsScreen(vm: MainViewModel, nav: Nav) {
                                 Text(fmt.level(peak), style = MaterialTheme.typography.headlineMedium)
                                 Text(
                                     summary.peakAtEpochMs?.let {
-                                        stringResource(if (it > now) R.string.levels_peak_future else R.string.levels_peak_past, fmt.dateTime(it))
+                                        stringResource(if (it > now) R.string.levels_peak_future else R.string.levels_peak_past, fmt.dateTimeKeepingTime(it))
                                     } ?: stringResource(R.string.levels_peak),
                                     style = MaterialTheme.typography.bodySmall,
                                 )

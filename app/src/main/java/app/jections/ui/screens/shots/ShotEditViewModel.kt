@@ -45,6 +45,8 @@ data class ShotForm(
     val originalColor: String? = null,
     val originalSiteName: String? = null,
     val errors: Map<String, ValidationError> = emptyMap(),
+    /** Counts refused saves, so the screen can bring the first error into view each time. */
+    val failedSaves: Int = 0,
     val saving: Boolean = false,
     val saved: Boolean = false,
 ) {
@@ -141,7 +143,10 @@ class ShotEditViewModel(private val c: AppContainer) : ViewModel() {
             Validators.shotTime(atMs, f.wasTaken, System.currentTimeMillis())?.let { put("time", it) }
             if (f.siteId != null && d.sitesById[f.siteId] == null) put("site", ValidationError.SITE_MISSING)
         }
-        if (errors.isNotEmpty()) { _form.update { it.copy(errors = errors, saving = false) }; return }
+        if (errors.isNotEmpty()) {
+            _form.update { it.copy(errors = errors, failedSaves = it.failedSaves + 1, saving = false) }
+            return
+        }
         val med = f.medicationId?.let { d.medicationsById[it] }
         val mg = f.doseMg!!
         val color = med?.let { m -> d.dosesFor(m.id).firstOrNull { kotlin.math.abs(it.strengthMg - mg) < 0.0005 }?.colorHex }
@@ -158,7 +163,10 @@ class ShotEditViewModel(private val c: AppContainer) : ViewModel() {
             painLevel = if (f.wasTaken) f.painLevel else null, notes = f.notes.trim(),
             createdAtEpochMs = if (f.id == 0L) now else f.createdAt, updatedAtEpochMs = now,
         )
-        if (shot.medicationName.isBlank()) { _form.update { it.copy(errors = mapOf("medication" to ValidationError.NAME_BLANK), saving = false) }; return }
+        if (shot.medicationName.isBlank()) {
+            _form.update { it.copy(errors = mapOf("medication" to ValidationError.NAME_BLANK), failedSaves = it.failedSaves + 1, saving = false) }
+            return
+        }
         _form.update { it.copy(saving = true) }
         viewModelScope.launch {
             try {

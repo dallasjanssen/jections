@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -43,8 +45,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -79,6 +83,17 @@ fun ShotEditScreen(shotId: Long?, planned: Boolean, copyFrom: Long?, initialDate
     var showDate by remember { mutableStateOf(false) }
     var showTime by remember { mutableStateOf(false) }
     var disabledSite by remember { mutableStateOf<InjectionSiteEntity?>(null) }
+    // Listed in the order the sections appear, so the first match is the topmost error.
+    val anchors = remember { listOf("time", "medication", "dose", "site", "pain", "notes").associateWith { BringIntoViewRequester() } }
+    val focus = LocalFocusManager.current
+    // Save sits at the bottom of a long form, so bring the first offending field back on screen.
+    LaunchedEffect(f.failedSaves) {
+        if (f.failedSaves == 0) return@LaunchedEffect
+        focus.clearFocus()
+        withFrameNanos { } // let the error text lay out first
+        anchors.entries.firstOrNull { it.key in f.errors }?.value?.bringIntoView()
+    }
+    fun anchor(key: String) = Modifier.bringIntoViewRequester(anchors.getValue(key))
 
     ScreenScaffold(
         title = stringResource(if (f.id == 0L) (if (f.wasTaken) R.string.shot_new_title else R.string.shot_plan_title) else R.string.shot_edit_title),
@@ -102,108 +117,125 @@ fun ShotEditScreen(shotId: Long?, planned: Boolean, copyFrom: Long?, initialDate
                     onSelect = { taken -> vm.setTaken(taken) },
                 )
                 Spacer(Modifier.height(16.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    AssistChip(onClick = { showDate = true }, label = { Text(fmt.date(f.date)) },
-                        leadingIcon = { Icon(Icons.Outlined.CalendarToday, null) })
-                    AssistChip(onClick = { showTime = true },
-                        label = { Text(fmt.time(f.date.atTime(f.time).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli())) },
-                        leadingIcon = { Icon(Icons.Outlined.Schedule, null) })
+                Column(anchor("time")) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        AssistChip(onClick = { showDate = true }, label = { Text(fmt.date(f.date)) },
+                            leadingIcon = { Icon(Icons.Outlined.CalendarToday, null) })
+                        AssistChip(onClick = { showTime = true },
+                            label = { Text(fmt.time(f.date.atTime(f.time).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli())) },
+                            leadingIcon = { Icon(Icons.Outlined.Schedule, null) })
+                    }
+                    errorText(f.errors["time"])?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
                 }
-                errorText(f.errors["time"])?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
 
-                SectionHeader(stringResource(R.string.field_medication), horizontalPadding = 0.dp)
-                val meds = d.medications.filter { it.visible || it.id == f.medicationId }
-                var expanded by remember { mutableStateOf(false) }
-                val selectedMed = f.medicationId?.let { d.medicationsById[it] }
-                ExposedDropdownMenuBox(expanded, { expanded = it }) {
-                    OutlinedTextField(
-                        value = selectedMed?.name ?: f.originalMedicationName?.let { stringResource(R.string.shot_med_deleted, it) } ?: "",
-                        onValueChange = {}, readOnly = true,
-                        label = { Text(stringResource(R.string.field_medication)) },
-                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) },
-                        isError = f.errors["medication"] != null,
-                        modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable).fillMaxWidth(),
-                    )
-                    ExposedDropdownMenu(expanded, { expanded = false }) {
-                        meds.forEach { m ->
-                            DropdownMenuItem(text = { Text(m.name) }, onClick = { vm.selectMedication(m.id); expanded = false })
+                Column(anchor("medication")) {
+                    SectionHeader(stringResource(R.string.field_medication), horizontalPadding = 0.dp)
+                    val meds = d.medications.filter { it.visible || it.id == f.medicationId }
+                    var expanded by remember { mutableStateOf(false) }
+                    val selectedMed = f.medicationId?.let { d.medicationsById[it] }
+                    ExposedDropdownMenuBox(expanded, { expanded = it }) {
+                        OutlinedTextField(
+                            value = selectedMed?.name ?: f.originalMedicationName?.let { stringResource(R.string.shot_med_deleted, it) } ?: "",
+                            onValueChange = {}, readOnly = true,
+                            label = { Text(stringResource(R.string.field_medication)) },
+                            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) },
+                            isError = f.errors["medication"] != null,
+                            modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable).fillMaxWidth(),
+                        )
+                        ExposedDropdownMenu(expanded, { expanded = false }) {
+                            meds.forEach { m ->
+                                DropdownMenuItem(text = { Text(m.name) }, onClick = { vm.selectMedication(m.id); expanded = false })
+                            }
                         }
                     }
+
+                    errorText(f.errors["medication"])?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
                 }
 
-                SectionHeader(stringResource(R.string.field_dose), horizontalPadding = 0.dp)
-                val doses = f.medicationId?.let { d.dosesFor(it) }.orEmpty()
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    doses.forEach { dose ->
+                Column(anchor("dose")) {
+                    SectionHeader(stringResource(R.string.field_dose), horizontalPadding = 0.dp)
+                    val doses = f.medicationId?.let { d.dosesFor(it) }.orEmpty()
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        doses.forEach { dose ->
+                            FilterChip(
+                                selected = f.presetMg == dose.strengthMg,
+                                onClick = { vm.update { it.copy(presetMg = dose.strengthMg, customMg = "") } },
+                                label = { Text(fmt.dose(dose.strengthMg)) },
+                                leadingIcon = { ColorDot(dose.colorHex) },
+                            )
+                        }
                         FilterChip(
-                            selected = f.presetMg == dose.strengthMg,
-                            onClick = { vm.update { it.copy(presetMg = dose.strengthMg, customMg = "") } },
-                            label = { Text(fmt.dose(dose.strengthMg)) },
-                            leadingIcon = { ColorDot(dose.colorHex) },
+                            selected = f.presetMg == null,
+                            onClick = { vm.update { it.copy(presetMg = null) } },
+                            label = { Text(stringResource(R.string.shot_custom_dose)) },
                         )
                     }
-                    FilterChip(
-                        selected = f.presetMg == null,
-                        onClick = { vm.update { it.copy(presetMg = null) } },
-                        label = { Text(stringResource(R.string.shot_custom_dose)) },
-                    )
+                    if (f.presetMg == null) {
+                        NumberField(f.customMg, { v -> vm.update { it.copy(customMg = v) } }, stringResource(R.string.field_dose_mg),
+                            Modifier.fillMaxWidth(), suffix = stringResource(R.string.unit_mg), error = errorText(f.errors["dose"]))
+                    } else errorText(f.errors["dose"])?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                 }
-                if (f.presetMg == null) {
-                    NumberField(f.customMg, { v -> vm.update { it.copy(customMg = v) } }, stringResource(R.string.field_dose_mg),
-                        Modifier.fillMaxWidth(), suffix = stringResource(R.string.unit_mg), error = errorText(f.errors["dose"]))
-                } else errorText(f.errors["dose"])?.let { Text(it, color = MaterialTheme.colorScheme.error) }
 
-                SectionHeader(stringResource(R.string.field_site), horizontalPadding = 0.dp)
-                if (f.recommendedSiteId != null) {
-                    Text(stringResource(R.string.shot_site_recommended, d.sitesById[f.recommendedSiteId]?.name.orEmpty()),
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Spacer(Modifier.height(4.dp))
-                }
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    d.sites.sortedBy { it.sortOrder }.forEach { site ->
-                        FilterChip(
-                            selected = f.siteId == site.id,
-                            onClick = {
-                                if (!site.visible) disabledSite = site
-                                else vm.update { it.copy(siteId = if (it.siteId == site.id) null else site.id) }
-                            },
-                            label = { Text(site.name) },
-                            leadingIcon = site.colorHex?.let { { ColorDot(it) } },
-                            enabled = true,
-                            colors = if (!site.visible) androidx.compose.material3.FilterChipDefaults.filterChipColors(
-                                labelColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)) else androidx.compose.material3.FilterChipDefaults.filterChipColors(),
-                        )
+                Column(anchor("site")) {
+                    SectionHeader(stringResource(R.string.field_site), horizontalPadding = 0.dp)
+                    if (f.recommendedSiteId != null) {
+                        Text(stringResource(R.string.shot_site_recommended, d.sitesById[f.recommendedSiteId]?.name.orEmpty()),
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Spacer(Modifier.height(4.dp))
                     }
-                }
-                if (f.siteId == null && f.originalSiteName != null) {
-                    Text(stringResource(R.string.shot_site_deleted, f.originalSiteName!!), style = MaterialTheme.typography.bodySmall)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        d.sites.sortedBy { it.sortOrder }.forEach { site ->
+                            FilterChip(
+                                selected = f.siteId == site.id,
+                                onClick = {
+                                    if (!site.visible) disabledSite = site
+                                    else vm.update { it.copy(siteId = if (it.siteId == site.id) null else site.id) }
+                                },
+                                label = { Text(site.name) },
+                                leadingIcon = site.colorHex?.let { { ColorDot(it) } },
+                                enabled = true,
+                                colors = if (!site.visible) androidx.compose.material3.FilterChipDefaults.filterChipColors(
+                                    labelColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)) else androidx.compose.material3.FilterChipDefaults.filterChipColors(),
+                            )
+                        }
+                    }
+                    if (f.siteId == null && f.originalSiteName != null) {
+                        Text(stringResource(R.string.shot_site_deleted, f.originalSiteName!!), style = MaterialTheme.typography.bodySmall)
+                    }
+
+                    errorText(f.errors["site"])?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
                 }
 
                 if (f.wasTaken) {
-                    SectionHeader(stringResource(R.string.field_pain), horizontalPadding = 0.dp)
-                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                        Text(
-                            f.painLevel?.let { stringResource(R.string.shot_pain_value, it) } ?: stringResource(R.string.shot_pain_none),
-                            Modifier.weight(1f),
+                    Column(anchor("pain")) {
+                        SectionHeader(stringResource(R.string.field_pain), horizontalPadding = 0.dp)
+                        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            Text(
+                                f.painLevel?.let { stringResource(R.string.shot_pain_value, it) } ?: stringResource(R.string.shot_pain_none),
+                                Modifier.weight(1f),
+                            )
+                            if (f.painLevel != null) TextButton(onClick = { vm.update { it.copy(painLevel = null) } }) { Text(stringResource(R.string.action_clear)) }
+                        }
+                        Slider(
+                            value = (f.painLevel ?: 0).toFloat(),
+                            onValueChange = { v -> vm.update { it.copy(painLevel = v.toInt()) } },
+                            valueRange = 0f..10f, steps = 9,
                         )
-                        if (f.painLevel != null) TextButton(onClick = { vm.update { it.copy(painLevel = null) } }) { Text(stringResource(R.string.action_clear)) }
+                        errorText(f.errors["pain"])?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
                     }
-                    Slider(
-                        value = (f.painLevel ?: 0).toFloat(),
-                        onValueChange = { v -> vm.update { it.copy(painLevel = v.toInt()) } },
-                        valueRange = 0f..10f, steps = 9,
-                    )
                 }
 
-                SectionHeader(stringResource(R.string.field_notes), horizontalPadding = 0.dp)
-                OutlinedTextField(
-                    value = f.notes,
-                    onValueChange = { v -> if (v.length <= 300) vm.update { it.copy(notes = v) } },
-                    modifier = Modifier.fillMaxWidth(),
-                    minLines = 2,
-                    supportingText = { Text(stringResource(R.string.notes_counter, f.notes.length, 300)) },
-                    isError = f.errors["notes"] != null,
-                )
+                Column(anchor("notes")) {
+                    SectionHeader(stringResource(R.string.field_notes), horizontalPadding = 0.dp)
+                    OutlinedTextField(
+                        value = f.notes,
+                        onValueChange = { v -> if (v.length <= 300) vm.update { it.copy(notes = v) } },
+                        modifier = Modifier.fillMaxWidth(),
+                        minLines = 2,
+                        supportingText = { Text(stringResource(R.string.notes_counter, f.notes.length, 300)) },
+                        isError = f.errors["notes"] != null,
+                    )
+                }
                 if (!f.wasTaken) {
                     Spacer(Modifier.height(8.dp))
                     InfoNote(stringResource(R.string.shot_planned_hint))
