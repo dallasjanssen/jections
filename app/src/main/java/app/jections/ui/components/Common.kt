@@ -55,6 +55,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -81,13 +89,27 @@ fun ScreenScaffold(
     content: @Composable (PaddingValues) -> Unit,
 ) {
     val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    // The floating action button sits over the content, so on a list whose rows carry their own
+    // controls at the right edge -- a medication's switch, an injection site's edit button -- it
+    // covers the very thing being reached for. Hide it while the user drags the content up and
+    // bring it back as soon as they drag down, which is where a list's own actions are wanted
+    // again. The threshold ignores the pixel-level jitter of a finger resting on the screen.
+    var fabVisible by remember { mutableStateOf(true) }
+    val fabScroll = remember {
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                if (available.y < -4f) fabVisible = false else if (available.y > 4f) fabVisible = true
+                return Offset.Zero
+            }
+        }
+    }
     // A medium app bar, not a large one. The large bar sets its title in 28sp over a 152dp header,
     // which a full date ("Wednesday, December 23, 2026") overflowed: it used to be cut off at
     // "...December 23, 20…". The medium bar's 24sp title fits the longest title the app produces
     // on one line, in a header that takes noticeably less of the screen, and it keeps Material's
     // collapse animation rather than a hand-rolled one.
     Scaffold(
-        modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
+        modifier = Modifier.nestedScroll(scroll.nestedScrollConnection).nestedScroll(fabScroll),
         topBar = {
             MediumTopAppBar(
                 title = {
@@ -103,7 +125,11 @@ fun ScreenScaffold(
                 scrollBehavior = scroll,
             )
         },
-        floatingActionButton = floatingActionButton,
+        floatingActionButton = {
+            AnimatedVisibility(fabVisible, enter = scaleIn() + fadeIn(), exit = scaleOut() + fadeOut()) {
+                floatingActionButton()
+            }
+        },
         snackbarHost = snackbarHost,
         content = content,
     )

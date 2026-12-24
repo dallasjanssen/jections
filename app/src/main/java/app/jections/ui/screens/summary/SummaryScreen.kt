@@ -208,14 +208,14 @@ private fun LevelsCard(d: TrackerData, nav: Nav) {
             formatX = { fmt.shortDate(fmt.localDate(it)) }, formatY = { fmt.number(it, 1) }, maxPoints = 240)
     }
     SectionCard(stringResource(R.string.summary_levels), onClick = { nav.go(Routes.LEVELS) }) {
-        Row(verticalAlignment = Alignment.Bottom) {
-            Text(fmt.level(summary.currentMg), style = MaterialTheme.typography.displaySmall, maxLines = 1)
-            Spacer(Modifier.width(8.dp))
-            Text(stringResource(R.string.levels_estimated_now, d.typesById[typeId]?.name.orEmpty()),
-                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f, fill = false).padding(bottom = 6.dp))
-        }
+        // The label sits under the figure rather than beside it. Alongside, a name as long as
+        // "Tirzepatide, estimated now" broke across two lines mid-phrase on a 1080px screen and
+        // ran under the floating action button; stacked, it reads as one line at any width.
+        Text(fmt.level(summary.currentMg), style = MaterialTheme.typography.displaySmall, maxLines = 1)
+        Text(stringResource(R.string.levels_estimated_now, d.typesById[typeId]?.name.orEmpty()),
+            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        Spacer(Modifier.height(4.dp))
         ChartView(spec, stringResource(R.string.levels_chart_description, fmt.level(summary.currentMg)), height = 140.dp,
             describe = { x, y -> fmt.dateTime(x) + " · " + fmt.level(y) })
         Spacer(Modifier.height(6.dp))
