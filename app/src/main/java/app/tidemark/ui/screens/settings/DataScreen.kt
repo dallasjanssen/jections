@@ -36,6 +36,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.tidemark.R
+import app.tidemark.data.UserSettings
 import app.tidemark.data.backup.BackupException
 import app.tidemark.data.backup.BackupProblem
 import app.tidemark.data.backup.ImportMode
@@ -67,6 +68,15 @@ fun DataScreen(vm: MainViewModel, nav: Nav) {
     var confirmWipe1 by remember { mutableStateOf(false) }
     var confirmWipe2 by remember { mutableStateOf(false) }
     val exports = remember { FileExports(context) }
+    val appSettings by vm.container.settings.settings.collectAsStateWithLifecycle(UserSettings())
+    // Shows the dialog and keeps the result so it can be read again later ("Last import").
+    val onImported: (ImportResult) -> Unit = { r ->
+        summary = r
+        val text = importResultText(context, r)
+        scope.launch {
+            vm.container.settings.update { it.copy(lastImportAtMs = System.currentTimeMillis(), lastImportText = text) }
+        }
+    }
     // Resource lookups are hoisted out of the callbacks: a lambda runs outside composition.
     val savedMessage = stringResource(R.string.data_export_done)
     val saveFailedFormat = stringResource(R.string.data_export_failed_format)
@@ -159,6 +169,15 @@ fun DataScreen(vm: MainViewModel, nav: Nav) {
                 SettingsRow(stringResource(R.string.data_delete_all), stringResource(R.string.data_delete_all_help),
                     Icons.Outlined.Warning, onClick = { confirmWipe1 = true })
 
+                appSettings.lastImportAtMs?.let { at ->
+                    Spacer(Modifier.height(16.dp))
+                    Text(stringResource(R.string.data_last_import, java.text.DateFormat.getDateTimeInstance().format(java.util.Date(at))),
+                        style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(horizontal = 16.dp))
+                    Text(appSettings.lastImportText, style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+                }
+
                 if (busy) {
                     Spacer(Modifier.height(16.dp))
                     CircularProgressIndicator(Modifier.padding(horizontal = 16.dp))
@@ -193,7 +212,7 @@ fun DataScreen(vm: MainViewModel, nav: Nav) {
                             scope.launch {
                                 busy = true
                                 try {
-                                    runImport(vm, exports, uri, ImportMode.MERGE, { summary = it }, { message = it }, importProblemText, importFailedFormat)
+                                    runImport(vm, exports, uri, ImportMode.MERGE, onImported, { message = it }, importProblemText, importFailedFormat)
                                 } finally {
                                     busy = false
                                 }
@@ -226,7 +245,7 @@ fun DataScreen(vm: MainViewModel, nav: Nav) {
                 scope.launch {
                     busy = true
                     try {
-                        runImport(vm, exports, uri, ImportMode.REPLACE, { summary = it }, { message = it }, importProblemText, importFailedFormat)
+                        runImport(vm, exports, uri, ImportMode.REPLACE, onImported, { message = it }, importProblemText, importFailedFormat)
                     } finally {
                         busy = false
                     }
@@ -323,4 +342,21 @@ private suspend fun runImport(
     } catch (e: Exception) {
         onMessage(failedFormat.format(e.message.orEmpty()))
     }
+}
+
+/** Plain-text form of an import result, stored so the last import can be read again. */
+internal fun importResultText(context: android.content.Context, result: ImportResult): String {
+    val s = result.summary
+    val lines = listOf(
+        R.string.settings_medications to s.medications,
+        R.string.medication_doses to s.dosages,
+        R.string.settings_sites to s.sites,
+        R.string.settings_side_effects to s.sideEffects,
+        R.string.nav_shots to s.shots,
+        R.string.data_days to s.days,
+    ).map { (label, c) -> context.getString(R.string.data_import_counts, context.getString(label), c.imported, c.skipped, c.failed) }
+    val warnings = (result as? ImportResult.Legacy)?.report?.unmappedFields.orEmpty()
+        .takeIf { it.isNotEmpty() }
+        ?.let { context.getString(R.string.data_import_unmapped, it.entries.joinToString(", ") { e -> "${e.key} (${e.value})" }) }
+    return (lines + listOfNotNull(warnings)).joinToString("\n")
 }

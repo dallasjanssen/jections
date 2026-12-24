@@ -135,7 +135,9 @@ private fun ChartsTab(d: TrackerData, period: Period, nav: Nav) {
         val configuredStart = s.weightStartKg?.let { kg ->
             s.weightStartDate?.let { runCatching { LocalDate.parse(it) }.getOrNull() }?.let { WeightPoint(it, kg) }
         }
-        val m = Results.weightMetrics(pastWeights, configuredStart, s.goalWeightKg, s.heightInches)
+        // Honour the period selector: measure from the first weigh-in inside the window. The configured
+        // start weight only applies when it falls inside the window (e.g. the "All" period).
+        val m = Results.weightMetrics(weightsInPeriod, configuredStart?.takeIf { !it.date.isBefore(startDate) }, s.goalWeightKg, s.heightInches)
         SectionCard(stringResource(R.string.results_weight)) {
             if (m == null || weightsInPeriod.isEmpty()) {
                 NotEnoughData()
@@ -270,8 +272,8 @@ private fun WeightMetricsGrid(m: app.tidemark.domain.WeightMetrics, d: TrackerDa
     FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         items.forEach { (label, value) ->
             Column(Modifier.width(140.dp)) {
-                Text(value, style = MaterialTheme.typography.titleLarge)
-                Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(value, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                Text(label, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
@@ -304,7 +306,7 @@ private fun DataTab(d: TrackerData, period: Period) {
             val stats = remember(d, period) {
                 Results.groupStats(shots, weights, effects, now, zone, Results::doseKey) { "${it.medicationName} ${fmtMg(it.doseMg)}" }
             }
-            if (stats.isEmpty()) NotEnoughData() else StatsTable(stats, d, showSeverity = false)
+            if (stats.isEmpty()) NotEnoughData() else StatsTable(stats, d, showSeverity = false, showWeight = true)
         }
         Spacer(Modifier.height(12.dp))
     }
@@ -315,7 +317,9 @@ private fun DataTab(d: TrackerData, period: Period) {
                     keyOf = { it.siteId?.toString() ?: it.siteName ?: "unknown" },
                     labelOf = { it.siteName ?: "—" })
             }
-            if (stats.isEmpty()) NotEnoughData() else StatsTable(stats, d, showSeverity = true)
+            val doseByKey = shots.groupBy { it.siteId?.toString() ?: it.siteName ?: "unknown" }
+                .mapValues { (_, l) -> l.map { it.doseMg }.average() }
+            if (stats.isEmpty()) NotEnoughData() else StatsTable(stats, d, showSeverity = true, showWeight = false, avgDose = doseByKey)
         }
         Spacer(Modifier.height(12.dp))
     }
@@ -339,7 +343,7 @@ private fun DataTab(d: TrackerData, period: Period) {
 private fun fmtMg(v: Double) = String.format(java.util.Locale.ROOT, "%.3f", v).trimEnd('0').trimEnd('.') + " mg"
 
 @Composable
-private fun StatsTable(stats: List<GroupStats>, d: TrackerData, showSeverity: Boolean) {
+private fun StatsTable(stats: List<GroupStats>, d: TrackerData, showSeverity: Boolean, showWeight: Boolean, avgDose: Map<String, Double>? = null) {
     val fmt = rememberFmt()
     val unit = d.settings.weightUnit
     Box(Modifier.horizontalScroll(rememberScrollState())) {
@@ -348,9 +352,12 @@ private fun StatsTable(stats: List<GroupStats>, d: TrackerData, showSeverity: Bo
                 HeaderCell(stringResource(R.string.results_col_group), 160.dp)
                 HeaderCell(stringResource(R.string.results_col_shots), 70.dp)
                 HeaderCell(stringResource(R.string.results_col_days), 70.dp)
-                HeaderCell(stringResource(R.string.results_col_per_week), 110.dp)
-                HeaderCell(stringResource(R.string.results_col_total), 110.dp)
-                HeaderCell(stringResource(R.string.results_col_percent), 80.dp)
+                if (avgDose != null) HeaderCell(stringResource(R.string.results_col_avg_dose), 100.dp)
+                if (showWeight) {
+                    HeaderCell(stringResource(R.string.results_col_per_week), 130.dp)
+                    HeaderCell(stringResource(R.string.results_col_total), 110.dp)
+                    HeaderCell(stringResource(R.string.results_col_percent), 80.dp)
+                }
                 if (showSeverity) HeaderCell(stringResource(R.string.results_col_severity), 90.dp)
             }
             HorizontalDivider()
@@ -363,9 +370,12 @@ private fun StatsTable(stats: List<GroupStats>, d: TrackerData, showSeverity: Bo
                     }
                     Cell(g.shots.toString(), 70.dp)
                     Cell(fmt.number(g.daysActive, 1), 70.dp)
-                    Cell(g.avgChangePerWeekKg?.let { fmt.weightChange(it, unit) } ?: "—", 110.dp)
-                    Cell(g.totalChangeKg?.let { fmt.weightChange(it, unit) } ?: "—", 110.dp)
-                    Cell(g.percentChange?.let { fmt.percent(it) } ?: "—", 80.dp)
+                    if (avgDose != null) Cell(avgDose[g.key]?.let { fmt.dose(it) } ?: "—", 100.dp)
+                    if (showWeight) {
+                        Cell(g.avgChangePerWeekKg?.let { fmt.weightChange(it, unit) } ?: "—", 130.dp)
+                        Cell(g.totalChangeKg?.let { fmt.weightChange(it, unit) } ?: "—", 110.dp)
+                        Cell(g.percentChange?.let { fmt.percent(it) } ?: "—", 80.dp)
+                    }
                     if (showSeverity) Cell(g.avgSideEffectSeverity?.let { fmt.number(it, 1) } ?: "—", 90.dp)
                 }
                 if (showSeverity && g.sideEffectCounts.isNotEmpty()) {
@@ -381,7 +391,7 @@ private fun StatsTable(stats: List<GroupStats>, d: TrackerData, showSeverity: Bo
 
 @Composable
 private fun HeaderCell(text: String, width: androidx.compose.ui.unit.Dp) {
-    Text(text, Modifier.width(width), style = MaterialTheme.typography.labelMedium,
+    Text(text, Modifier.width(width), style = MaterialTheme.typography.labelMedium, maxLines = 2,
         color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Start)
 }
 

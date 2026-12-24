@@ -22,6 +22,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -121,8 +125,16 @@ fun OnboardingScreen(vm: MainViewModel, onDone: () -> Unit) {
                             Spacer(Modifier.height(24.dp))
                             InfoNote(stringResource(R.string.disclaimer_long))
                             Spacer(Modifier.height(16.dp))
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Checkbox(accepted, { accepted = it })
+                            Text(stringResource(R.string.not_affiliated_notice), style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Spacer(Modifier.height(8.dp))
+                            Row(
+                                Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                                    .toggleable(value = accepted, role = Role.Checkbox, onValueChange = { accepted = it }),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Checkbox(accepted, null)
+                                Spacer(Modifier.width(8.dp))
                                 Text(stringResource(R.string.onboarding_accept), style = MaterialTheme.typography.bodyMedium)
                             }
                         }

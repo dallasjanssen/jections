@@ -166,4 +166,37 @@ class ShotEditViewModelTest {
         withTimeout(5_000) { vm.form.first { it.saved } }
         assertEquals(1, container.shots.all().size)
     }
+
+    @Test
+    fun `plan a future shot with no prior shot defaults to now not plus a week`() = runBlocking {
+        val vm = ShotEditViewModel(container)
+        vm.init(shotId = null, planned = true, copyFrom = null)
+        val form = withTimeout(5_000) { vm.form.first { it.loaded } }
+        assertEquals(LocalDate.now(), form.date)
+        assertFalse(form.wasTaken)
+    }
+
+    @Test
+    fun `planDefaultMs extrapolates only when there is history`() {
+        val now = 1_000_000_000_000L
+        val day = 86_400_000L
+        assertEquals(now, ShotEditViewModel.planDefaultMs(null, false, 7, now))
+        assertEquals(now + 7 * day, ShotEditViewModel.planDefaultMs(null, true, 7, now))
+        assertEquals(now + 2 * day, ShotEditViewModel.planDefaultMs(now + 2 * day, true, 7, now))
+        assertEquals(now + 7 * day, ShotEditViewModel.planDefaultMs(now - day, true, 7, now))
+    }
+
+    @Test
+    fun `marking a future planned shot taken moves it to now`() = runBlocking {
+        val vm = ShotEditViewModel(container)
+        vm.init(shotId = null, planned = true, copyFrom = null)
+        withTimeout(5_000) { vm.form.first { it.loaded } }
+        vm.update { it.copy(date = LocalDate.now().plusDays(5)) }
+        vm.setTaken(true)
+        val form = vm.form.value
+        assertTrue(form.wasTaken)
+        assertEquals(LocalDate.now(), form.date)
+        vm.save()
+        assertTrue(vm.form.value.errors.isEmpty())
+    }
 }

@@ -91,6 +91,8 @@ fun AboutScreen(nav: Nav) {
                 Spacer(Modifier.height(12.dp))
                 SectionCard(stringResource(R.string.about_disclaimer_title)) {
                     Text(stringResource(R.string.disclaimer_long), style = MaterialTheme.typography.bodyMedium)
+                    Spacer(Modifier.height(8.dp))
+                    Text(stringResource(R.string.not_affiliated_notice), style = MaterialTheme.typography.bodyMedium)
                 }
                 Spacer(Modifier.height(24.dp))
             }

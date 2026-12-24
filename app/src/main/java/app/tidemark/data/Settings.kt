@@ -68,6 +68,9 @@ data class UserSettings(
     val celebratedMilestone: Int = 0,
     val preferredMedicationId: Long? = null,
     val preferredDoseMg: Double? = null,
+    /** When the last restore/import finished, and a plain-text copy of its result for the Data screen. */
+    val lastImportAtMs: Long? = null,
+    val lastImportText: String = "",
 ) {
     /** Summary sections in display order, including sections added in later versions. */
     fun orderedSummary(): List<SummarySection> =

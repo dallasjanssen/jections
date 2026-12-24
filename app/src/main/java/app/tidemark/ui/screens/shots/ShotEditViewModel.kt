@@ -93,7 +93,7 @@ class ShotEditViewModel(private val c: AppContainer) : ViewModel() {
                     val doses = med?.let { d.dosesFor(it.id) }.orEmpty()
                     val preset = doses.firstOrNull { lastDose != null && kotlin.math.abs(it.strengthMg - lastDose) < 0.0005 }?.strengthMg
                         ?: if (lastDose == null) doses.firstOrNull()?.strengthMg else null
-                    val dueMs = if (planned) d.nextShot(nowMs)?.dueAtEpochMs?.takeIf { it > nowMs } ?: (nowMs + d.settings.daysBetweenShots * 86_400_000L) else nowMs
+                    val dueMs = if (planned) planDefaultMs(d.nextShot(nowMs)?.dueAtEpochMs, d.taken.isNotEmpty(), d.settings.daysBetweenShots, nowMs) else nowMs
                     val zdt = Instant.ofEpochMilli(dueMs).atZone(zone)
                     ShotForm(
                         loaded = true, date = initialDate ?: zdt.toLocalDate(), time = zdt.toLocalTime().truncatedTo(ChronoUnit.MINUTES),
@@ -107,6 +107,18 @@ class ShotEditViewModel(private val c: AppContainer) : ViewModel() {
     }
 
     fun update(transform: (ShotForm) -> ShotForm) = _form.update { transform(it).copy(errors = emptyMap()) }
+
+    /**
+     * Switches between taken and planned. A planned shot marked taken stops being in the future:
+     * its date and time move to now, matching "Mark taken" elsewhere in the app.
+     */
+    fun setTaken(taken: Boolean, nowMs: Long = System.currentTimeMillis(), zone: ZoneId = ZoneId.systemDefault()) = update { f ->
+        val atMs = f.date.atTime(f.time).atZone(zone).toInstant().toEpochMilli()
+        if (taken && !f.wasTaken && atMs > nowMs) {
+            val z = Instant.ofEpochMilli(nowMs).atZone(zone)
+            f.copy(wasTaken = true, date = z.toLocalDate(), time = z.toLocalTime().truncatedTo(ChronoUnit.MINUTES))
+        } else f.copy(wasTaken = taken)
+    }
 
     fun selectMedication(id: Long) {
         val doses = data?.dosesFor(id).orEmpty()
@@ -176,6 +188,15 @@ class ShotEditViewModel(private val c: AppContainer) : ViewModel() {
     }
 
     companion object {
+        /**
+         * Default time for a new planned shot: the predicted next shot if it is still ahead,
+         * otherwise one interval from now when the user has history, otherwise now (no prior shot
+         * means no cadence to extrapolate).
+         */
+        fun planDefaultMs(predictedDueMs: Long?, hasTakenShot: Boolean, daysBetween: Int, nowMs: Long): Long =
+            predictedDueMs?.takeIf { it > nowMs }
+                ?: if (hasTakenShot) nowMs + daysBetween * 86_400_000L else nowMs
+
         fun plain(v: Double) = String.format(java.util.Locale.ROOT, "%.3f", v).trimEnd('0').trimEnd('.')
 
         val Factory: ViewModelProvider.Factory = viewModelFactory {

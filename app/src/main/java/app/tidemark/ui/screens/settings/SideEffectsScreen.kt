@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -36,6 +37,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.tidemark.R
+import app.tidemark.data.DoseSeverity
+import app.tidemark.data.SideEffectTrend
+import app.tidemark.data.SideEffectTrends
+import app.tidemark.ui.Fmt
+import app.tidemark.ui.rememberFmt
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import app.tidemark.data.db.SideEffectDefinitionEntity
 import app.tidemark.domain.Validators
 import app.tidemark.ui.MainViewModel
@@ -65,9 +73,27 @@ fun SideEffectsScreen(vm: MainViewModel, nav: Nav) {
     ) { padding ->
         val d = data ?: return@ScreenScaffold
         val ordered = d.sideEffectDefs.sortedBy { it.sortOrder }
+        val trends = remember(d) { SideEffectTrends.compute(d.dayEffects, d.takenForStats) }
+        val fmt = rememberFmt()
+        val monthFmt = remember { java.time.format.DateTimeFormatter.ofPattern("MMM yyyy") }
         ContentColumn(padding) {
             LazyColumn(contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 96.dp)) {
                 item { InfoNote(stringResource(R.string.side_effects_hint), Modifier.padding(16.dp)) }
+                if (trends.isNotEmpty()) {
+                    item {
+                        Text(stringResource(R.string.side_effects_trends), style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.padding(horizontal = 16.dp))
+                        Text(stringResource(R.string.side_effects_trends_help), style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+                    }
+                    items(trends, key = { "trend-" + it.name }) { t -> TrendCard(t, fmt, monthFmt) }
+                    item {
+                        HorizontalDivider(Modifier.padding(vertical = 8.dp))
+                        Text(stringResource(R.string.side_effects_manage), style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+                    }
+                }
                 items(ordered, key = { it.id }) { def ->
                     val index = ordered.indexOf(def)
                     Column {
@@ -125,4 +151,43 @@ fun SideEffectsScreen(vm: MainViewModel, nav: Nav) {
         )
     }
     Spacer(Modifier.height(0.dp))
+}
+
+/** One side effect over time: overall figures, each month's average severity, and the split by dose. */
+@Composable
+private fun TrendCard(t: SideEffectTrend, fmt: Fmt, monthFmt: java.time.format.DateTimeFormatter) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+        Text(t.name, style = MaterialTheme.typography.titleSmall)
+        Text(
+            pluralStringResource(R.plurals.side_effects_trend_summary, t.daysLogged, t.daysLogged, fmt.number(t.avgSeverity, 1)),
+            style = MaterialTheme.typography.bodySmall,
+        )
+        t.change?.let { c ->
+            val text = when {
+                c < -0.05 -> stringResource(R.string.side_effects_trend_better, fmt.number(-c, 1))
+                c > 0.05 -> stringResource(R.string.side_effects_trend_worse, fmt.number(c, 1))
+                else -> stringResource(R.string.side_effects_trend_same)
+            }
+            Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+        }
+        Spacer(Modifier.height(6.dp))
+        t.months.forEach { m ->
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 2.dp)) {
+                Text(m.month.format(monthFmt), style = MaterialTheme.typography.bodySmall, modifier = Modifier.width(76.dp))
+                LinearProgressIndicator(progress = { (m.avgSeverity / 10.0).toFloat().coerceIn(0f, 1f) },
+                    modifier = Modifier.weight(1f).height(6.dp))
+                Text(stringResource(R.string.side_effects_trend_month, fmt.number(m.avgSeverity, 1), m.days),
+                    style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 8.dp))
+            }
+        }
+        if (t.byDose.size > 1 || t.byDose.any { it.days > 0 }) {
+            Spacer(Modifier.height(6.dp))
+            Text(stringResource(R.string.side_effects_by_dose), style = MaterialTheme.typography.labelMedium)
+            t.byDose.forEach { d: DoseSeverity ->
+                Text(stringResource(R.string.side_effects_trend_dose, d.medicationName, fmt.dose(d.doseMg),
+                    fmt.number(d.avgSeverity, 1), d.days), style = MaterialTheme.typography.bodySmall)
+            }
+        }
+        HorizontalDivider(Modifier.padding(top = 8.dp))
+    }
 }

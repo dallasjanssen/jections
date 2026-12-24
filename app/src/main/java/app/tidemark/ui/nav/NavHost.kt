@@ -157,7 +157,8 @@ fun TidemarkNavHost(vm: MainViewModel) {
                             selected = current == t.route,
                             onClick = { nav.tab(t.route) },
                             icon = { Icon(t.icon, null) },
-                            label = { Text(stringResource(t.label)) },
+                            label = { Text(stringResource(t.label), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, style = androidx.compose.material3.MaterialTheme.typography.labelSmall) },
+                            alwaysShowLabel = true,
                         )
                     }
                 }

@@ -107,19 +107,20 @@ object Catalog {
 
     fun colorForIndex(i: Int): String = dosePalette[i.mod(dosePalette.size)]
 
+    /** Seeded injection-site colors come from their own ramp (the stomach block below), distinct from [dosePalette]. */
     /** Site keys map to string resources in the seeder; region drives grouping and icons. */
     data class SeedSite(val key: String, val region: String, val colorHex: String?, val isUnknown: Boolean = false)
 
     val sites: List<SeedSite> = listOf(
         // Stomach zones run clockwise around the navel so ordered rotation moves to a neighbour.
-        SeedSite("stomach_upper_left", "stomach", "#2BA59B"),
-        SeedSite("stomach_upper_mid", "stomach", "#3A86D4"),
-        SeedSite("stomach_upper_right", "stomach", "#5B5FD6"),
-        SeedSite("stomach_mid_right", "stomach", "#8E52C9"),
-        SeedSite("stomach_lower_right", "stomach", "#C2489A"),
-        SeedSite("stomach_lower_mid", "stomach", "#E0604A"),
-        SeedSite("stomach_lower_left", "stomach", "#D9922B"),
-        SeedSite("stomach_mid_left", "stomach", "#6E9F2E"),
+        SeedSite("stomach_upper_left", "stomach", "#0F766E"),
+        SeedSite("stomach_upper_mid", "stomach", "#1D4ED8"),
+        SeedSite("stomach_upper_right", "stomach", "#9333EA"),
+        SeedSite("stomach_mid_right", "stomach", "#BE185D"),
+        SeedSite("stomach_lower_right", "stomach", "#B91C1C"),
+        SeedSite("stomach_lower_mid", "stomach", "#C2410C"),
+        SeedSite("stomach_lower_left", "stomach", "#A16207"),
+        SeedSite("stomach_mid_left", "stomach", "#4D7C0F"),
         SeedSite("arm_left", "arm", "#1E7F86"),
         SeedSite("arm_right", "arm", "#2F6CB0"),
         SeedSite("thigh_left", "thigh", "#7448B3"),

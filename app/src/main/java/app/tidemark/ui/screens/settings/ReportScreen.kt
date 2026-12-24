@@ -1,6 +1,10 @@
 package app.tidemark.ui.screens.settings
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.tidemark.report.ReportSelection
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -57,6 +61,7 @@ fun ReportScreen(vm: MainViewModel, nav: Nav) {
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     val exports = remember { FileExports(context) }
+    val data by vm.data.collectAsStateWithLifecycle()
     val shareTitle = stringResource(R.string.report_share)
     val failedFormat = stringResource(R.string.report_failed_format)
 
@@ -65,6 +70,15 @@ fun ReportScreen(vm: MainViewModel, nav: Nav) {
             Column(Modifier.verticalScroll(rememberScrollState()).imePadding()) {
                 Column(Modifier.padding(16.dp)) { InfoNote(stringResource(R.string.report_intro)) }
                 SectionHeader(stringResource(R.string.report_range_header))
+                Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    androidx.compose.material3.OutlinedButton(onClick = {
+                        options = options.copy(from = LocalDate.now().minusMonths(3), to = LocalDate.now())
+                    }) { Text(stringResource(R.string.report_preset_3m)) }
+                    androidx.compose.material3.OutlinedButton(onClick = {
+                        val first = data?.let { ReportSelection.firstRecordedDate(it) } ?: LocalDate.now()
+                        options = options.copy(from = minOf(first, LocalDate.now()), to = LocalDate.now())
+                    }) { Text(stringResource(R.string.report_preset_all)) }
+                }
                 SettingsRow(stringResource(R.string.report_from), fmt.date(options.from), onClick = { picking = "from" })
                 SettingsRow(stringResource(R.string.report_to), fmt.date(options.to), onClick = { picking = "to" })
 

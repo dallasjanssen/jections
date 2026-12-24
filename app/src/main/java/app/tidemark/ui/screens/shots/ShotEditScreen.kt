@@ -99,7 +99,7 @@ fun ShotEditScreen(shotId: Long?, planned: Boolean, copyFrom: Long?, initialDate
                 SegmentedSelector(
                     listOf(true, false), f.wasTaken,
                     label = { stringResource(if (it) R.string.shot_taken else R.string.shot_planned) },
-                    onSelect = { taken -> vm.update { it.copy(wasTaken = taken) } },
+                    onSelect = { taken -> vm.setTaken(taken) },
                 )
                 Spacer(Modifier.height(16.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

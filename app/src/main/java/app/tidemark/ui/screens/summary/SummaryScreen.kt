@@ -196,11 +196,12 @@ private fun LevelsCard(d: TrackerData, nav: Nav) {
     }
     SectionCard(stringResource(R.string.summary_levels), onClick = { nav.go(Routes.LEVELS) }) {
         Row(verticalAlignment = Alignment.Bottom) {
-            Text(fmt.level(summary.currentMg), style = MaterialTheme.typography.displaySmall)
+            Text(fmt.level(summary.currentMg), style = MaterialTheme.typography.displaySmall, maxLines = 1)
             Spacer(Modifier.width(8.dp))
             Text(stringResource(R.string.levels_estimated_now, d.typesById[typeId]?.name.orEmpty()),
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(bottom = 6.dp))
+                maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false).padding(bottom = 6.dp))
         }
         ChartView(spec, stringResource(R.string.levels_chart_description, fmt.level(summary.currentMg)), height = 140.dp,
             describe = { x, y -> fmt.dateTime(x) + " · " + fmt.level(y) })
@@ -225,11 +226,11 @@ private fun ResultsCard(d: TrackerData, nav: Nav) {
         }
         Row {
             Column(Modifier.weight(1f)) {
-                Text(fmt.weight(m.currentKg, s.weightUnit), style = MaterialTheme.typography.headlineSmall)
+                Text(fmt.weight(m.currentKg, s.weightUnit), style = MaterialTheme.typography.headlineSmall, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 Text(stringResource(R.string.results_current), style = MaterialTheme.typography.bodySmall)
             }
             Column(Modifier.weight(1f)) {
-                Text(fmt.weightChange(m.changeKg, s.weightUnit), style = MaterialTheme.typography.headlineSmall)
+                Text(fmt.weightChange(m.changeKg, s.weightUnit), style = MaterialTheme.typography.headlineSmall, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 Text(stringResource(R.string.results_total_change), style = MaterialTheme.typography.bodySmall)
             }
         }

@@ -257,10 +257,13 @@ class PdfReport internal constructor(
             if (options.includeSideEffects) {
                 text(context.getString(R.string.report_side_effects), heading)
                 val days = data.dayEffects.filter { it.date in options.from..options.to }
-                val top = Results.sideEffectAverages(days).take(3)
-                if (top.isEmpty()) text(context.getString(R.string.report_no_data)) else top.forEach { (name, sev) ->
-                    val count = days.count { d -> d.effects.any { it.first == name } }
-                    text("• " + context.getString(R.string.report_side_effect_line, name, fmt.number(sev, 1), count))
+                val ranked = ReportSelection.rankSideEffects(days)
+                val top = ranked.take(ReportSelection.MAX_SIDE_EFFECTS)
+                if (top.isEmpty()) text(context.getString(R.string.report_no_data)) else {
+                    top.forEach { r ->
+                        text("• " + context.getString(R.string.report_side_effect_line, r.name, fmt.number(r.avgSeverity, 1), r.daysLogged))
+                    }
+                    if (ranked.size > top.size) text(context.getString(R.string.report_and_n_more, ranked.size - top.size), small)
                 }
                 space(10f)
             }
@@ -269,6 +272,7 @@ class PdfReport internal constructor(
                 text(context.getString(R.string.report_shots), heading)
                 val shots = data.taken.filter { fmt.localDate(it.occurredAtEpochMs) in options.from..options.to }
                 if (shots.isEmpty()) text(context.getString(R.string.report_no_data)) else {
+                    text(context.resources.getQuantityString(R.plurals.report_shot_count, shots.size, shots.size), body)
                     text(context.getString(R.string.report_shots_header), small)
                     shots.forEach { s ->
                         val row = listOf(
@@ -297,5 +301,28 @@ class PdfReport internal constructor(
         } finally {
             doc.close()
         }
+    }
+}
+
+/** A side effect as ranked for the report. */
+data class RankedSideEffect(val name: String, val daysLogged: Int, val avgSeverity: Double)
+
+object ReportSelection {
+    const val MAX_SIDE_EFFECTS = 5
+
+    /** Most frequently logged first (by days logged), then by average severity, then name. */
+    fun rankSideEffects(days: List<app.tidemark.domain.DaySideEffects>): List<RankedSideEffect> =
+        days.flatMap { d -> d.effects.map { it.first to it.second } }
+            .groupBy({ it.first }, { it.second })
+            .map { (name, sev) -> RankedSideEffect(name, sev.size, sev.average()) }
+            .sortedWith(compareByDescending<RankedSideEffect> { it.daysLogged }.thenByDescending { it.avgSeverity }.thenBy { it.name })
+
+    /** First date with any record, for the "All history" preset; null when nothing is recorded. */
+    fun firstRecordedDate(data: TrackerData, zone: ZoneId = ZoneId.systemDefault()): LocalDate? {
+        val dates = buildList {
+            data.shots.forEach { add(java.time.Instant.ofEpochMilli(it.occurredAtEpochMs).atZone(zone).toLocalDate()) }
+            data.records.forEach { r -> runCatching { LocalDate.parse(r.date) }.getOrNull()?.let { add(it) } }
+        }
+        return dates.minOrNull()
     }
 }

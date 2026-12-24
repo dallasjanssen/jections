@@ -67,20 +67,15 @@ fun ShotsScreen(vm: MainViewModel, nav: Nav) {
                     actionLabel = stringResource(R.string.action_log_shot), onAction = { nav.go(Routes.newShot()) })
                 return@ContentColumn
             }
-            val groups = d.shots.sortedByDescending { it.occurredAtEpochMs }.groupBy { fmt.localDate(it.occurredAtEpochMs) }
+            val sorted = d.shots.sortedByDescending { it.occurredAtEpochMs }
+            // Flat, dense list with the date inline: weekly shots no longer cost one header per row.
             LazyColumn(contentPadding = PaddingValues(bottom = 96.dp)) {
-                groups.forEach { (date, list) ->
-                    item(key = "h$date") {
-                        Text(fmt.dayHeader(date), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.padding(start = 16.dp, top = 16.dp, bottom = 4.dp))
-                    }
-                    items(list, key = { it.id }) { shot ->
-                        Column(Modifier.padding(horizontal = 16.dp)) {
-                            ShotRow(shot, d, onClick = { nav.go(Routes.editShot(shot.id)) },
-                                onMarkTaken = if (!shot.wasTaken) ({ vm.markTaken(shot.id) }) else null,
-                                onTakeAgain = if (shot.wasTaken) ({ nav.go(Routes.copyShot(shot.id)) }) else null)
-                            HorizontalDivider()
-                        }
+                items(sorted, key = { it.id }) { shot ->
+                    Column(Modifier.padding(horizontal = 16.dp)) {
+                        ShotRow(shot, d, onClick = { nav.go(Routes.editShot(shot.id)) },
+                            onMarkTaken = if (!shot.wasTaken) ({ vm.markTaken(shot.id) }) else null,
+                            onTakeAgain = if (shot.wasTaken) ({ nav.go(Routes.copyShot(shot.id)) }) else null)
+                        HorizontalDivider()
                     }
                 }
             }
@@ -99,7 +94,7 @@ fun ShotRow(
 ) {
     val fmt = rememberFmt()
     Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 10.dp),
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         DoseBadge(fmt.dose(shot.dosageStrengthMg), shot.dosageColorHex)
@@ -115,7 +110,7 @@ fun ShotRow(
             }
             val site = shot.injectionSiteId?.let { d.sitesById[it]?.name } ?: shot.siteName
             val parts = listOfNotNull(
-                fmt.time(shot.occurredAtEpochMs),
+                fmt.dateTime(shot.occurredAtEpochMs),
                 site,
                 shot.painLevel?.let { stringResource(R.string.shot_pain_short, it) },
             )

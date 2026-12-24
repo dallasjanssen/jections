@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Summary -->
-    <string name="summary_customize">Customize dashboard</string>
+    <string name="summary_customize">Customize summary</string>
     <string name="summary_today">Today</string>
     <string name="summary_next_shot">Next shot</string>
     <string name="summary_levels">Estimated level</string>
@@ -32,7 +32,7 @@
     <string name="shot_site_recommended">Next in rotation: %1$s</string>
     <string name="shot_site_deleted">Recorded site: %1$s (removed from your list)</string>
     <string name="shot_med_deleted">%1$s (deleted)</string>
-    <string name="shot_planned_hint">Planned shots appear on your dashboard with a countdown and a one-tap button to mark them taken.</string>
+    <string name="shot_planned_hint">Planned shots appear on your Summary with a countdown and a one-tap button to mark them taken.</string>
     <string name="shot_delete_title">Delete this shot?</string>
     <string name="shot_delete_body">This removes the shot from your history and from level estimates. It can\'t be undone.</string>
     <string name="shots_empty_title">No shots yet</string>
@@ -54,7 +54,7 @@
     <string name="field_calories">Calories</string>
     <string name="field_protein">Protein</string>
     <string name="field_carbs">Carbs</string>
-    <string name="field_fiber">Fibre</string>
+    <string name="field_fiber">Fiber</string>
     <string name="field_goal_weight">Goal weight</string>
     <string name="field_start_weight">Starting weight</string>
     <string name="field_start_date">Start date</string>
@@ -130,7 +130,7 @@
     <string name="results_calories_avg">Average calories: %1$s per recorded day</string>
     <string name="results_protein_avg">Average protein: %1$s per recorded day</string>
     <string name="results_carbs_avg">Average carbs: %1$s per recorded day</string>
-    <string name="results_fiber_avg">Average fibre: %1$s per recorded day</string>
+    <string name="results_fiber_avg">Average fiber: %1$s per recorded day</string>
     <string name="results_water_avg">Average water: %1$s per recorded day</string>
     <string name="results_side_effects">Side effects</string>
     <string name="results_dosages">By dose</string>
@@ -151,6 +151,7 @@
     <string name="results_col_total">Total</string>
     <string name="results_col_percent">Percent</string>
     <string name="results_col_severity">Severity</string>
+    <string name="results_col_avg_dose">Avg dose</string>
     <string name="results_settings_charts">Charts to show</string>
     <string name="results_settings_metrics">Metrics to show</string>
     <string name="results_settings_more">Related</string>
@@ -172,7 +173,7 @@
     <string name="settings_body">Height and goals</string>
     <string name="settings_units">Measurement units</string>
     <string name="settings_appearance">Appearance</string>
-    <string name="settings_summary">Dashboard</string>
+    <string name="settings_summary">Summary</string>
     <string name="settings_results">Results</string>
     <string name="settings_widgets">Widgets</string>
     <string name="settings_health">Health Connect</string>
@@ -227,6 +228,19 @@
     </plurals>
 
     <!-- Side effects -->
+    <string name="side_effects_trends">Trends over time</string>
+    <string name="side_effects_trends_help">Average severity (out of 10) per month, on the days you logged each one.</string>
+    <string name="side_effects_manage">Manage side effects</string>
+    <plurals name="side_effects_trend_summary">
+        <item quantity="one">%1$d day logged · average %2$s/10</item>
+        <item quantity="other">%1$d days logged · average %2$s/10</item>
+    </plurals>
+    <string name="side_effects_trend_better">Down %1$s/10 from the first month to the latest</string>
+    <string name="side_effects_trend_worse">Up %1$s/10 from the first month to the latest</string>
+    <string name="side_effects_trend_same">About the same from the first month to the latest</string>
+    <string name="side_effects_trend_month">%1$s/10 · %2$dd</string>
+    <string name="side_effects_by_dose">By dose</string>
+    <string name="side_effects_trend_dose">%1$s %2$s: average %3$s/10 over %4$d days</string>
     <string name="side_effects_add">Add side effect</string>
     <string name="side_effects_hint">Switch on the ones you want to see in the day editor, and add your own.</string>
     <string name="side_effects_delete_title">Delete %1$s?</string>
@@ -273,7 +287,7 @@
     <string name="appearance_icon_night">Dark</string>
     <string name="appearance_icon_help">Changing the icon briefly removes the app from the launcher while Android updates it.</string>
     <string name="appearance_confetti">Celebrate milestones</string>
-    <string name="appearance_confetti_help">A brief animation when you pass a 5%% milestone or reach your goal. No streaks, no nudges.</string>
+    <string name="appearance_confetti_help">A brief animation when you pass a 5% milestone or reach your goal. No streaks, no nudges.</string>
     <string name="appearance_haptics">Haptic feedback</string>
     <string name="appearance_annotations">Mark shots on charts</string>
     <string name="appearance_annotations_help">Shows a small dot on the time axis for each shot.</string>
@@ -324,7 +338,7 @@
     <string name="widget_config_period">Period shown</string>
 
     <!-- Health Connect -->
-    <string name="health_intro">Tidemark can read calories, protein, carbs, fibre, water and weight from Health Connect so you don\'t have to type them twice. This is optional.</string>
+    <string name="health_intro">Tidemark can read calories, protein, carbs, fiber, water and weight from Health Connect so you don\'t have to type them twice. This is optional.</string>
     <string name="health_privacy_note">Health Connect is a store on your phone. Reading it involves no account and no internet. Imported values only fill fields you have left empty.</string>
     <string name="health_not_installed">Health Connect isn\'t installed on this device.</string>
     <string name="health_update_required">Health Connect needs updating before it can be used.</string>
@@ -357,7 +371,7 @@
     <string name="data_export_json_help">One JSON file with everything, including settings</string>
     <string name="data_import_json">Restore from a backup</string>
     <string name="data_import_json_help">A Tidemark backup, or an export from another tracker</string>
-    <string name="data_import_other_apps">Exports from other GLP-1 trackers can be restored here too, including .shotsyjson files. Tidemark reads them and matches their medications and sites to yours; it always writes its own format.</string>
+    <string name="data_import_other_apps">JSON export files from other trackers can be restored here too. Tidemark reads them and matches their medications and sites to yours; it always writes its own format.</string>
     <string name="data_export_shots_csv">Export shots as CSV</string>
     <string name="data_export_days_csv">Export daily metrics as CSV</string>
     <string name="data_report">PDF report</string>
@@ -382,6 +396,7 @@
     <string name="data_import_replace_confirm_title">Replace all data?</string>
     <string name="data_import_replace_confirm_body">This deletes every shot, day entry, setting and custom item currently on this device before restoring the backup. It can\'t be undone.</string>
     <string name="data_import_summary_title">Restore finished</string>
+    <string name="data_last_import">Last import: %1$s</string>
     <string name="data_import_counts">%1$s: %2$d added, %3$d already there, %4$d skipped</string>
     <string name="data_days">Day entries</string>
     <string name="data_counts">On this device: %1$d shots, %2$d day entries, %3$d side-effect records</string>
@@ -438,11 +453,18 @@
     <string name="report_calories">Average calories: %1$s over %2$d recorded days</string>
     <string name="report_protein">Average protein: %1$s over %2$d recorded days</string>
     <string name="report_carbs">Average carbs: %1$s over %2$d recorded days</string>
-    <string name="report_fiber">Average fibre: %1$s over %2$d recorded days</string>
+    <string name="report_fiber">Average fiber: %1$s over %2$d recorded days</string>
     <string name="report_water">Average water: %1$s over %2$d recorded days</string>
     <string name="report_side_effects">Side effects</string>
     <string name="report_side_effect_line">%1$s — average severity %2$s over %3$d days</string>
     <string name="report_shots">Shots</string>
+    <string name="report_and_n_more">and %1$d more</string>
+    <string name="report_preset_3m">Last 3 months</string>
+    <string name="report_preset_all">All history</string>
+    <plurals name="report_shot_count">
+        <item quantity="one">%1$d shot in this period</item>
+        <item quantity="other">%1$d shots in this period</item>
+    </plurals>
     <string name="report_shots_header">Date   Medication   Dose   Site   Pain</string>
     <string name="report_notes">Notes</string>
     <string name="report_no_data">No data in this range.</string>
@@ -517,4 +539,5 @@
         <item>Settings → Manage my data → Export a full backup, save the JSON file somewhere you can reach from the new phone, then install Tidemark there and use Restore from a backup.</item>
         <item>No. The app has no internet permission, so it cannot transmit anything. Only files you export yourself, and where you choose to put them, ever leave the device.</item>
     </string-array>
+    <string name="not_affiliated_notice">Not affiliated with or endorsed by Eli Lilly, Novo Nordisk or any manufacturer; brand names belong to their owners.</string>
 </resources>

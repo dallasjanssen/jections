@@ -75,6 +75,12 @@ class LegacyImportService(
         val createdSites = mutableListOf<String>()
         val createdEffects = mutableListOf<String>()
         val addedDoses = mutableListOf<String>()
+        // Existing catalog entries the file's names resolved to; reported as "already there" so a
+        // successful match is never shown as zero.
+        val matchedMeds = mutableSetOf<Long>()
+        val matchedSites = mutableSetOf<Long>()
+        val matchedEffects = mutableSetOf<Long>()
+        val matchedDoses = mutableSetOf<String>()
 
         val zone = runCatching { ZoneId.of(export.timeZone ?: "") }.getOrElse { ZoneId.systemDefault() }
 
@@ -97,7 +103,7 @@ class LegacyImportService(
         suspend fun resolveMedication(rawName: String?): MedicationEntity? {
             val name = rawName?.trim().orEmpty()
             if (name.isEmpty()) return null
-            LegacyNames.match(name, medications) { it.name }?.let { return it }
+            LegacyNames.match(name, medications) { it.name }?.let { matchedMeds += it.id; return it }
             // No medication by that name: find the type it names, else fall back to Custom.
             val typeId = LegacyNames.match(name, types) { it.name }?.id ?: Catalog.CUSTOM
             val id = catalog.saveMedication(
@@ -120,7 +126,7 @@ class LegacyImportService(
         suspend fun resolveSite(rawName: String?): InjectionSiteEntity? {
             val name = rawName?.trim().orEmpty()
             if (name.isEmpty()) return null
-            LegacyNames.match(name, sites) { it.name }?.let { return it }
+            LegacyNames.match(name, sites) { it.name }?.let { matchedSites += it.id; return it }
             if (Validators.siteName(name, sites.map { it.name }) != null) {
                 summary.sites.failed++
                 return null
@@ -135,7 +141,7 @@ class LegacyImportService(
         suspend fun resolveSideEffect(rawName: String?): SideEffectDefinitionEntity? {
             val name = rawName?.trim().orEmpty()
             if (name.isEmpty()) return null
-            LegacyNames.match(name, effects) { it.name }?.let { return it }
+            LegacyNames.match(name, effects) { it.name }?.let { matchedEffects += it.id; return it }
             catalog.addSideEffect(name)
             effects = catalog.sideEffects().toMutableList()
             createdEffects += name
@@ -146,7 +152,7 @@ class LegacyImportService(
         /** Makes sure an imported strength is also offered as a preset for that medication. */
         suspend fun ensureDose(med: MedicationEntity, mg: Double, colorHex: String?): String {
             val existing = dosages.filter { it.medicationId == med.id }
-            existing.firstOrNull { it.strengthMg == mg }?.let { return it.colorHex }
+            existing.firstOrNull { it.strengthMg == mg }?.let { matchedDoses += "${med.id}|$mg"; return it.colorHex }
             val color = colorHex?.takeIf { HEX.matches(it) } ?: Catalog.colorForIndex(existing.size)
             catalog.saveMedication(med, existing + DosageEntity(medicationId = med.id, strengthMg = mg, colorHex = color, sortOrder = existing.size))
             dosages = catalog.dosages().toMutableList()
@@ -275,6 +281,11 @@ class LegacyImportService(
                 }
             }
         }
+
+        summary.medications.skipped += matchedMeds.size
+        summary.sites.skipped += matchedSites.size
+        summary.sideEffects.skipped += matchedEffects.size
+        summary.dosages.skipped += matchedDoses.size
 
         LegacyImportReport(
             summary = summary,

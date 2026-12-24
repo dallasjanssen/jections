@@ -109,6 +109,7 @@ class MainViewModel(val container: AppContainer) : ViewModel() {
         viewModelScope.launch {
             val prev = container.settings.current()
             container.db.wipeDao().wipeAll()
+            runCatching { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { container.db.compact() } }
             container.catalog.ensureSeeded(app.tidemark.SeedStrings.names(context))
             container.settings.replaceAll(
                 UserSettings(

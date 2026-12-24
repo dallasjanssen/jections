@@ -22,6 +22,18 @@ abstract class TidemarkDatabase : RoomDatabase() {
     abstract fun dayDao(): DayDao
     abstract fun wipeDao(): WipeDao
 
+    /**
+     * Reclaims freed pages after a bulk delete: checkpoints the WAL then VACUUMs, so deleted
+     * health records do not linger in the database file. Must run outside a transaction.
+     */
+    fun compact() {
+        val sdb = openHelper.writableDatabase
+        sdb.query("PRAGMA secure_delete = ON").use { it.moveToFirst() }
+        sdb.query("PRAGMA wal_checkpoint(TRUNCATE)").use { it.moveToFirst() }
+        sdb.execSQL("VACUUM")
+        sdb.query("PRAGMA wal_checkpoint(TRUNCATE)").use { it.moveToFirst() }
+    }
+
     companion object {
         const val NAME = "tidemark.db"
 
@@ -53,6 +65,14 @@ abstract class TidemarkDatabase : RoomDatabase() {
             Room.databaseBuilder(context, TidemarkDatabase::class.java, NAME)
                 // Future schema changes must ship explicit Migrations; never destructive fallback.
                 .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                .addCallback(SecureDeleteCallback)
                 .build()
+
+        /** Overwrites deleted content with zeros so "delete" really removes it from the file. */
+        object SecureDeleteCallback : Callback() {
+            override fun onOpen(db: SupportSQLiteDatabase) {
+                db.query("PRAGMA secure_delete = ON").use { it.moveToFirst() }
+            }
+        }
     }
 }
