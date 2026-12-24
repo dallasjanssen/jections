@@ -154,6 +154,16 @@ written into the field as "1" and saved back as 1 g.
 `Validators.plainNumber` formats numbers for editable fields and `Validators.parseDecimal` reads
 them back; `ValidatorsTest` asserts the round trip. **Never seed a text field with `Format.number`.**
 
+### 4. Long screen titles were cut off
+
+`ScreenScaffold` used a large top app bar, whose 28sp title could not fit "Wednesday, December 23,
+2026" on one line: it showed as "Wednesday, December 23, 20…". It now uses a medium top app bar,
+whose 24sp title fits on one line in a shorter header.
+
+- [ ] Open a day entry. The full date is visible, on one line, at the top.
+- [ ] Scroll down. The bar collapses to a single row with the icons clear of the title.
+- [ ] Check a long medication name on the medication editor; it should fit or ellipsise cleanly.
+
 ## Capturing screenshots
 
 ```sh
