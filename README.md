@@ -15,7 +15,7 @@ Everything is free and unlocked. There are no accounts, no subscriptions and no 
 | ![Summary](docs/screenshots/01-summary.png) | ![Estimated levels](docs/screenshots/06-levels.png) | ![Day entry](docs/screenshots/08-day-edit.png) |
 
 More, with what each one shows, in [docs/screenshots](docs/screenshots/). All of them use
-generated sample data.
+generated sample data. They were taken before the rename, so some still show the old name, Tidemark.
 
 ## Offline by design
 
@@ -47,13 +47,22 @@ access; see `docs/DECISIONS.md` for the detail.
 | Health Connect | Optional read-only import of calories, protein, carbs, fibre, water and weight |
 | Personalisation | Light/dark/system, six accents plus Material You, alternate icon, units (lb/kg/st, in/cm/ft, ml/fl oz), optional confetti and haptics |
 
+## Moving from Tidemark
+
+Jections was previously called Tidemark. It has a new application id, so it installs as a separate
+app and does not pick up Tidemark's data automatically. To move over:
+
+1. In Tidemark, open Settings → Manage my data and export a full backup.
+2. In Jections, open Settings → Manage my data and restore from that file.
+3. Check your records, then uninstall Tidemark.
+
 ## Build
 
 Requirements: JDK 17+ (Android Studio's bundled JBR works), Android SDK with API 36 installed.
 
 ```bash
-git clone <this repository>
-cd dosage
+git clone https://github.com/dallasjanssen/dosage2.git
+cd dosage2
 echo "sdk.dir=$HOME/Library/Android/sdk" > local.properties   # or set ANDROID_HOME
 ./gradlew assembleDebug
 ./gradlew testDebugUnitTest
@@ -99,14 +108,15 @@ app/src/main/java/app/jections/
 
 ## Documentation
 
-- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — module boundaries, data flow, file formats
-- [`docs/PK_MODEL.md`](docs/PK_MODEL.md) — the level model, its maths, parameters and limits
-- [`docs/DECISIONS.md`](docs/DECISIONS.md) — what was decided and why, including departures from the brief
-- [`docs/QA.md`](docs/QA.md) — manual test checklist
-- [`docs/IMPROVEMENTS.md`](docs/IMPROVEMENTS.md) — what was improved over the original brief, and why
-- [`docs/BRIEF.md`](docs/BRIEF.md) — the original build brief
-- [`docs/LEGACY_IMPORT.md`](docs/LEGACY_IMPORT.md) — reading exports from other tracker apps
-- [`docs/USER_GUIDE.md`](docs/USER_GUIDE.md) — how to use the app
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): module boundaries, data flow, file formats
+- [`docs/PK_MODEL.md`](docs/PK_MODEL.md): the level model, its maths, parameters and limits
+- [`docs/DECISIONS.md`](docs/DECISIONS.md): what was decided and why, including departures from the brief
+- [`docs/QA.md`](docs/QA.md): manual test checklist
+- [`docs/IMPROVEMENTS.md`](docs/IMPROVEMENTS.md): what was improved over the original brief, and why
+- [`docs/BRIEF.md`](docs/BRIEF.md): the original build brief
+- [`docs/LEGACY_IMPORT.md`](docs/LEGACY_IMPORT.md): reading exports from other tracker apps
+- [`docs/PERSONA_REVIEW.md`](docs/PERSONA_REVIEW.md): findings from the persona review
+- [`docs/USER_GUIDE.md`](docs/USER_GUIDE.md): how to use the app
 
 ## Health disclaimer
 
