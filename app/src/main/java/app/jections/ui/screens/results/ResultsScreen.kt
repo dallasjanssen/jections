@@ -1,7 +1,7 @@
 package app.jections.ui.screens.results
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,7 +34,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -164,7 +166,7 @@ private fun ChartsTab(d: TrackerData, period: Period, nav: Nav) {
                 ChartView(spec, stringResource(R.string.results_weight_description, fmt.weight(m.currentKg, s.weightUnit)),
                     describe = { x, y -> fmt.date(fmt.localDate(x)) + " · " + fmt.number(y, 1) + " " + fmt.weightUnitLabel(s.weightUnit) })
                 Spacer(Modifier.height(12.dp))
-                WeightMetricsGrid(m, d, fmt, period)
+                WeightMetricsGrid(m, d, fmt, period, nav)
             }
         }
         Spacer(Modifier.height(12.dp))
@@ -181,8 +183,8 @@ private fun ChartsTab(d: TrackerData, period: Period, nav: Nav) {
         SectionCard(stringResource(R.string.summary_levels), trailing = {
             androidx.compose.material3.TextButton(onClick = { nav.go(Routes.LEVELS) }) { Text(stringResource(R.string.results_details)) }
         }) {
-            ChartView(spec, stringResource(R.string.levels_chart_description, fmt.level(summary.currentMg)),
-                describe = { x, y -> fmt.dateTime(x) + " · " + fmt.level(y) })
+            ChartView(spec, stringResource(R.string.levels_chart_description, fmt.levelApprox(summary.currentMg)),
+                describe = { x, y -> fmt.dateTime(x) + " · " + fmt.levelApprox(y) })
             Text(stringResource(R.string.disclaimer_short), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Spacer(Modifier.height(12.dp))
@@ -261,31 +263,51 @@ private fun ChartsTab(d: TrackerData, period: Period, nav: Nav) {
     }
 }
 
+/** One cell of the weight grid. [onClick] makes the cell a way to supply what the figure needs. */
+private data class Metric(val label: String, val value: String, val onClick: (() -> Unit)? = null)
+
 @Composable
-private fun WeightMetricsGrid(m: app.jections.domain.WeightMetrics, d: TrackerData, fmt: Fmt, period: Period) {
+private fun WeightMetricsGrid(m: app.jections.domain.WeightMetrics, d: TrackerData, fmt: Fmt, period: Period, nav: Nav) {
     val s = d.settings
     val hidden = s.hiddenMetrics
     val items = buildList {
-        add(stringResource(R.string.results_current) to fmt.weight(m.currentKg, s.weightUnit))
+        add(Metric(stringResource(R.string.results_current), fmt.weight(m.currentKg, s.weightUnit)))
         // Scoped to the selected window, which is not the same figure the summary shows over all
         // time. Both were labelled "Total change", so two screens two taps apart disagreed.
         val changeLabel = if (period == Period.ALL) stringResource(R.string.results_total_change_all)
             else stringResource(R.string.results_total_change_scoped, stringResource(period.labelRes))
-        add(changeLabel to fmt.weightChange(m.changeKg, s.weightUnit))
-        if (ResultsMetric.PERCENT !in hidden) add(stringResource(R.string.results_percent_change) to fmt.percent(m.percentChange))
+        add(Metric(changeLabel, fmt.weightChange(m.changeKg, s.weightUnit)))
+        if (ResultsMetric.PERCENT !in hidden) add(Metric(stringResource(R.string.results_percent_change), fmt.percent(m.percentChange)))
         if (ResultsMetric.AVG_PER_WEEK !in hidden) {
-            add(stringResource(R.string.results_avg_week) to (m.avgChangePerWeekKg?.let { fmt.weightChange(it, s.weightUnit) } ?: "—"))
+            add(Metric(stringResource(R.string.results_avg_week), m.avgChangePerWeekKg?.let { fmt.weightChange(it, s.weightUnit) } ?: "—"))
         }
-        if (ResultsMetric.BMI !in hidden) add(stringResource(R.string.results_bmi) to (m.bmi?.let { fmt.number(it, 1) } ?: "—"))
+        if (ResultsMetric.BMI !in hidden) {
+            // BMI needs a height, and the app cannot infer one. A bare dash said only that
+            // something was missing, not what, and gave no way to supply it; the cell now names
+            // the gap and opens the screen that fills it.
+            if (m.bmi != null) add(Metric(stringResource(R.string.results_bmi), fmt.number(m.bmi, 1)))
+            else add(Metric(stringResource(R.string.results_bmi), stringResource(R.string.results_bmi_no_height),
+                onClick = { nav.go(Routes.BODY) }))
+        }
         if (ResultsMetric.REMAINING !in hidden && m.goalKg != null) {
-            add(stringResource(R.string.results_remaining) to fmt.weightChange(m.remainingKg ?: 0.0, s.weightUnit))
+            add(Metric(stringResource(R.string.results_remaining), fmt.weightChange(m.remainingKg ?: 0.0, s.weightUnit)))
         }
     }
+    // The cell width follows the font setting. Fixed at 140dp, a 200% setting left "Total
+    // change / 3M" no room and it was cut to "Total change / 3..." -- the window the figure
+    // belongs to, gone from the label that exists to name it. Capped so it still tiles in two
+    // columns at ordinary sizes.
+    val cellWidth = 140.dp * LocalDensity.current.fontScale.coerceIn(1f, 1.8f)
     FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        items.forEach { (label, value) ->
-            Column(Modifier.width(140.dp)) {
-                Text(value, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                Text(label, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        items.forEach { metric ->
+            Column(
+                Modifier.width(cellWidth)
+                    .then(if (metric.onClick != null) Modifier.clickable(onClick = metric.onClick) else Modifier),
+            ) {
+                Text(metric.value, style = MaterialTheme.typography.titleLarge, maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    color = if (metric.onClick != null) MaterialTheme.colorScheme.primary else Color.Unspecified)
+                Text(metric.label, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
@@ -324,10 +346,16 @@ private fun DataTab(d: TrackerData, period: Period) {
     }
     if (ResultsChart.SITES !in hidden) {
         SectionCard(stringResource(R.string.results_sites)) {
-            val stats = remember(d, period) {
+            val noSite = stringResource(R.string.results_no_site)
+            val stats = remember(d, period, noSite) {
                 Results.groupStats(shots, weights, effects, now, zone,
-                    keyOf = { it.siteId?.toString() ?: it.siteName ?: "unknown" },
-                    labelOf = { it.siteName ?: "—" })
+                    // Keyed on the name once there is one, so shots whose site cannot be named at
+                    // all fall into a single group. Keyed on the id, three such shots became three
+                    // identical "No site recorded" rows.
+                    keyOf = { it.siteName?.let { n -> it.siteId?.toString() ?: n } ?: "unknown" },
+                    // Shots logged without a site. Shown as a bare dash, this read as a
+                    // broken row rather than as a real group of records.
+                    labelOf = { it.siteName ?: noSite })
             }
             val doseByKey = shots.groupBy { it.siteId?.toString() ?: it.siteName ?: "unknown" }
                 .mapValues { (_, l) -> l.map { it.doseMg }.average() }

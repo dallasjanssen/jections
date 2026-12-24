@@ -1,6 +1,6 @@
 package app.jections.ui.screens.settings
 
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -14,9 +14,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -37,6 +40,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.jections.R
@@ -99,15 +103,22 @@ fun SitesScreen(vm: MainViewModel, nav: Nav) {
                 }
                 items(ordered, key = { it.id }) { site ->
                     val index = ordered.indexOf(site)
+                    // One line per site. Reorder, edit and delete used to sit on a second row of
+                    // their own, which made every site 109dp tall -- four of them filled the screen
+                    // on a phone, for a list whose whole purpose is to be seen in order. The four
+                    // icon buttons collapse into one overflow, and only the control that shows
+                    // state, the visibility switch, stays on the row.
+                    var menu by remember { mutableStateOf(false) }
                     Column {
                         Row(
-                            Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp),
+                            Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             ColorDot(site.colorHex, size = 14.dp)
                             Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
-                                Text(site.name, style = MaterialTheme.typography.bodyLarge)
+                                Text(site.name, style = MaterialTheme.typography.bodyLarge,
+                                    maxLines = 2, overflow = TextOverflow.Ellipsis)
                                 val labels = listOfNotNull(
                                     if (site.id == recommended) stringResource(R.string.sites_next_up) else null,
                                     if (site.isUnknown) stringResource(R.string.sites_unknown_note) else null,
@@ -119,25 +130,44 @@ fun SitesScreen(vm: MainViewModel, nav: Nav) {
                             Switch(checked = site.visible, onCheckedChange = { want ->
                                 scope.launch { vm.container.catalog.updateSites(listOf(site.copy(visible = want))) }
                             })
-                        }
-                        Row(
-                            Modifier.fillMaxWidth().padding(start = 8.dp, end = 4.dp, bottom = 4.dp),
-                            horizontalArrangement = Arrangement.End,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            IconButton(enabled = index > 0, onClick = {
-                                scope.launch { vm.container.catalog.reorderSites(ordered.toMutableList().also { it.add(index - 1, it.removeAt(index)) }) }
-                            }) { Icon(Icons.Default.KeyboardArrowUp, stringResource(R.string.action_move_up)) }
-                            IconButton(enabled = index < ordered.lastIndex, onClick = {
-                                scope.launch { vm.container.catalog.reorderSites(ordered.toMutableList().also { it.add(index + 1, it.removeAt(index)) }) }
-                            }) { Icon(Icons.Default.KeyboardArrowDown, stringResource(R.string.action_move_down)) }
-                            IconButton(onClick = { editing = site }) { Icon(Icons.Outlined.Edit, stringResource(R.string.action_edit)) }
-                            // Apart from the rest: the reorder arrows invite repeated taps, and
-                            // Delete abutted them with no gap at all.
-                            if (!site.isBuiltIn) Spacer(Modifier.width(8.dp))
-                            if (!site.isBuiltIn) IconButton(onClick = {
-                                scope.launch { deleteShotCount = vm.container.catalog.shotCountForSite(site.id); pendingDelete = site }
-                            }) { Icon(Icons.Outlined.Delete, stringResource(R.string.action_delete)) }
+                            Box {
+                                IconButton(onClick = { menu = true }) {
+                                    Icon(Icons.Default.MoreVert, stringResource(R.string.sites_actions, site.name))
+                                }
+                                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.action_move_up)) },
+                                        leadingIcon = { Icon(Icons.Default.KeyboardArrowUp, null) },
+                                        enabled = index > 0,
+                                        onClick = {
+                                            scope.launch { vm.container.catalog.reorderSites(ordered.toMutableList().also { it.add(index - 1, it.removeAt(index)) }) }
+                                            menu = false
+                                        },
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.action_move_down)) },
+                                        leadingIcon = { Icon(Icons.Default.KeyboardArrowDown, null) },
+                                        enabled = index < ordered.lastIndex,
+                                        onClick = {
+                                            scope.launch { vm.container.catalog.reorderSites(ordered.toMutableList().also { it.add(index + 1, it.removeAt(index)) }) }
+                                            menu = false
+                                        },
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.action_edit)) },
+                                        leadingIcon = { Icon(Icons.Outlined.Edit, null) },
+                                        onClick = { editing = site; menu = false },
+                                    )
+                                    if (!site.isBuiltIn) DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.action_delete)) },
+                                        leadingIcon = { Icon(Icons.Outlined.Delete, null) },
+                                        onClick = {
+                                            scope.launch { deleteShotCount = vm.container.catalog.shotCountForSite(site.id); pendingDelete = site }
+                                            menu = false
+                                        },
+                                    )
+                                }
+                            }
                         }
                         HorizontalDivider()
                     }

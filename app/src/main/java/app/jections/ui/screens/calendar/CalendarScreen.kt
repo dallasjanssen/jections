@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
@@ -36,11 +38,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.jections.R
@@ -53,7 +57,6 @@ import app.jections.ui.components.ScreenScaffold
 import app.jections.ui.components.SectionCard
 import app.jections.ui.nav.Nav
 import app.jections.ui.nav.Routes
-import app.jections.ui.parseColor
 import app.jections.ui.rememberFmt
 import app.jections.ui.screens.shots.ShotRow
 import java.time.LocalDate
@@ -149,17 +152,75 @@ private fun MonthGrid(month: YearMonth, selected: LocalDate, today: LocalDate, d
                         ) {
                             Text(dayNum.toString(), style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = if (isToday) FontWeight.Bold else FontWeight.Normal)
-                            Row(horizontalArrangement = Arrangement.spacedBy(2.dp), modifier = Modifier.height(6.dp)) {
-                                shots.take(2).forEach { s ->
-                                    Box(Modifier.size(6.dp).background(parseColor(s.dosageColorHex).copy(alpha = if (s.wasTaken) 1f else 0.4f), CircleShape))
-                                }
-                                if (hasRecord) Box(Modifier.size(6.dp).background(MaterialTheme.colorScheme.outline, CircleShape))
+                            Row(horizontalArrangement = Arrangement.spacedBy(3.dp), modifier = Modifier.height(8.dp),
+                                verticalAlignment = Alignment.CenterVertically) {
+                                shots.take(2).forEach { s -> ShotTick(taken = s.wasTaken) }
+                                if (hasRecord) EntryDot()
                             }
                         }
                     }
                 }
             }
         }
+    }
+    CalendarKey()
+}
+
+/**
+ * A shot: an upright bar in the colour the charts reserve for shot markers, so that the mark for
+ * "a shot happened" is the same mark everywhere in the app. A bar rather than a dot because the
+ * grid's other mark is a dot, and the two were previously told apart by hue alone -- grey against
+ * purple, with nothing to read them by (WCAG 1.4.1). The dose is not in the colour here; it is in
+ * the day panel below, which names the medication and the strength.
+ */
+@Composable
+private fun ShotTick(taken: Boolean) {
+    Box(
+        Modifier.width(3.dp).height(8.dp)
+            .background(MaterialTheme.colorScheme.tertiary.copy(alpha = if (taken) 1f else 0.4f), RoundedCornerShape(1.5.dp)),
+    )
+}
+
+/** A day with weight, food, notes or side effects recorded against it. */
+@Composable
+private fun EntryDot() {
+    Box(Modifier.size(6.dp).background(MaterialTheme.colorScheme.outline, CircleShape))
+}
+
+/**
+ * A key for the marks in the grid. Without one they were simply unexplained: the shapes now carry
+ * the distinction, but a shape still has to be told what it means once. It wraps, so it survives a
+ * large system font setting.
+ */
+@Composable
+private fun CalendarKey() {
+    FlowRow(
+        Modifier.fillMaxWidth().padding(top = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        KeyItem(stringResource(R.string.calendar_key_shot)) { ShotTick(taken = true) }
+        KeyItem(stringResource(R.string.calendar_key_planned)) { ShotTick(taken = false) }
+        KeyItem(stringResource(R.string.calendar_key_entry)) { EntryDot() }
+    }
+}
+
+@Composable
+private fun KeyItem(label: String, mark: @Composable () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        // The swatch grows with the system font setting. A 3dp bar beside 24sp text is a
+        // key only in name for the reader who raised the font size to see it at all.
+        val scale = LocalDensity.current.fontScale.coerceIn(1f, 2f)
+        Box(Modifier.width(8.dp * scale), contentAlignment = Alignment.Center) {
+            androidx.compose.runtime.CompositionLocalProvider(
+                androidx.compose.ui.platform.LocalDensity provides Density(
+                    density = LocalDensity.current.density * scale,
+                    fontScale = LocalDensity.current.fontScale,
+                ),
+            ) { mark() }
+        }
+        Spacer(Modifier.width(6.dp))
+        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -211,9 +272,9 @@ private fun DayPanel(date: LocalDate, d: TrackerData, nav: Nav) {
                 }
                 val noon = d.engine.levelAt(d.events(typeId), minOf(now, start + 12 * 3_600_000L))
                 Spacer(Modifier.height(8.dp))
-                Text(stringResource(R.string.calendar_level, fmt.level(noon)), style = MaterialTheme.typography.bodyMedium)
-                ChartView(spec, stringResource(R.string.levels_chart_description, fmt.level(noon)), height = 110.dp,
-                    describe = { x, y -> fmt.time(x) + " · " + fmt.level(y) })
+                Text(stringResource(R.string.calendar_level, fmt.levelApprox(noon)), style = MaterialTheme.typography.bodyMedium)
+                ChartView(spec, stringResource(R.string.levels_chart_description, fmt.levelApprox(noon)), height = 110.dp,
+                    describe = { x, y -> fmt.time(x) + " · " + fmt.levelApprox(y) })
             }
         }
         if (!date.isAfter(LocalDate.now())) {

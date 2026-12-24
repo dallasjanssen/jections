@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
@@ -14,12 +15,14 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -37,6 +40,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -69,7 +73,10 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import app.jections.R
 import app.jections.domain.ValidationError
@@ -318,9 +325,53 @@ fun SelectableChip(
     )
 }
 
+/**
+ * A one-of-several choice: a segmented row while the labels fit it, a stacked list of radio rows
+ * when they do not.
+ *
+ * Material's segmented button is a fixed 40dp tall and will not reflow. At a 150% font setting the
+ * row clipped "Longest unused" to "Longest" -- a different instruction, with nothing to show a word
+ * was missing -- and letting the label wrap made the segment draw through its own pill and over its
+ * neighbour. Rather than guess from the font scale alone, the labels are measured against the width
+ * actually available: "1M / 3M / 6M / All" still fits as segments at 200%, while "In order /
+ * Longest unused" does not fit even at 100% on a narrow phone. Nothing is shrunk; the text stays
+ * the size the reader asked for and the control changes shape around it.
+ */
 @Composable
 fun <T> SegmentedSelector(options: List<T>, selected: T, label: @Composable (T) -> String, onSelect: (T) -> Unit, modifier: Modifier = Modifier) {
-    SingleChoiceSegmentedButtonRow(modifier.fillMaxWidth()) {
+    val labels = options.map { label(it) }
+    val measurer = rememberTextMeasurer()
+    val style = MaterialTheme.typography.labelLarge
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        val widest = labels.maxOf { measurer.measure(it, style, maxLines = 1).size.width }
+        // Every segment carries Material's horizontal padding; only the selected one carries the
+        // check mark, so that is counted once rather than per segment.
+        val needed = with(LocalDensity.current) { (widest.toDp() + 24.dp) * options.size + 26.dp }
+        if (needed > maxWidth) {
+            Column(Modifier.fillMaxWidth().selectableGroup()) {
+                options.forEachIndexed { i, o ->
+                    Row(
+                        Modifier.fillMaxWidth()
+                            .selectable(selected = o == selected, role = Role.RadioButton, onClick = { onSelect(o) })
+                            .heightIn(min = 48.dp)
+                            .padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(selected = o == selected, onClick = null)
+                        Spacer(Modifier.width(12.dp))
+                        Text(labels[i], style = MaterialTheme.typography.bodyLarge)
+                    }
+                }
+            }
+            return@BoxWithConstraints
+        }
+        SegmentedRow(options, selected, labels, onSelect)
+    }
+}
+
+@Composable
+private fun <T> SegmentedRow(options: List<T>, selected: T, labels: List<String>, onSelect: (T) -> Unit) {
+    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
         options.forEachIndexed { i, o ->
             SegmentedButton(
                 selected = o == selected,
@@ -330,7 +381,7 @@ fun <T> SegmentedSelector(options: List<T>, selected: T, label: @Composable (T) 
                 // selected segment marked by fill alone -- measured at 1.6:1 on dark and 1.1:1 on
                 // light, well under the 3:1 a non-text indicator needs, and invisible to anyone who
                 // cannot separate the two greens.
-            ) { Text(label(o), maxLines = 1) }
+            ) { Text(labels[i], maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center) }
         }
     }
 }

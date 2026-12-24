@@ -68,7 +68,15 @@ data class TrackerData(
     }
 
     val takenForStats: List<TakenShot> by lazy {
-        taken.map { TakenShot(it.occurredAtEpochMs, it.dosageStrengthMg, it.medicationName, it.dosageColorHex, it.injectionSiteId, it.siteName) }
+        // The site name is denormalised onto the shot, so a renamed or deleted site keeps the name
+        // it was logged under. When it is missing -- rows written before that field, or imported
+        // from a file that had only an id -- fall back to the live site rather than showing nothing.
+        taken.map {
+            TakenShot(
+                it.occurredAtEpochMs, it.dosageStrengthMg, it.medicationName, it.dosageColorHex,
+                it.injectionSiteId, it.siteName ?: it.injectionSiteId?.let { id -> sitesById[id]?.name },
+            )
+        }
     }
 
     /** Types the user has actually used, most recent first; falls back to visible medications' types. */

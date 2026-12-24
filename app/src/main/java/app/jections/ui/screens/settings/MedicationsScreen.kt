@@ -1,6 +1,8 @@
 package app.jections.ui.screens.settings
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -81,7 +83,11 @@ fun MedicationsScreen(vm: MainViewModel, nav: Nav) {
                                 Text(d.typesById[m.typeId]?.name.orEmpty(), style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 if (doses.isNotEmpty()) {
-                                    Row(Modifier.padding(top = 4.dp)) {
+                                    // A flow, not a row: at a 200% font setting the summary had no
+                                    // width left beside the swatches and was cut to "6 dose...".
+                                    // Wrapped, the swatches keep their line and the text keeps its
+                                    // meaning.
+                                    FlowRow(Modifier.padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                         doses.take(8).forEach { dose ->
                                             ColorDot(dose.colorHex, modifier = Modifier.padding(end = 4.dp), size = 10.dp)
                                         }
@@ -99,7 +105,7 @@ fun MedicationsScreen(vm: MainViewModel, nav: Nav) {
                                             ),
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                            maxLines = 2, overflow = TextOverflow.Ellipsis,
                                         )
                                     }
                                 }

@@ -116,8 +116,8 @@ fun LevelsScreen(vm: MainViewModel, nav: Nav) {
                     Text(stringResource(R.string.levels_estimate_caveat), style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.height(12.dp))
-                    ChartView(spec, stringResource(R.string.levels_chart_description, fmt.level(summary.currentMg)), height = 230.dp,
-                        describe = { x, y -> fmt.dateTime(x) + " · " + fmt.level(y) })
+                    ChartView(spec, stringResource(R.string.levels_chart_description, fmt.levelApprox(summary.currentMg)), height = 230.dp,
+                        describe = { x, y -> fmt.dateTime(x) + " · " + fmt.levelApprox(y) })
                     Spacer(Modifier.height(6.dp))
                     Text(stringResource(R.string.levels_dashed_note), style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
