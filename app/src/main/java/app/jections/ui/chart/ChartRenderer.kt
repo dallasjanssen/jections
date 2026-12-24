@@ -83,15 +83,17 @@ object ChartRenderer {
         spec.yMinFloor?.let { lo = minOf(lo, it) }
         if (abs(hi - lo) < 1e-9) { hi += 1.0; lo -= if (spec.yMinFloor != null && lo <= spec.yMinFloor) 0.0 else 1.0 }
         val step = niceStep((hi - lo) / 4)
-        // Leave a little air under the lowest point before snapping to a step. A weight series
-        // running 200.9 to 225 floored to exactly 200, which put the line on the bottom rule:
-        // it read as a value that had hit the bottom of its range rather than one that happens
-        // to sit near a round number. A floor the caller set is still honoured -- a level chart
-        // asked to start at zero does not get negative headroom.
-        val padded = lo - (hi - lo) * 0.08
-        val rawMin = floor(padded / step) * step
-        val yMin = if (spec.yMinFloor != null) max(spec.yMinFloor, rawMin) else rawMin
-        val yMax = ceil(hi / step) * step + if (hi % step == 0.0) step * 0.15 else 0.0
+        // The bounds frame the data; the gridlines are what land on round numbers. Snapping the
+        // bounds themselves did both jobs badly. A weight series running 200.9 to 225 floored to
+        // exactly 200 and drew the line along the bottom rule, reading as a value that had hit
+        // the bottom of its range; dropping it a whole step to 190 cleared the rule but left the
+        // series in the top two thirds of the plot, because a 24 lb spread takes a 10 lb step and
+        // there is nothing between. Pad by a fraction of the range instead, and let the gridlines
+        // fall on the multiples of the step that happen to lie inside. A floor the caller set is
+        // still honoured, so a level chart asked to start at zero gets no negative headroom.
+        val pad = (hi - lo) * 0.08
+        val yMin = if (spec.yMinFloor != null) max(spec.yMinFloor, lo - pad) else lo - pad
+        val yMax = hi + pad
         val textPaint = Paint().apply { textSize = style.textSizeSp * d }
         val labelWidth = if (spec.showAxes) {
             maxOf(textPaint.measureText(spec.formatY(yMin)), textPaint.measureText(spec.formatY(yMax))) + 8 * d
@@ -115,7 +117,9 @@ object ChartRenderer {
 
         if (spec.showAxes) {
             val step = niceStep((l.yMax - l.yMin) / 4)
-            var y = l.yMin
+            // From the first multiple of the step inside the plot, not from the plot's floor:
+            // the floor is wherever the data put it, and labelling it gave readings like "198.97".
+            var y = ceil(l.yMin / step) * step
             var count = 0
             while (y <= l.yMax + 1e-9 && count++ < 30) {
                 val py = l.py(y)
