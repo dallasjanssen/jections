@@ -175,10 +175,20 @@ private fun MonthGrid(month: YearMonth, selected: LocalDate, today: LocalDate, d
  */
 @Composable
 private fun ShotTick(taken: Boolean) {
-    Box(
-        Modifier.width(3.dp).height(8.dp)
-            .background(MaterialTheme.colorScheme.tertiary.copy(alpha = if (taken) 1f else 0.4f), RoundedCornerShape(1.5.dp)),
-    )
+    // Taken is a solid bar; planned is the same bar broken in two. The two used to be one bar in
+    // two tints, which is colour alone again (WCAG 1.4.1) with the added problem that the faded
+    // one measured about 1.5:1 against the light theme's surface -- under the 3:1 a non-text mark
+    // needs, so on a bright phone outdoors "planned" was not reliably there at all. Both are now
+    // drawn at full strength and told apart by whether the bar is whole, which survives being
+    // small, being greyscale, and being looked at by someone who cannot separate the two hues.
+    val colour = MaterialTheme.colorScheme.tertiary
+    if (taken) {
+        Box(Modifier.width(3.dp).height(8.dp).background(colour, RoundedCornerShape(1.5.dp)))
+    } else {
+        Column(Modifier.width(3.dp).height(8.dp), verticalArrangement = Arrangement.SpaceBetween) {
+            repeat(2) { Box(Modifier.width(3.dp).height(3.dp).background(colour, RoundedCornerShape(1.5.dp))) }
+        }
+    }
 }
 
 /** A day with weight, food, notes or side effects recorded against it. */

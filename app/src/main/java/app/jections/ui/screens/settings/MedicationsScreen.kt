@@ -15,8 +15,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -62,15 +65,27 @@ fun MedicationsScreen(vm: MainViewModel, nav: Nav) {
     ScreenScaffold(
         title = stringResource(R.string.settings_medications),
         onBack = nav::back,
-        floatingActionButton = {
-            ExtendedFloatingActionButton(onClick = { nav.go(Routes.editMedication(0)) }, icon = { Icon(Icons.Default.Add, null) },
-                text = { Text(stringResource(R.string.medications_add)) })
+        // Add sits in the app bar, not on a floating button. These three screens are lists whose
+        // rows carry their own controls at the right edge, which is exactly where a floating button
+        // lands: on first sight of a full list it covered the bottom row's switch and overflow, and
+        // the only way to reach them was to scroll -- a gesture whose whole purpose was to move a
+        // button out of the way. Hiding it on scroll helped and did not fix the view the screen
+        // opens on. In the bar the action is always reachable and never on top of anything.
+        //
+        // Summary and Shots keep their floating button: logging a shot is the app's primary action
+        // and those rows have nothing at their right edge to cover.
+        actions = {
+            IconButton(onClick = { nav.go(Routes.editMedication(0)) }) {
+                Icon(Icons.Default.Add, stringResource(R.string.medications_add))
+            }
         },
         snackbarHost = { androidx.compose.material3.SnackbarHost(snackbar) },
     ) { padding ->
         val d = data ?: return@ScreenScaffold
         ContentColumn(padding) {
-            LazyColumn(contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 96.dp)) {
+            // 16dp, not 96: the 96 was clearance for a floating button that no longer sits
+            // here, and it left a screenful of list ending in a band of nothing.
+            LazyColumn(contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 16.dp)) {
                 item {
                     InfoNote(stringResource(R.string.medications_hint), Modifier.padding(16.dp))
                 }
@@ -110,24 +125,42 @@ fun MedicationsScreen(vm: MainViewModel, nav: Nav) {
                                     }
                                 }
                             }
+                            // The same anatomy as the injection sites: the one control that shows
+                            // state stays on the row, and the rest go behind one overflow. This
+                            // screen kept its three trailing buttons when Sites lost them, so two
+                            // lists doing the same job in the same settings menu no longer look
+                            // like they came from different apps -- and Delete is no longer a
+                            // mis-tap away from Edit, which was the reason for the 8dp gap below.
+                            Spacer(Modifier.width(8.dp))
                             Switch(checked = m.visible, onCheckedChange = { want ->
                                 scope.launch {
                                     if (!vm.container.catalog.setMedicationVisible(m, want)) snackbar.showSnackbar(lastVisibleMessage)
                                 }
                             })
-                            IconButton(onClick = { nav.go(Routes.editMedication(m.id)) }) {
-                                Icon(Icons.Outlined.Edit, stringResource(R.string.action_edit))
-                            }
-                            // Set apart from Edit. The two 48dp targets abutted exactly, so a
-                            // slightly low tap on Edit landed on Delete instead -- the one action
-                            // here that destroys something.
-                            Spacer(Modifier.width(8.dp))
-                            IconButton(onClick = {
-                                scope.launch {
-                                    shotCount = vm.container.catalog.shotCountForMedication(m.id)
-                                    pendingDelete = m
+                            var menu by remember { mutableStateOf(false) }
+                            Box {
+                                IconButton(onClick = { menu = true }) {
+                                    Icon(Icons.Default.MoreVert, stringResource(R.string.medications_actions, m.name))
                                 }
-                            }) { Icon(Icons.Outlined.Delete, stringResource(R.string.action_delete)) }
+                                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.action_edit)) },
+                                        leadingIcon = { Icon(Icons.Outlined.Edit, null) },
+                                        onClick = { menu = false; nav.go(Routes.editMedication(m.id)) },
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.action_delete)) },
+                                        leadingIcon = { Icon(Icons.Outlined.Delete, null) },
+                                        onClick = {
+                                            menu = false
+                                            scope.launch {
+                                                shotCount = vm.container.catalog.shotCountForMedication(m.id)
+                                                pendingDelete = m
+                                            }
+                                        },
+                                    )
+                                }
+                            }
                         }
                         HorizontalDivider()
                     }

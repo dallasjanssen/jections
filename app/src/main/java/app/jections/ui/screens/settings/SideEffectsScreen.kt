@@ -15,7 +15,6 @@ import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -66,9 +65,19 @@ fun SideEffectsScreen(vm: MainViewModel, nav: Nav) {
     ScreenScaffold(
         title = stringResource(R.string.settings_side_effects),
         onBack = nav::back,
-        floatingActionButton = {
-            ExtendedFloatingActionButton(onClick = { adding = true }, icon = { Icon(Icons.Default.Add, null) },
-                text = { Text(stringResource(R.string.side_effects_add)) })
+        // Add sits in the app bar, not on a floating button. These three screens are lists whose
+        // rows carry their own controls at the right edge, which is exactly where a floating button
+        // lands: on first sight of a full list it covered the bottom row's switch and overflow, and
+        // the only way to reach them was to scroll -- a gesture whose whole purpose was to move a
+        // button out of the way. Hiding it on scroll helped and did not fix the view the screen
+        // opens on. In the bar the action is always reachable and never on top of anything.
+        //
+        // Summary and Shots keep their floating button: logging a shot is the app's primary action
+        // and those rows have nothing at their right edge to cover.
+        actions = {
+            IconButton(onClick = { adding = true }) {
+                Icon(Icons.Default.Add, stringResource(R.string.side_effects_add))
+            }
         },
     ) { padding ->
         val d = data ?: return@ScreenScaffold
@@ -77,7 +86,9 @@ fun SideEffectsScreen(vm: MainViewModel, nav: Nav) {
         val fmt = rememberFmt()
         val monthFmt = remember { java.time.format.DateTimeFormatter.ofPattern("MMM yyyy") }
         ContentColumn(padding) {
-            LazyColumn(contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 96.dp)) {
+            // 16dp, not 96: the 96 was clearance for a floating button that no longer sits
+            // here, and it left a screenful of list ending in a band of nothing.
+            LazyColumn(contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 16.dp)) {
                 item { InfoNote(stringResource(R.string.side_effects_hint), Modifier.padding(16.dp)) }
                 if (trends.isNotEmpty()) {
                     item {

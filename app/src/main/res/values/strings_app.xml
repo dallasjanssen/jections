@@ -82,6 +82,9 @@
     <string name="calendar_key_planned">Planned</string>
     <string name="calendar_key_entry">Entry</string>
     <string name="results_no_site">No site recorded</string>
+    <string name="results_none_weights">No weights</string>
+    <string name="results_none_doses">No doses</string>
+    <string name="results_none_logged">None logged</string>
     <string name="results_bmi_no_height">Add height</string>
     <string name="calendar_empty_day">Nothing recorded for this day yet.</string>
     <string name="calendar_edit_day">Edit day</string>
@@ -235,6 +238,7 @@
     <string name="sites_mode_least_recent_help">Suggests whichever enabled site has gone unused the longest. Useful if you don\'t always follow the order.</string>
     <string name="sites_hint">The next site is pre-selected when you log a shot. You can always pick a different one.</string>
     <string name="shot_dose_increase">This is a step up from your last recorded dose (%1$s to %2$s). Dose changes are your prescriber&#8217;s to make, not this app&#8217;s.</string>
+    <string name="medications_actions">More actions for %1$s</string>
     <string name="sites_actions">More actions for %1$s</string>
     <string name="sites_next_up">Next in rotation</string>
     <string name="sites_unknown_note">Never suggested</string>

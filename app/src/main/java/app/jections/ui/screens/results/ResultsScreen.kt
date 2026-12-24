@@ -279,7 +279,11 @@ private fun WeightMetricsGrid(m: app.jections.domain.WeightMetrics, d: TrackerDa
         add(Metric(changeLabel, fmt.weightChange(m.changeKg, s.weightUnit)))
         if (ResultsMetric.PERCENT !in hidden) add(Metric(stringResource(R.string.results_percent_change), fmt.percent(m.percentChange)))
         if (ResultsMetric.AVG_PER_WEEK !in hidden) {
-            add(Metric(stringResource(R.string.results_avg_week), m.avgChangePerWeekKg?.let { fmt.weightChange(it, s.weightUnit) } ?: "—"))
+            // The last dash on this screen. A rate needs two weights at different times; with
+            // fewer, say so.
+            add(Metric(stringResource(R.string.results_avg_week),
+                m.avgChangePerWeekKg?.let { fmt.weightChange(it, s.weightUnit) }
+                    ?: stringResource(R.string.results_none_weights)))
         }
         if (ResultsMetric.BMI !in hidden) {
             // BMI needs a height, and the app cannot infer one. A bare dash said only that
@@ -392,16 +396,31 @@ private fun StatsTable(stats: List<GroupStats>, d: TrackerData, showSeverity: Bo
     // and at any font scale.
     Column {
         stats.forEach { g ->
+            // Every absent figure says what is absent. A bare em-dash was used for all of them,
+            // and reviewers read it three ways -- a broken row, a zero, and a value of "minus" --
+            // which is three more than it was meant to say. "No weights" and "None logged" are
+            // facts about the record; a dash is a fact about the renderer.
+            val noWeights = stringResource(R.string.results_none_weights)
             val cells = buildList {
-                add(stringResource(R.string.results_col_shots) to g.shots.toString())
-                add(stringResource(R.string.results_col_days) to fmt.number(g.daysActive, 1))
-                if (avgDose != null) add(stringResource(R.string.results_col_avg_dose) to (avgDose[g.key]?.let { fmt.dose(it) } ?: "—"))
-                if (showWeight) {
-                    add(stringResource(R.string.results_col_per_week) to (g.avgChangePerWeekKg?.let { fmt.weightChange(it, unit) } ?: "—"))
-                    add(stringResource(R.string.results_col_total) to (g.totalChangeKg?.let { fmt.weightChange(it, unit) } ?: "—"))
-                    add(stringResource(R.string.results_col_percent) to (g.percentChange?.let { fmt.percent(it) } ?: "—"))
+                add(Cell(stringResource(R.string.results_col_shots), g.shots.toString()))
+                add(Cell(stringResource(R.string.results_col_days), fmt.number(g.daysActive, 1)))
+                if (avgDose != null) {
+                    add(cellOrNote(stringResource(R.string.results_col_avg_dose),
+                        avgDose[g.key]?.let { fmt.dose(it) }, stringResource(R.string.results_none_doses)))
                 }
-                if (showSeverity) add(stringResource(R.string.results_col_severity) to (g.avgSideEffectSeverity?.let { fmt.number(it, 1) } ?: "—"))
+                if (showWeight) {
+                    add(cellOrNote(stringResource(R.string.results_col_per_week),
+                        g.avgChangePerWeekKg?.let { fmt.weightChange(it, unit) }, noWeights))
+                    add(cellOrNote(stringResource(R.string.results_col_total),
+                        g.totalChangeKg?.let { fmt.weightChange(it, unit) }, noWeights))
+                    add(cellOrNote(stringResource(R.string.results_col_percent),
+                        g.percentChange?.let { fmt.percent(it) }, noWeights))
+                }
+                if (showSeverity) {
+                    add(cellOrNote(stringResource(R.string.results_col_severity),
+                        g.avgSideEffectSeverity?.let { fmt.number(it, 1) },
+                        stringResource(R.string.results_none_logged)))
+                }
             }
             Row(Modifier.padding(top = 10.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 app.jections.ui.components.ColorDot(g.colorHex)
@@ -410,11 +429,18 @@ private fun StatsTable(stats: List<GroupStats>, d: TrackerData, showSeverity: Bo
             }
             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(20.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                cells.forEach { (label, value) ->
+                cells.forEach { cell ->
                     Column {
-                        Text(label, style = MaterialTheme.typography.bodySmall,
+                        Text(cell.label, style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text(value, style = MaterialTheme.typography.bodyLarge)
+                        // A note is set in the label's weight and colour, so a row of figures is
+                        // still scannable as figures and the gaps do not pose as data.
+                        if (cell.isNote) {
+                            Text(cell.value, style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        } else {
+                            Text(cell.value, style = MaterialTheme.typography.bodyLarge)
+                        }
                     }
                 }
             }
@@ -429,16 +455,14 @@ private fun StatsTable(stats: List<GroupStats>, d: TrackerData, showSeverity: Bo
     }
 }
 
-@Composable
-private fun HeaderCell(text: String, width: androidx.compose.ui.unit.Dp) {
-    Text(text, Modifier.width(width), style = MaterialTheme.typography.labelMedium, maxLines = 2,
-        color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Start)
-}
+/**
+ * One figure of a group's block. [isNote] marks a gap named in words rather than a value, so the
+ * two can be told apart by eye without reading them.
+ */
+private data class Cell(val label: String, val value: String, val isNote: Boolean = false)
 
-@Composable
-private fun Cell(text: String, width: androidx.compose.ui.unit.Dp) {
-    Text(text, Modifier.width(width), style = MaterialTheme.typography.bodyMedium)
-}
+private fun cellOrNote(label: String, value: String?, note: String) =
+    if (value != null) Cell(label, value) else Cell(label, note, isNote = true)
 
 @Composable
 private fun NotEnoughData() {
