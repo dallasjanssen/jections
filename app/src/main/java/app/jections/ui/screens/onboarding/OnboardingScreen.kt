@@ -27,7 +27,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -50,6 +49,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.jections.ui.components.SelectableChip
 import app.jections.R
 import app.jections.data.ReminderSettings
 import app.jections.domain.FluidUnit
@@ -168,7 +168,7 @@ fun OnboardingScreen(vm: MainViewModel, onDone: () -> Unit) {
                             Spacer(Modifier.height(16.dp))
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 data?.medications.orEmpty().forEach { m ->
-                                    FilterChip(medicationId == m.id, { medicationId = m.id; doseMg = null }, label = { Text(m.name) })
+                                    SelectableChip(medicationId == m.id, { medicationId = m.id; doseMg = null }, label = { Text(m.name) })
                                 }
                             }
                             medicationId?.let { id ->
@@ -177,7 +177,7 @@ fun OnboardingScreen(vm: MainViewModel, onDone: () -> Unit) {
                                 Spacer(Modifier.height(8.dp))
                                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     data?.dosesFor(id).orEmpty().forEach { dose ->
-                                        FilterChip(doseMg == dose.strengthMg, { doseMg = dose.strengthMg }, label = { Text(fmt.dose(dose.strengthMg)) })
+                                        SelectableChip(doseMg == dose.strengthMg, { doseMg = dose.strengthMg }, label = { Text(fmt.dose(dose.strengthMg)) })
                                     }
                                 }
                             }

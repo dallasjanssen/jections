@@ -19,7 +19,6 @@ import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.Button
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -40,6 +39,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.jections.ui.components.SelectableChip
 import app.jections.R
 import app.jections.data.Accent
 import app.jections.data.AppIcon
@@ -91,7 +91,7 @@ fun ScheduleScreen(vm: MainViewModel, nav: Nav) {
                 Spacer(Modifier.height(8.dp))
                 FlowRow(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
                     listOf(1, 7, 14, 28).forEach { days ->
-                        FilterChip(settings.daysBetweenShots == days, { vm.updateSettings { it.copy(daysBetweenShots = days) } },
+                        SelectableChip(settings.daysBetweenShots == days, { vm.updateSettings { it.copy(daysBetweenShots = days) } },
                             label = { Text(pluralStringResource(R.plurals.schedule_preset_days, days, days)) })
                     }
                 }
@@ -247,7 +247,7 @@ fun AppearanceScreen(vm: MainViewModel, nav: Nav) {
                             val supportsDynamic = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S
                             if (a != Accent.SYSTEM || supportsDynamic) {
                                 val dotHex = if (a == Accent.SYSTEM) MaterialTheme.colorScheme.primary.toHex() else a.seed().toHex()
-                                FilterChip(settings.accent == a, { vm.updateSettings { it.copy(accent = a) } },
+                                SelectableChip(settings.accent == a, { vm.updateSettings { it.copy(accent = a) } },
                                     label = { Text(stringResource(accentLabel(a))) },
                                     leadingIcon = { ColorDot(hex = dotHex, size = 12.dp) })
                             }

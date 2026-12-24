@@ -14,7 +14,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.Timeline
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -33,6 +32,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.jections.ui.components.SelectableChip
 import app.jections.R
 import app.jections.core.LevelCharts
 import app.jections.ui.MainViewModel
@@ -84,7 +84,7 @@ fun LevelsScreen(vm: MainViewModel, nav: Nav) {
                     Spacer(Modifier.height(8.dp))
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         d.chartableTypeIds.forEach { id ->
-                            FilterChip(selected = id == selectedType, onClick = { typeId = id },
+                            SelectableChip(selected = id == selectedType, onClick = { typeId = id },
                                 label = { Text(d.typesById[id]?.name.orEmpty()) })
                         }
                     }

@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -37,6 +36,7 @@ import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.jections.ui.components.SelectableChip
 import app.jections.R
 import app.jections.reminders.ReminderScheduler
 import app.jections.ui.MainViewModel
@@ -127,7 +127,7 @@ fun NotificationsScreen(vm: MainViewModel, nav: Nav) {
                     SectionHeader(stringResource(R.string.notifications_lead))
                     FlowRow(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         leadTimes.forEach { minutes ->
-                            FilterChip(r.leadTimeMinutes == minutes, {
+                            SelectableChip(r.leadTimeMinutes == minutes, {
                                 scope.launch { vm.container.settings.updateReminder { it.copy(leadTimeMinutes = minutes) } }
                             }, label = {
                                 Text(when {

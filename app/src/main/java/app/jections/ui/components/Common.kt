@@ -38,6 +38,9 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.SelectableChipColors
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -283,6 +286,38 @@ fun SectionHeader(text: String, horizontalPadding: Dp = 16.dp) {
     )
 }
 
+/**
+ * A filter chip whose selected state is carried by an outline as well as a fill. The fill alone
+ * sat at about 1.1:1 against the surface in the light theme, so on several screens there was no
+ * visible difference between a selected chip and an unselected one.
+ */
+@Composable
+fun SelectableChip(
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    colors: SelectableChipColors = FilterChipDefaults.filterChipColors(),
+    leadingIcon: @Composable (() -> Unit)? = null,
+    label: @Composable () -> Unit,
+) {
+    FilterChip(
+        selected = selected,
+        onClick = onClick,
+        label = label,
+        modifier = modifier,
+        enabled = enabled,
+        colors = colors,
+        leadingIcon = leadingIcon,
+        border = FilterChipDefaults.filterChipBorder(
+            enabled = enabled,
+            selected = selected,
+            selectedBorderColor = MaterialTheme.colorScheme.primary,
+            selectedBorderWidth = 2.dp,
+        ),
+    )
+}
+
 @Composable
 fun <T> SegmentedSelector(options: List<T>, selected: T, label: @Composable (T) -> String, onSelect: (T) -> Unit, modifier: Modifier = Modifier) {
     SingleChoiceSegmentedButtonRow(modifier.fillMaxWidth()) {
@@ -291,7 +326,10 @@ fun <T> SegmentedSelector(options: List<T>, selected: T, label: @Composable (T) 
                 selected = o == selected,
                 onClick = { onSelect(o) },
                 shape = SegmentedButtonDefaults.itemShape(i, options.size),
-                icon = {},
+                // Material's check mark, restored. It was suppressed to save width, which left the
+                // selected segment marked by fill alone -- measured at 1.6:1 on dark and 1.1:1 on
+                // light, well under the 3:1 a non-text indicator needs, and invisible to anyone who
+                // cannot separate the two greens.
             ) { Text(label(o), maxLines = 1) }
         }
     }

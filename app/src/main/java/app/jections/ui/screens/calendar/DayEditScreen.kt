@@ -20,7 +20,6 @@ import androidx.compose.material3.Button
 import androidx.compose.foundation.background
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -42,6 +41,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.jections.ui.components.SelectableChip
 import app.jections.R
 import app.jections.data.DayEntry
 import app.jections.data.db.DayRecordEntity
@@ -209,7 +209,7 @@ fun DayEditScreen(date: LocalDate, vm: MainViewModel, nav: Nav) {
                 val defs = d.sideEffectDefs.filter { it.visible || effects.containsKey(it.name) }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     defs.forEach { def ->
-                        FilterChip(
+                        SelectableChip(
                             selected = effects.containsKey(def.name),
                             onClick = {
                                 effects = if (effects.containsKey(def.name)) effects - def.name else effects + (def.name to 5)

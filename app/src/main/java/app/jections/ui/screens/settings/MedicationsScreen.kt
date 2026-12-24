@@ -112,6 +112,10 @@ fun MedicationsScreen(vm: MainViewModel, nav: Nav) {
                             IconButton(onClick = { nav.go(Routes.editMedication(m.id)) }) {
                                 Icon(Icons.Outlined.Edit, stringResource(R.string.action_edit))
                             }
+                            // Set apart from Edit. The two 48dp targets abutted exactly, so a
+                            // slightly low tap on Edit landed on Delete instead -- the one action
+                            // here that destroys something.
+                            Spacer(Modifier.width(8.dp))
                             IconButton(onClick = {
                                 scope.launch {
                                     shotCount = vm.container.catalog.shotCountForMedication(m.id)

@@ -13,7 +13,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -30,6 +29,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.jections.ui.components.SelectableChip
 import app.jections.R
 import app.jections.ui.MainViewModel
 import app.jections.ui.components.ConfirmDialog
@@ -72,7 +72,7 @@ fun AllRecordsScreen(vm: MainViewModel, nav: Nav) {
                         Spacer(Modifier.width(8.dp))
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             RecordFilter.entries.forEach { f ->
-                                FilterChip(filter == f, { filter = f; selected = emptySet() }, label = { Text(stringResource(filterLabel(f))) })
+                                SelectableChip(filter == f, { filter = f; selected = emptySet() }, label = { Text(stringResource(filterLabel(f))) })
                             }
                         }
                     }

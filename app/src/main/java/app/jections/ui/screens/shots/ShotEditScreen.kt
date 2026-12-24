@@ -27,7 +27,6 @@ import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -53,6 +52,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import app.jections.ui.components.SelectableChip
 import app.jections.R
 import app.jections.data.db.InjectionSiteEntity
 import app.jections.ui.components.ColorDot
@@ -157,14 +157,14 @@ fun ShotEditScreen(shotId: Long?, planned: Boolean, copyFrom: Long?, initialDate
                     val doses = f.medicationId?.let { d.dosesFor(it) }.orEmpty()
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         doses.forEach { dose ->
-                            FilterChip(
+                            SelectableChip(
                                 selected = f.presetMg == dose.strengthMg,
                                 onClick = { vm.update { it.copy(presetMg = dose.strengthMg, customMg = "") } },
                                 label = { Text(fmt.dose(dose.strengthMg)) },
                                 leadingIcon = { ColorDot(dose.colorHex) },
                             )
                         }
-                        FilterChip(
+                        SelectableChip(
                             selected = f.presetMg == null,
                             onClick = { vm.update { it.copy(presetMg = null) } },
                             label = { Text(stringResource(R.string.shot_custom_dose)) },
@@ -185,7 +185,7 @@ fun ShotEditScreen(shotId: Long?, planned: Boolean, copyFrom: Long?, initialDate
                     }
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         d.sites.sortedBy { it.sortOrder }.forEach { site ->
-                            FilterChip(
+                            SelectableChip(
                                 selected = f.siteId == site.id,
                                 onClick = {
                                     if (!site.visible) disabledSite = site

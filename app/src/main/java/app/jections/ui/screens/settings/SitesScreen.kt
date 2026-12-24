@@ -132,6 +132,9 @@ fun SitesScreen(vm: MainViewModel, nav: Nav) {
                                 scope.launch { vm.container.catalog.reorderSites(ordered.toMutableList().also { it.add(index + 1, it.removeAt(index)) }) }
                             }) { Icon(Icons.Default.KeyboardArrowDown, stringResource(R.string.action_move_down)) }
                             IconButton(onClick = { editing = site }) { Icon(Icons.Outlined.Edit, stringResource(R.string.action_edit)) }
+                            // Apart from the rest: the reorder arrows invite repeated taps, and
+                            // Delete abutted them with no gap at all.
+                            if (!site.isBuiltIn) Spacer(Modifier.width(8.dp))
                             if (!site.isBuiltIn) IconButton(onClick = {
                                 scope.launch { deleteShotCount = vm.container.catalog.shotCountForSite(site.id); pendingDelete = site }
                             }) { Icon(Icons.Outlined.Delete, stringResource(R.string.action_delete)) }
