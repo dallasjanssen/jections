@@ -1,8 +1,8 @@
-# Tidemark
+# Jections: GLP-1 Shot Tracker
 
 A private, offline GLP-1 shot and progress journal for Android.
 
-Tidemark logs injections (medication, dose, site, pain, notes), daily weight, nutrition, water and
+Jections logs injections (medication, dose, site, pain, notes), daily weight, nutrition, water and
 side effects, estimates how much medication is in your body from published pharmacokinetics, manages
 injection-site rotation, and turns all of it into charts, widgets, a reminder and shareable reports.
 
@@ -60,7 +60,7 @@ echo "sdk.dir=$HOME/Library/Android/sdk" > local.properties   # or set ANDROID_H
 ```
 
 The debug APK lands in `app/build/outputs/apk/debug/`. Debug builds use the
-`app.tidemark.debug` application id so they install alongside a release build.
+`app.jections.debug` application id so they install alongside a release build.
 
 ### Release signing
 
@@ -70,12 +70,12 @@ repository root (it is git-ignored):
 ```properties
 storeFile=/absolute/path/to/release.jks
 storePassword=…
-keyAlias=tidemark
+keyAlias=jections
 keyPassword=…
 ```
 
-Or set `TIDEMARK_STOREFILE`, `TIDEMARK_STOREPASSWORD`, `TIDEMARK_KEYALIAS` and
-`TIDEMARK_KEYPASSWORD` in the environment, which suits CI. Then:
+Or set `JECTIONS_STOREFILE`, `JECTIONS_STOREPASSWORD`, `JECTIONS_KEYALIAS` and
+`JECTIONS_KEYPASSWORD` in the environment, which suits CI. Then:
 
 ```bash
 ./gradlew assembleRelease     # or bundleRelease for an AAB
@@ -86,7 +86,7 @@ Release builds are minified and resource-shrunk with R8.
 ## Project layout
 
 ```
-app/src/main/java/app/tidemark/
+app/src/main/java/app/jections/
 ├── domain/          Pure Kotlin: PK model, units, validators, rotation, schedule, analytics
 ├── data/            Room entities and DAOs, repositories, settings, seed catalog, backup
 ├── core/            TrackerData snapshot and chart builders shared by screens, PDF and widgets
@@ -110,7 +110,7 @@ app/src/main/java/app/tidemark/
 
 ## Health disclaimer
 
-Tidemark is a personal journal, not a medical device. Medication levels are estimates calculated
+Jections is a personal journal, not a medical device. Medication levels are estimates calculated
 from published population averages and can differ substantially from what is actually in your body.
 Never change a dose based on this app. Talk to your prescriber about your treatment.
 

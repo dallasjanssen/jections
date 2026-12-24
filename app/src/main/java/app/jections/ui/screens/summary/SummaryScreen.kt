@@ -1,0 +1,256 @@
+package app.jections.ui.screens.summary
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material.icons.outlined.Vaccines
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.jections.R
+import app.jections.core.LevelCharts
+import app.jections.core.TrackerData
+import app.jections.data.SummarySection
+import app.jections.domain.DueState
+import app.jections.domain.Results
+import app.jections.ui.MainViewModel
+import app.jections.ui.components.ChartView
+import app.jections.ui.components.ContentColumn
+import app.jections.ui.components.EmptyState
+import app.jections.ui.components.ScreenScaffold
+import app.jections.ui.components.SectionCard
+import app.jections.ui.components.WeightInput
+import app.jections.ui.nav.Nav
+import app.jections.ui.nav.Routes
+import app.jections.ui.rememberFmt
+import app.jections.ui.screens.shots.ShotRow
+import java.time.LocalDate
+
+@Composable
+fun SummaryScreen(vm: MainViewModel, nav: Nav) {
+    val data by vm.data.collectAsStateWithLifecycle()
+    ScreenScaffold(
+        title = stringResource(R.string.app_name),
+        onBack = null,
+        actions = {
+            IconButton(onClick = { nav.go(Routes.SUMMARY_SETTINGS) }) {
+                Icon(Icons.Outlined.Tune, stringResource(R.string.summary_customize))
+            }
+        },
+        floatingActionButton = {
+            ExtendedFloatingActionButton(
+                onClick = { nav.go(Routes.newShot()) },
+                icon = { Icon(Icons.Default.Add, null) },
+                text = { Text(stringResource(R.string.action_log_shot)) },
+            )
+        },
+    ) { padding ->
+        val d = data ?: return@ScreenScaffold
+        ContentColumn(padding) {
+            LazyColumn(
+                Modifier.fillMaxWidth(),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp, 4.dp, 16.dp, 96.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                if (d.shots.isEmpty()) item {
+                    SectionCard(null) {
+                        EmptyState(
+                            Icons.Outlined.Vaccines,
+                            stringResource(R.string.summary_welcome_title),
+                            stringResource(R.string.summary_welcome_body),
+                            actionLabel = stringResource(R.string.action_log_shot),
+                            onAction = { nav.go(Routes.newShot()) },
+                        )
+                        TextButton(onClick = { nav.go(Routes.newShot(planned = true)) }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                            Text(stringResource(R.string.summary_plan_first))
+                        }
+                    }
+                }
+                val visible = d.settings.orderedSummary().filter { it !in d.settings.summaryHidden }
+                items(visible, key = { it.name }) { section ->
+                    when (section) {
+                        SummarySection.TODAY -> TodayCard(d, vm, nav)
+                        SummarySection.NEXT_SHOT -> NextShotCard(d, vm, nav)
+                        SummarySection.LEVELS -> LevelsCard(d, nav)
+                        SummarySection.RESULTS -> ResultsCard(d, nav)
+                        SummarySection.HISTORY -> HistoryCard(d, nav)
+                    }
+                }
+                item {
+                    Text(stringResource(R.string.disclaimer_short), style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(4.dp))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TodayCard(d: TrackerData, vm: MainViewModel, nav: Nav) {
+    val fmt = rememberFmt()
+    val today = LocalDate.now()
+    val rec = d.recordsByDate[today.toString()]
+    val effects = d.effectsByDate[today.toString()].orEmpty()
+    SectionCard(stringResource(R.string.summary_today), onClick = { nav.go(Routes.day(today)) }) {
+        if (rec?.weightKg != null) {
+            Text(stringResource(R.string.summary_today_weight, fmt.weight(rec.weightKg, d.settings.weightUnit)),
+                style = MaterialTheme.typography.bodyLarge)
+        } else {
+            var kg by remember { mutableStateOf<Double?>(null) }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                WeightInput(kg, d.settings.weightUnit, { kg = it }, Modifier.weight(1f), label = stringResource(R.string.field_weight_today))
+                Spacer(Modifier.width(8.dp))
+                FilledTonalButton(onClick = { kg?.let { vm.saveWeight(today, it) } }, enabled = kg != null) {
+                    Text(stringResource(R.string.action_save))
+                }
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(
+            if (effects.isEmpty()) stringResource(R.string.summary_today_no_effects)
+            else effects.joinToString(" · ") { "${it.name} ${it.severity}/10" },
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        TextButton(onClick = { nav.go(Routes.day(today)) }) { Text(stringResource(R.string.summary_open_today)) }
+    }
+}
+
+@Composable
+private fun NextShotCard(d: TrackerData, vm: MainViewModel, nav: Nav) {
+    val fmt = rememberFmt()
+    val haptics = LocalHapticFeedback.current
+    val now = System.currentTimeMillis()
+    val next = d.nextShot(now) ?: return
+    val planned = next.plannedShotId?.let { id -> d.shots.firstOrNull { it.id == id } }
+    val color = when (next.state) {
+        DueState.PAST_DUE -> MaterialTheme.colorScheme.error
+        DueState.SHOT_DAY -> MaterialTheme.colorScheme.primary
+        DueState.UPCOMING -> MaterialTheme.colorScheme.onSurface
+    }
+    SectionCard(null) {
+        Text(fmt.dueHeadline(next), style = MaterialTheme.typography.headlineSmall, color = color)
+        Text(fmt.dueDetail(next, now), style = MaterialTheme.typography.bodyLarge)
+        if (planned != null) {
+            Text(stringResource(R.string.summary_planned_dose, planned.medicationName, fmt.dose(planned.dosageStrengthMg)),
+                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Spacer(Modifier.height(12.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (planned != null) {
+                Button(onClick = {
+                    if (d.settings.haptics) haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+                    vm.markTaken(planned.id)
+                }) { Text(stringResource(R.string.action_mark_taken)) }
+                OutlinedButton(onClick = { nav.go(Routes.editShot(planned.id)) }) { Text(stringResource(R.string.action_edit)) }
+            } else {
+                Button(onClick = { nav.go(Routes.newShot()) }) { Text(stringResource(R.string.action_log_shot)) }
+                OutlinedButton(onClick = { nav.go(Routes.newShot(planned = true)) }) { Text(stringResource(R.string.summary_plan_shot)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LevelsCard(d: TrackerData, nav: Nav) {
+    if (d.taken.isEmpty()) return
+    val fmt = rememberFmt()
+    val now = System.currentTimeMillis()
+    val typeId = d.defaultTypeId
+    val summary = d.engine.summary(d.events(typeId), now)
+    val color = MaterialTheme.colorScheme.primary.toArgb()
+    val spec = remember(d, typeId, color) {
+        LevelCharts.spec(d, typeId, now - 28 * 86_400_000L, now + 7 * 86_400_000L, now, color,
+            formatX = { fmt.shortDate(fmt.localDate(it)) }, formatY = { fmt.number(it, 1) }, maxPoints = 240)
+    }
+    SectionCard(stringResource(R.string.summary_levels), onClick = { nav.go(Routes.LEVELS) }) {
+        Row(verticalAlignment = Alignment.Bottom) {
+            Text(fmt.level(summary.currentMg), style = MaterialTheme.typography.displaySmall, maxLines = 1)
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(R.string.levels_estimated_now, d.typesById[typeId]?.name.orEmpty()),
+                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false).padding(bottom = 6.dp))
+        }
+        ChartView(spec, stringResource(R.string.levels_chart_description, fmt.level(summary.currentMg)), height = 140.dp,
+            describe = { x, y -> fmt.dateTime(x) + " · " + fmt.level(y) })
+        Spacer(Modifier.height(6.dp))
+        Text(stringResource(R.string.disclaimer_short), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun ResultsCard(d: TrackerData, nav: Nav) {
+    val fmt = rememberFmt()
+    val s = d.settings
+    val start = s.weightStartKg?.let { kg ->
+        s.weightStartDate?.let { runCatching { LocalDate.parse(it) }.getOrNull() }?.let { app.jections.domain.WeightPoint(it, kg) }
+    }
+    val m = Results.weightMetrics(d.weightsUpTo(LocalDate.now()), start, s.goalWeightKg, s.heightInches)
+    SectionCard(stringResource(R.string.summary_results), onClick = { nav.tab(Routes.RESULTS) }) {
+        if (m == null) {
+            Text(stringResource(R.string.summary_results_empty), style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            return@SectionCard
+        }
+        Row {
+            Column(Modifier.weight(1f)) {
+                Text(fmt.weight(m.currentKg, s.weightUnit), style = MaterialTheme.typography.headlineSmall, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                Text(stringResource(R.string.results_current), style = MaterialTheme.typography.bodySmall)
+            }
+            Column(Modifier.weight(1f)) {
+                Text(fmt.weightChange(m.changeKg, s.weightUnit), style = MaterialTheme.typography.headlineSmall, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                Text(stringResource(R.string.results_total_change), style = MaterialTheme.typography.bodySmall)
+            }
+        }
+        m.goalProgress?.let { p ->
+            Spacer(Modifier.height(12.dp))
+            LinearProgressIndicator(progress = { p.toFloat() }, modifier = Modifier.fillMaxWidth())
+            Text(stringResource(R.string.results_goal_progress, fmt.percent(p * 100), fmt.weight(m.goalKg!!, s.weightUnit)),
+                style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp))
+        }
+    }
+}
+
+@Composable
+private fun HistoryCard(d: TrackerData, nav: Nav) {
+    if (d.shots.isEmpty()) return
+    SectionCard(stringResource(R.string.summary_history), trailing = {
+        TextButton(onClick = { nav.tab(Routes.SHOTS) }) { Text(stringResource(R.string.action_view_all)) }
+    }) {
+        d.shots.sortedByDescending { it.occurredAtEpochMs }.take(3).forEach { shot ->
+            ShotRow(shot, d, onClick = { nav.go(Routes.editShot(shot.id)) })
+        }
+    }
+}

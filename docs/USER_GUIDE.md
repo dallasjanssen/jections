@@ -1,4 +1,4 @@
-# Using Tidemark
+# Using Jections
 
 ## First run
 
@@ -86,7 +86,7 @@ so the reminder arrives on time.
 
 ## Widgets
 
-Long-press your home screen, choose **Widgets**, and find Tidemark:
+Long-press your home screen, choose **Widgets**, and find Jections:
 
 - **Next shot** — countdown, with a button to mark a planned shot taken.
 - **Estimated level** — the current number with a small chart.
@@ -102,7 +102,7 @@ anywhere, and uninstalling it deletes everything.
   changing phone.
 - **Restore from a backup** — *Merge* keeps what you have and adds what's missing; *Replace* clears
   this device and restores the file exactly. **Exports from other GLP-1 trackers work here too**,
-  including `.shotsyjson` files — Tidemark works out which kind of file it is and matches the
+  including `.shotsyjson` files — Jections works out which kind of file it is and matches the
   medications and injection sites to yours. Anything it had to create, and anything it had no place
   to store, is listed when the restore finishes.
 - **CSV exports** — shots and daily metrics, for spreadsheets.

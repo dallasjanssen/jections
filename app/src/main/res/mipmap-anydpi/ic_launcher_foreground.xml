@@ -1,7 +1,7 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
     <!--
-      Tidemark: a droplet above a tide line, marking a level. Original artwork, drawn as paths so
+      Jections: a droplet above a tide line, marking a level. Original artwork, drawn as paths so
       it scales cleanly and needs no bitmaps.
     -->
     <group android:translateX="0" android:translateY="0">

@@ -1,0 +1,261 @@
+package app.jections.ui.screens.shots
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CalendarToday
+import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.Button
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ExposedDropdownMenuAnchorType
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TimePicker
+import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.material3.rememberTimePickerState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import app.jections.R
+import app.jections.data.db.InjectionSiteEntity
+import app.jections.ui.components.ColorDot
+import app.jections.ui.components.ConfirmDialog
+import app.jections.ui.components.ContentColumn
+import app.jections.ui.components.InfoNote
+import app.jections.ui.components.NumberField
+import app.jections.ui.components.ScreenScaffold
+import app.jections.ui.components.SectionHeader
+import app.jections.ui.components.SegmentedSelector
+import app.jections.ui.components.errorText
+import app.jections.ui.nav.Nav
+import app.jections.ui.nav.Routes
+import app.jections.ui.rememberFmt
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneOffset
+
+@Composable
+fun ShotEditScreen(shotId: Long?, planned: Boolean, copyFrom: Long?, initialDate: LocalDate? = null, nav: Nav) {
+    val vm: ShotEditViewModel = viewModel(factory = ShotEditViewModel.Factory)
+    LaunchedEffect(Unit) { vm.init(shotId, planned, copyFrom, initialDate) }
+    val f by vm.form.collectAsStateWithLifecycle()
+    val fmt = rememberFmt()
+    LaunchedEffect(f.saved) { if (f.saved) nav.back() }
+    var confirmDelete by remember { mutableStateOf(false) }
+    var showDate by remember { mutableStateOf(false) }
+    var showTime by remember { mutableStateOf(false) }
+    var disabledSite by remember { mutableStateOf<InjectionSiteEntity?>(null) }
+
+    ScreenScaffold(
+        title = stringResource(if (f.id == 0L) (if (f.wasTaken) R.string.shot_new_title else R.string.shot_plan_title) else R.string.shot_edit_title),
+        onBack = nav::back,
+        actions = {
+            if (f.id != 0L) {
+                IconButton(onClick = { nav.back(); nav.go(Routes.copyShot(f.id)) }) {
+                    Icon(Icons.Outlined.ContentCopy, stringResource(R.string.action_take_again))
+                }
+                IconButton(onClick = { confirmDelete = true }) { Icon(Icons.Outlined.Delete, stringResource(R.string.action_delete)) }
+            }
+        },
+    ) { padding ->
+        val d = vm.data
+        if (!f.loaded || d == null) return@ScreenScaffold
+        ContentColumn(padding) {
+            Column(Modifier.verticalScroll(rememberScrollState()).imePadding().padding(16.dp)) {
+                SegmentedSelector(
+                    listOf(true, false), f.wasTaken,
+                    label = { stringResource(if (it) R.string.shot_taken else R.string.shot_planned) },
+                    onSelect = { taken -> vm.setTaken(taken) },
+                )
+                Spacer(Modifier.height(16.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    AssistChip(onClick = { showDate = true }, label = { Text(fmt.date(f.date)) },
+                        leadingIcon = { Icon(Icons.Outlined.CalendarToday, null) })
+                    AssistChip(onClick = { showTime = true },
+                        label = { Text(fmt.time(f.date.atTime(f.time).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli())) },
+                        leadingIcon = { Icon(Icons.Outlined.Schedule, null) })
+                }
+                errorText(f.errors["time"])?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+
+                SectionHeader(stringResource(R.string.field_medication), horizontalPadding = 0.dp)
+                val meds = d.medications.filter { it.visible || it.id == f.medicationId }
+                var expanded by remember { mutableStateOf(false) }
+                val selectedMed = f.medicationId?.let { d.medicationsById[it] }
+                ExposedDropdownMenuBox(expanded, { expanded = it }) {
+                    OutlinedTextField(
+                        value = selectedMed?.name ?: f.originalMedicationName?.let { stringResource(R.string.shot_med_deleted, it) } ?: "",
+                        onValueChange = {}, readOnly = true,
+                        label = { Text(stringResource(R.string.field_medication)) },
+                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) },
+                        isError = f.errors["medication"] != null,
+                        modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable).fillMaxWidth(),
+                    )
+                    ExposedDropdownMenu(expanded, { expanded = false }) {
+                        meds.forEach { m ->
+                            DropdownMenuItem(text = { Text(m.name) }, onClick = { vm.selectMedication(m.id); expanded = false })
+                        }
+                    }
+                }
+
+                SectionHeader(stringResource(R.string.field_dose), horizontalPadding = 0.dp)
+                val doses = f.medicationId?.let { d.dosesFor(it) }.orEmpty()
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    doses.forEach { dose ->
+                        FilterChip(
+                            selected = f.presetMg == dose.strengthMg,
+                            onClick = { vm.update { it.copy(presetMg = dose.strengthMg, customMg = "") } },
+                            label = { Text(fmt.dose(dose.strengthMg)) },
+                            leadingIcon = { ColorDot(dose.colorHex) },
+                        )
+                    }
+                    FilterChip(
+                        selected = f.presetMg == null,
+                        onClick = { vm.update { it.copy(presetMg = null) } },
+                        label = { Text(stringResource(R.string.shot_custom_dose)) },
+                    )
+                }
+                if (f.presetMg == null) {
+                    NumberField(f.customMg, { v -> vm.update { it.copy(customMg = v) } }, stringResource(R.string.field_dose_mg),
+                        Modifier.fillMaxWidth(), suffix = stringResource(R.string.unit_mg), error = errorText(f.errors["dose"]))
+                } else errorText(f.errors["dose"])?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+
+                SectionHeader(stringResource(R.string.field_site), horizontalPadding = 0.dp)
+                if (f.recommendedSiteId != null) {
+                    Text(stringResource(R.string.shot_site_recommended, d.sitesById[f.recommendedSiteId]?.name.orEmpty()),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Spacer(Modifier.height(4.dp))
+                }
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    d.sites.sortedBy { it.sortOrder }.forEach { site ->
+                        FilterChip(
+                            selected = f.siteId == site.id,
+                            onClick = {
+                                if (!site.visible) disabledSite = site
+                                else vm.update { it.copy(siteId = if (it.siteId == site.id) null else site.id) }
+                            },
+                            label = { Text(site.name) },
+                            leadingIcon = site.colorHex?.let { { ColorDot(it) } },
+                            enabled = true,
+                            colors = if (!site.visible) androidx.compose.material3.FilterChipDefaults.filterChipColors(
+                                labelColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)) else androidx.compose.material3.FilterChipDefaults.filterChipColors(),
+                        )
+                    }
+                }
+                if (f.siteId == null && f.originalSiteName != null) {
+                    Text(stringResource(R.string.shot_site_deleted, f.originalSiteName!!), style = MaterialTheme.typography.bodySmall)
+                }
+
+                if (f.wasTaken) {
+                    SectionHeader(stringResource(R.string.field_pain), horizontalPadding = 0.dp)
+                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        Text(
+                            f.painLevel?.let { stringResource(R.string.shot_pain_value, it) } ?: stringResource(R.string.shot_pain_none),
+                            Modifier.weight(1f),
+                        )
+                        if (f.painLevel != null) TextButton(onClick = { vm.update { it.copy(painLevel = null) } }) { Text(stringResource(R.string.action_clear)) }
+                    }
+                    Slider(
+                        value = (f.painLevel ?: 0).toFloat(),
+                        onValueChange = { v -> vm.update { it.copy(painLevel = v.toInt()) } },
+                        valueRange = 0f..10f, steps = 9,
+                    )
+                }
+
+                SectionHeader(stringResource(R.string.field_notes), horizontalPadding = 0.dp)
+                OutlinedTextField(
+                    value = f.notes,
+                    onValueChange = { v -> if (v.length <= 300) vm.update { it.copy(notes = v) } },
+                    modifier = Modifier.fillMaxWidth(),
+                    minLines = 2,
+                    supportingText = { Text(stringResource(R.string.notes_counter, f.notes.length, 300)) },
+                    isError = f.errors["notes"] != null,
+                )
+                if (!f.wasTaken) {
+                    Spacer(Modifier.height(8.dp))
+                    InfoNote(stringResource(R.string.shot_planned_hint))
+                }
+                Spacer(Modifier.height(16.dp))
+                Button(onClick = vm::save, enabled = !f.saving, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.action_save)) }
+                Spacer(Modifier.height(24.dp))
+            }
+        }
+    }
+
+    if (confirmDelete) ConfirmDialog(
+        stringResource(R.string.shot_delete_title), stringResource(R.string.shot_delete_body),
+        stringResource(R.string.action_delete), onConfirm = vm::delete, onDismiss = { confirmDelete = false },
+    )
+    disabledSite?.let { s ->
+        AlertDialog(
+            onDismissRequest = { disabledSite = null },
+            title = { Text(stringResource(R.string.site_disabled_title)) },
+            text = { Text(stringResource(R.string.site_disabled_body, s.name)) },
+            confirmButton = { TextButton(onClick = { disabledSite = null }) { Text(stringResource(R.string.action_ok)) } },
+            dismissButton = { TextButton(onClick = { disabledSite = null; nav.go(Routes.SITES) }) { Text(stringResource(R.string.site_manage)) } },
+        )
+    }
+    if (showDate) {
+        val state = rememberDatePickerState(initialSelectedDateMillis = f.date.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli())
+        DatePickerDialog(
+            onDismissRequest = { showDate = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    state.selectedDateMillis?.let { ms ->
+                        vm.update { it.copy(date = Instant.ofEpochMilli(ms).atZone(ZoneOffset.UTC).toLocalDate()) }
+                    }
+                    showDate = false
+                }) { Text(stringResource(R.string.action_ok)) }
+            },
+            dismissButton = { TextButton(onClick = { showDate = false }) { Text(stringResource(R.string.action_cancel)) } },
+        ) { DatePicker(state) }
+    }
+    if (showTime) {
+        val context = LocalContext.current
+        val state = rememberTimePickerState(f.time.hour, f.time.minute, android.text.format.DateFormat.is24HourFormat(context))
+        AlertDialog(
+            onDismissRequest = { showTime = false },
+            confirmButton = {
+                TextButton(onClick = { vm.update { it.copy(time = LocalTime.of(state.hour, state.minute)) }; showTime = false }) {
+                    Text(stringResource(R.string.action_ok))
+                }
+            },
+            dismissButton = { TextButton(onClick = { showTime = false }) { Text(stringResource(R.string.action_cancel)) } },
+            text = { TimePicker(state) },
+        )
+    }
+    Spacer(Modifier.width(0.dp))
+}

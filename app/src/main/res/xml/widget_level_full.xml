@@ -7,6 +7,6 @@
     android:resizeMode="horizontal|vertical"
     android:updatePeriodMillis="1800000"
     android:widgetCategory="home_screen"
-    android:configure="app.tidemark.widget.LevelWidgetConfigActivity"
+    android:configure="app.jections.widget.LevelWidgetConfigActivity"
     android:initialLayout="@layout/glance_default_loading_layout"
     android:description="@string/widget_level_full_description" />

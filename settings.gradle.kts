@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "Tidemark"
+rootProject.name = "Jections"
 include(":app")

@@ -1,11 +1,11 @@
 # The estimated-level model
 
-Tidemark shows "estimated level in mg": a model of how much injected medication is still in the
+Jections shows "estimated level in mg": a model of how much injected medication is still in the
 body. This document states exactly what is computed, where the numbers come from, and where the
 model stops being trustworthy.
 
-Implementation: [`domain/pk/PkModel.kt`](../app/src/main/java/app/tidemark/domain/pk/PkModel.kt).
-Tests with hand-checkable golden values: `app/src/test/java/app/tidemark/domain/PkModelTest.kt`.
+Implementation: [`domain/pk/PkModel.kt`](../app/src/main/java/app/jections/domain/pk/PkModel.kt).
+Tests with hand-checkable golden values: `app/src/test/java/app/jections/domain/PkModelTest.kt`.
 
 ## Two models, by what has been published
 
@@ -87,14 +87,14 @@ used and the estimate describes the published typical individual; the levels scr
 Two deliberate simplifications of the published models:
 
 - **Fat-free mass.** Schneck scales volume by `(FFM + 0.482 · FM) / 70` using Janmahasatian
-  equations, which need sex and BMI. Tidemark uses a plain weight exponent of 1 instead, because
+  equations, which need sex and BMI. Jections uses a plain weight exponent of 1 instead, because
   asking for sex to refine a number the app already labels an estimate is a poor trade. The
   difference is small next to the model's own uncertainty.
-- **Glycaemic status.** Overgaard estimates 12 % higher clearance in type 2 diabetes, and Tidemark
+- **Glycaemic status.** Overgaard estimates 12 % higher clearance in type 2 diabetes, and Jections
   uses the published T2D value. Someone without diabetes clears semaglutide about 11 % more slowly
   than shown. The medication note says so.
 - **Product strength.** Overgaard found ka varies with the formulation's concentration (0.0346 /h at
-  1 mg/mL, 0.0526 /h at 3 mg/mL). Tidemark uses the base estimate and ignores strength.
+  1 mg/mL, 0.0526 /h at 3 mg/mL). Jections uses the base estimate and ignores strength.
 
 ### What the published tmax actually refers to
 
@@ -111,7 +111,7 @@ peripheral compartment, so body burden keeps rising afterwards. For tirzepatide 
 concentration at 73.5 h, marginally past the Ozempic label's "1 to 3 days" — a real, small
 disagreement between the two sources, noted here rather than smoothed over.
 
-**This distinction was the reason for adopting these models.** Earlier versions of Tidemark fitted a
+**This distinction was the reason for adopting these models.** Earlier versions of Jections fitted a
 one-compartment curve so that the *amount* peaked at the published tmax, which conflated the two
 quantities and produced a curve that was roughly twice too high in the first day and about half too
 low two weeks out. See `DECISIONS.md`.

@@ -1,0 +1,386 @@
+package app.jections.ui.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MediumTopAppBar
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import app.jections.R
+import app.jections.domain.ValidationError
+import app.jections.ui.parseColor
+
+/** Standard screen frame: collapsing top bar with optional back arrow and actions. */
+@Composable
+fun ScreenScaffold(
+    title: String,
+    onBack: (() -> Unit)?,
+    actions: @Composable RowScope.() -> Unit = {},
+    floatingActionButton: @Composable () -> Unit = {},
+    snackbarHost: @Composable () -> Unit = {},
+    content: @Composable (PaddingValues) -> Unit,
+) {
+    val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    // A medium app bar, not a large one. The large bar sets its title in 28sp over a 152dp header,
+    // which a full date ("Wednesday, December 23, 2026") overflowed: it used to be cut off at
+    // "...December 23, 20…". The medium bar's 24sp title fits the longest title the app produces
+    // on one line, in a header that takes noticeably less of the screen, and it keeps Material's
+    // collapse animation rather than a hand-rolled one.
+    Scaffold(
+        modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
+        topBar = {
+            MediumTopAppBar(
+                title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                navigationIcon = {
+                    if (onBack != null) IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.action_back))
+                    }
+                },
+                actions = actions,
+                scrollBehavior = scroll,
+            )
+        },
+        floatingActionButton = floatingActionButton,
+        snackbarHost = snackbarHost,
+        content = content,
+    )
+}
+
+/** Keeps content readable on tablets and in landscape. */
+@Composable
+fun ContentColumn(padding: PaddingValues, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
+        Column(modifier.widthIn(max = 720.dp).fillMaxWidth(), content = content)
+    }
+}
+
+@Composable
+fun SectionCard(
+    title: String?,
+    modifier: Modifier = Modifier,
+    trailing: @Composable (() -> Unit)? = null,
+    onClick: (() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val cardModifier = modifier.fillMaxWidth()
+    val body: @Composable ColumnScope.() -> Unit = {
+        Column(Modifier.padding(16.dp)) {
+            if (title != null || trailing != null) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (title != null) Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                    trailing?.invoke()
+                }
+                Spacer(Modifier.padding(top = 8.dp))
+            }
+            content()
+        }
+    }
+    val colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest)
+    val border = CardDefaults.outlinedCardBorder()
+    if (onClick != null) Card(onClick = onClick, modifier = cardModifier, colors = colors, border = border, content = body)
+    else Card(modifier = cardModifier, colors = colors, border = border, content = body)
+}
+
+@Composable
+fun EmptyState(
+    icon: ImageVector,
+    title: String,
+    body: String,
+    modifier: Modifier = Modifier,
+    actionLabel: String? = null,
+    onAction: (() -> Unit)? = null,
+) {
+    Column(
+        modifier.fillMaxWidth().padding(vertical = 24.dp, horizontal = 16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Surface(shape = CircleShape, color = MaterialTheme.colorScheme.secondaryContainer) {
+            Icon(icon, null, Modifier.padding(14.dp).size(28.dp), tint = MaterialTheme.colorScheme.onSecondaryContainer)
+        }
+        Spacer(Modifier.padding(top = 12.dp))
+        Text(title, style = MaterialTheme.typography.titleMedium)
+        Spacer(Modifier.padding(top = 4.dp))
+        Text(body, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        if (actionLabel != null && onAction != null) {
+            Spacer(Modifier.padding(top = 12.dp))
+            androidx.compose.material3.FilledTonalButton(onClick = onAction) { Text(actionLabel) }
+        }
+    }
+}
+
+@Composable
+fun ColorDot(hex: String?, modifier: Modifier = Modifier, size: Dp = 12.dp) {
+    Box(modifier.size(size).background(parseColor(hex, MaterialTheme.colorScheme.outline), CircleShape))
+}
+
+/** Dose pill: colored dot + "5 mg". Color is decorative; the text carries the meaning. */
+@Composable
+fun DoseBadge(text: String, hex: String?, modifier: Modifier = Modifier) {
+    val c = parseColor(hex, MaterialTheme.colorScheme.primary)
+    Row(
+        modifier
+            .background(c.copy(alpha = 0.14f), RoundedCornerShape(50))
+            .padding(horizontal = 10.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(8.dp).background(c, CircleShape))
+        Spacer(Modifier.width(6.dp))
+        Text(text, style = MaterialTheme.typography.labelLarge)
+    }
+}
+
+@Composable
+fun SettingsRow(
+    title: String,
+    subtitle: String? = null,
+    icon: ImageVector? = null,
+    trailing: @Composable (() -> Unit)? = null,
+    // onClick is deliberately last so that a trailing lambda means "what happens when tapped".
+    // It used to sit before `trailing`, so every `SettingsRow(...) { nav.go(...) }` passed its
+    // lambda as a @Composable that ran during composition: opening Settings then navigated to all
+    // twelve of its sub-screens at once and grew the back stack until the app crashed on being
+    // backgrounded. Keep any new @Composable slot above this parameter.
+    onClick: (() -> Unit)? = null,
+) {
+    Row(
+        Modifier.fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (icon != null) {
+            Icon(icon, null, tint = MaterialTheme.colorScheme.primary)
+            Spacer(Modifier.width(16.dp))
+        }
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        when {
+            trailing != null -> trailing()
+            onClick != null -> Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+@Composable
+fun SwitchRow(title: String, checked: Boolean, onChange: (Boolean) -> Unit, subtitle: String? = null, enabled: Boolean = true) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 56.dp)
+            .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onChange)
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Switch(checked = checked, onCheckedChange = null, enabled = enabled)
+    }
+}
+
+@Composable
+fun SectionHeader(text: String, horizontalPadding: Dp = 16.dp) {
+    Text(
+        text,
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(start = horizontalPadding, end = horizontalPadding, top = 20.dp, bottom = 4.dp),
+    )
+}
+
+@Composable
+fun <T> SegmentedSelector(options: List<T>, selected: T, label: @Composable (T) -> String, onSelect: (T) -> Unit, modifier: Modifier = Modifier) {
+    SingleChoiceSegmentedButtonRow(modifier.fillMaxWidth()) {
+        options.forEachIndexed { i, o ->
+            SegmentedButton(
+                selected = o == selected,
+                onClick = { onSelect(o) },
+                shape = SegmentedButtonDefaults.itemShape(i, options.size),
+                icon = {},
+            ) { Text(label(o), maxLines = 1) }
+        }
+    }
+}
+
+@Composable
+fun NumberField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String,
+    modifier: Modifier = Modifier,
+    suffix: String? = null,
+    error: String? = null,
+    decimal: Boolean = true,
+) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = { v -> if (v.length <= 9 && v.all { it.isDigit() || (decimal && (it == '.' || it == ',')) }) onValueChange(v) },
+        label = { Text(label) },
+        suffix = suffix?.let { { Text(it) } },
+        isError = error != null,
+        supportingText = error?.let { { Text(it) } },
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = if (decimal) KeyboardType.Decimal else KeyboardType.Number),
+        modifier = modifier,
+    )
+}
+
+@Composable
+fun ConfirmDialog(
+    title: String,
+    text: String,
+    confirmLabel: String,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+    destructive: Boolean = true,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = { Text(text) },
+        confirmButton = {
+            TextButton(onClick = { onConfirm(); onDismiss() }) {
+                Text(confirmLabel, color = if (destructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+    )
+}
+
+@Composable
+fun InfoNote(text: String, modifier: Modifier = Modifier) {
+    Row(
+        modifier.fillMaxWidth()
+            .background(MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f), RoundedCornerShape(12.dp))
+            .padding(12.dp),
+    ) {
+        Icon(Icons.Outlined.Info, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSecondaryContainer)
+        Spacer(Modifier.width(10.dp))
+        Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSecondaryContainer)
+    }
+}
+
+private fun colorName(hex: String): String = when (hex.uppercase()) {
+    "#2BA59B" -> "Teal"
+    "#3A86D4" -> "Blue"
+    "#5B5FD6" -> "Indigo"
+    "#8E52C9" -> "Purple"
+    "#C2489A" -> "Magenta"
+    "#E0604A" -> "Coral"
+    "#D9922B" -> "Amber"
+    "#6E9F2E" -> "Green"
+    else -> hex
+}
+
+/** Swatch grid; selected swatch shows a check and is announced to screen readers. */
+@Composable
+fun ColorSwatches(colors: List<String>, selected: String?, onSelect: (String) -> Unit, modifier: Modifier = Modifier) {
+    FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        colors.forEach { hex ->
+            val isSel = hex.equals(selected, ignoreCase = true)
+            Box(
+                Modifier.size(48.dp)
+                    .selectable(selected = isSel, role = Role.RadioButton, onClick = { onSelect(hex) })
+                    .semantics { contentDescription = colorName(hex) },
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(
+                    Modifier.size(36.dp)
+                        .background(parseColor(hex), CircleShape)
+                        .then(if (isSel) Modifier.border(3.dp, MaterialTheme.colorScheme.onSurface, CircleShape) else Modifier),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (isSel) Icon(Icons.Default.Check, null, tint = Color.White)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun errorText(e: ValidationError?): String? = e?.let {
+    stringResource(when (it) {
+        ValidationError.DOSE_NOT_POSITIVE -> R.string.error_dose_not_positive
+        ValidationError.DOSE_TOO_LARGE -> R.string.error_dose_too_large
+        ValidationError.DOSE_DUPLICATE -> R.string.error_dose_duplicate
+        ValidationError.NOTE_TOO_LONG -> R.string.error_note_too_long
+        ValidationError.TAKEN_IN_FUTURE -> R.string.error_taken_in_future
+        ValidationError.PAIN_OUT_OF_RANGE -> R.string.error_pain_range
+        ValidationError.SITE_MISSING -> R.string.error_site_missing
+        ValidationError.SITE_NAME_LENGTH -> R.string.error_site_name_length
+        ValidationError.SITE_NAME_CHARACTERS -> R.string.error_site_name_characters
+        ValidationError.NAME_DUPLICATE -> R.string.error_name_duplicate
+        ValidationError.NAME_BLANK -> R.string.error_name_blank
+        ValidationError.NAME_TOO_LONG -> R.string.error_name_too_long
+        ValidationError.SEVERITY_OUT_OF_RANGE -> R.string.error_severity_range
+        ValidationError.NUMBER_INVALID -> R.string.error_number_invalid
+        ValidationError.NUMBER_OUT_OF_RANGE -> R.string.error_number_range
+        ValidationError.NO_VISIBLE_MEDICATION -> R.string.error_no_visible_medication
+    })
+}
+
+/** Simple state holder for a one-shot confirmation dialog. */
+@Composable
+fun <T> rememberPending(): androidx.compose.runtime.MutableState<T?> = remember { mutableStateOf<T?>(null) }
+

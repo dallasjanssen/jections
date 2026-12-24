@@ -15,14 +15,14 @@ val signingProps = Properties().apply {
     if (f.exists()) f.inputStream().use { load(it) }
 }
 fun signingValue(key: String): String? =
-    signingProps.getProperty(key) ?: System.getenv("TIDEMARK_" + key.uppercase())
+    signingProps.getProperty(key) ?: System.getenv("JECTIONS_" + key.uppercase())
 
 android {
-    namespace = "app.tidemark"
+    namespace = "app.jections"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "app.tidemark"
+        applicationId = "app.jections"
         minSdk = 26
         targetSdk = 36
         versionCode = 1

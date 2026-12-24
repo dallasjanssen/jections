@@ -92,7 +92,7 @@
     <string name="levels_chart_description">Estimated medication level over time. Currently %1$s.</string>
     <string name="levels_dashed_note">The dashed line projects forward, including any planned shots.</string>
     <string name="levels_empty_title">No estimates yet</string>
-    <string name="levels_empty_body">Once you log a taken shot, Tidemark estimates how much medication is in your body over time.</string>
+    <string name="levels_empty_body">Once you log a taken shot, Jections estimates how much medication is in your body over time.</string>
     <string name="levels_how_title">How this is calculated</string>
     <string name="levels_how_body">Each shot is modelled as an amount that absorbs, peaks, and then clears. Overlapping shots are added together. Two kinds of model are used, depending on what has been published for the medication. Either way these are population averages, not a measurement of your blood.</string>
     <string name="levels_model_poppk">Population pharmacokinetic model</string>
@@ -323,7 +323,7 @@
 
     <!-- Widgets -->
     <string name="widgets_intro">Three widgets are available. Everything they show is calculated on this device.</string>
-    <string name="widgets_how">To add one, long-press your home screen, choose Widgets, then find Tidemark.</string>
+    <string name="widgets_how">To add one, long-press your home screen, choose Widgets, then find Jections.</string>
     <string name="widgets_battery">Widgets refresh when your data changes and at most twice an hour otherwise, so they use very little battery.</string>
     <string name="widget_next_shot_name">Next shot</string>
     <string name="widget_next_shot_description">Time until your next shot, with a button to mark a planned shot as taken.</string>
@@ -338,7 +338,7 @@
     <string name="widget_config_period">Period shown</string>
 
     <!-- Health Connect -->
-    <string name="health_intro">Tidemark can read calories, protein, carbs, fiber, water and weight from Health Connect so you don\'t have to type them twice. This is optional.</string>
+    <string name="health_intro">Jections can read calories, protein, carbs, fiber, water and weight from Health Connect so you don\'t have to type them twice. This is optional.</string>
     <string name="health_privacy_note">Health Connect is a store on your phone. Reading it involves no account and no internet. Imported values only fill fields you have left empty.</string>
     <string name="health_not_installed">Health Connect isn\'t installed on this device.</string>
     <string name="health_update_required">Health Connect needs updating before it can be used.</string>
@@ -348,8 +348,8 @@
     <string name="health_grant">Choose what to share</string>
     <string name="health_manage_permissions">Manage permissions</string>
     <plurals name="health_granted">
-        <item quantity="one">%1$d data type shared with Tidemark</item>
-        <item quantity="other">%1$d data types shared with Tidemark</item>
+        <item quantity="one">%1$d data type shared with Jections</item>
+        <item quantity="other">%1$d data types shared with Jections</item>
     </plurals>
     <string name="health_import_now">Import health data</string>
     <!-- Formatted in code after an import finishes; keep %d and both %s in this order. -->
@@ -360,7 +360,7 @@
     <string name="health_never_imported">Not imported yet</string>
     <string name="health_auto">Import automatically</string>
     <string name="health_auto_help">Checks for new data when you open the app, at most every six hours.</string>
-    <string name="health_window_help">By default Tidemark reads from your first shot onwards, or the last six months. Health Connect may limit how far back apps can read unless you grant history access.</string>
+    <string name="health_window_help">By default Jections reads from your first shot onwards, or the last six months. Health Connect may limit how far back apps can read unless you grant history access.</string>
 
     <!-- Data -->
     <string name="data_intro">Your data lives only on this device. Export a backup regularly if you don\'t want to lose it when you change phone.</string>
@@ -370,8 +370,8 @@
     <string name="data_export_json">Export a full backup</string>
     <string name="data_export_json_help">One JSON file with everything, including settings</string>
     <string name="data_import_json">Restore from a backup</string>
-    <string name="data_import_json_help">A Tidemark backup, or an export from another tracker</string>
-    <string name="data_import_other_apps">JSON export files from other trackers can be restored here too. Tidemark reads them and matches their medications and sites to yours; it always writes its own format.</string>
+    <string name="data_import_json_help">A Jections backup, or an export from another tracker</string>
+    <string name="data_import_other_apps">JSON export files from other trackers can be restored here too. Jections reads them and matches their medications and sites to yours; it always writes its own format.</string>
     <string name="data_export_shots_csv">Export shots as CSV</string>
     <string name="data_export_days_csv">Export daily metrics as CSV</string>
     <string name="data_report">PDF report</string>
@@ -401,10 +401,10 @@
     <string name="data_days">Day entries</string>
     <string name="data_counts">On this device: %1$d shots, %2$d day entries, %3$d side-effect records</string>
     <string name="data_import_empty">That file is empty.</string>
-    <string name="data_import_too_large">That file is too large to be a Tidemark backup.</string>
+    <string name="data_import_too_large">That file is too large to be a Jections backup.</string>
     <string name="data_import_not_json">That file isn\'t valid JSON.</string>
-    <string name="data_import_wrong_format">That doesn\'t look like a Tidemark backup or a tracker export.</string>
-    <string name="data_import_newer">That backup was made by a newer version of Tidemark. Update the app and try again.</string>
+    <string name="data_import_wrong_format">That doesn\'t look like a Jections backup or a tracker export.</string>
+    <string name="data_import_newer">That backup was made by a newer version of Jections. Update the app and try again.</string>
     <string name="data_import_invalid">The backup is readable but its contents are not valid.</string>
     <string name="data_import_legacy_note">This file came from another tracker, so its names were matched to yours.</string>
     <string name="data_import_added_medications">Medications added: %1$s</string>
@@ -436,7 +436,7 @@
     <string name="report_share">Share report</string>
     <!-- Formatted in code after the PDF is built; keep the %s. -->
     <string name="report_failed_format">Could not create the report: %s</string>
-    <string name="report_title">Tidemark report</string>
+    <string name="report_title">Jections report</string>
     <string name="report_range">%1$s to %2$s</string>
     <string name="report_person">Name: %1$s</string>
     <string name="report_dob">Date of birth: %1$s</string>
@@ -473,7 +473,7 @@
     <!-- About -->
     <string name="about_version">Version %1$s (%2$d)</string>
     <string name="about_offline_title">Offline by design</string>
-    <string name="about_offline_body">Tidemark has no internet permission at all. There is no account, no sync, no analytics and no advertising. Every feature is free and unlocked.</string>
+    <string name="about_offline_body">Jections has no internet permission at all. There is no account, no sync, no analytics and no advertising. Every feature is free and unlocked.</string>
     <string name="about_sources_title">Pharmacokinetic sources</string>
     <string name="about_disclaimer_title">Important</string>
 
@@ -486,21 +486,21 @@
     <string name="onboarding_already">Already taking</string>
     <string name="onboarding_planning">Planning to start</string>
     <string name="onboarding_already_help">Log your most recent shot once you finish setup and your levels chart will fill in.</string>
-    <string name="onboarding_planning_help">You can plan a future shot and Tidemark will remind you when it\'s due.</string>
+    <string name="onboarding_planning_help">You can plan a future shot and Jections will remind you when it\'s due.</string>
     <string name="onboarding_medication_title">Your medication</string>
     <string name="onboarding_frequency">Shot every %1$d days</string>
     <string name="onboarding_units_title">Units and goals</string>
     <string name="onboarding_current_weight">Current weight (optional)</string>
     <string name="onboarding_reminders_title">Reminders</string>
-    <string name="onboarding_reminders_body">Tidemark can remind you before a shot is due. That is the only notification it ever sends.</string>
+    <string name="onboarding_reminders_body">Jections can remind you before a shot is due. That is the only notification it ever sends.</string>
     <string name="onboarding_enable_reminders">Turn on shot reminders</string>
-    <string name="onboarding_import_body">Already have a Tidemark backup? Restore it from Settings → Manage my data.</string>
+    <string name="onboarding_import_body">Already have a Jections backup? Restore it from Settings → Manage my data.</string>
 
     <string-array name="privacy_paragraphs">
-        <item>Tidemark stores everything in a database on this device. There is no account and no server.</item>
+        <item>Jections stores everything in a database on this device. There is no account and no server.</item>
         <item>The app does not hold the internet permission. It cannot send your data anywhere, even if it wanted to. You can verify this in Android\'s app info screen or by reading the manifest in the source code.</item>
         <item>There is no analytics, crash reporting, advertising or tracking of any kind. Nobody, including the developer, can see what you log.</item>
-        <item>Health Connect, if you choose to use it, is also on-device. Tidemark asks only for read access to nutrition, hydration and weight, and never writes to it.</item>
+        <item>Health Connect, if you choose to use it, is also on-device. Jections asks only for read access to nutrition, hydration and weight, and never writes to it.</item>
         <item>Backups, CSV exports and PDF reports are files you create yourself. Where they go after that is up to you — a file saved to cloud storage leaves the device.</item>
         <item>Android\'s own cloud backup is switched off for this app\'s database, so your health data isn\'t copied to Google\'s servers. Use the JSON export to move data to a new phone.</item>
         <item>Uninstalling the app deletes everything. Export a backup first if you want to keep it.</item>
@@ -536,7 +536,7 @@
         <item>Almost always a shot logged twice. Open Settings → Manage my data → All records, filter by Shots, and look for two entries at the same date and time. Select the extra one and delete it.</item>
         <item>They are a model, not a measurement. Each shot is assumed to be absorbed and cleared at the published average rate for that medication, and overlapping shots are added together. Real absorption varies between people and between injections, so treat the number as a rough guide and never change a dose because of it.</item>
         <item>Yes. Create a medication in Settings → Medications, choose the type that matches the active ingredient, and add your doses. If the ingredient isn\'t listed, pick Custom — but note that Custom uses generic absorption values, so its level estimates are only indicative.</item>
-        <item>Settings → Manage my data → Export a full backup, save the JSON file somewhere you can reach from the new phone, then install Tidemark there and use Restore from a backup.</item>
+        <item>Settings → Manage my data → Export a full backup, save the JSON file somewhere you can reach from the new phone, then install Jections there and use Restore from a backup.</item>
         <item>No. The app has no internet permission, so it cannot transmit anything. Only files you export yourself, and where you choose to put them, ever leave the device.</item>
     </string-array>
     <string name="not_affiliated_notice">Not affiliated with or endorsed by Eli Lilly, Novo Nordisk or any manufacturer; brand names belong to their owners.</string>

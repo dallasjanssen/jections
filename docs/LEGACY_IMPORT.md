@@ -1,20 +1,20 @@
 # Importing from another tracker
 
-Tidemark reads day-keyed JSON exports produced by other GLP-1 tracker apps — files with a
+Jections reads day-keyed JSON exports produced by other GLP-1 tracker apps — files with a
 `.shotsyjson` extension, and anything else of the same shape. It **reads** this format and never
-writes it: exports are always in Tidemark's own format.
+writes it: exports are always in Jections's own format.
 
 The schema below was established by inspecting a real export of a user's own data. No code, asset,
 string or catalog data from another app was used; every name in an imported file is *mapped onto*
-Tidemark's existing catalog rather than copied into it.
+Jections's existing catalog rather than copied into it.
 
-Implementation: [`data/legacy/`](../app/src/main/java/app/tidemark/data/legacy/).
-Tests: `app/src/test/java/app/tidemark/data/LegacyImportTest.kt`.
+Implementation: [`data/legacy/`](../app/src/main/java/app/jections/data/legacy/).
+Tests: `app/src/test/java/app/jections/data/LegacyImportTest.kt`.
 
 ## Using it
 
 **Settings → Manage my data → Restore from a backup**, then pick the file. There is no separate
-button: the importer decides from the file's content whether it is a Tidemark backup or a foreign
+button: the importer decides from the file's content whether it is a Jections backup or a foreign
 export, so the user cannot pick the wrong one. Merge and Replace behave as they do for a native
 backup.
 
@@ -27,7 +27,7 @@ file managers may need the file copied out of another app's private storage firs
 {
   "exportDate": 1798079665,                    // unix seconds
   "_shotsyExportTimeZone": "America/Chicago",  // IANA zone the day boundaries use
-  "schedules": [],                             // not read; no equivalent in Tidemark
+  "schedules": [],                             // not read; no equivalent in Jections
   "days": [
     { "1736920800": {                          // unix seconds at local midnight
         "_shotsyLocalDate": "2025-01-15",      // authoritative calendar date
@@ -58,7 +58,7 @@ appear twice; the importer handles each entry independently.
 | `taken` | bool | `wasTaken` |
 | `timestamp` | unix seconds | `occurredAtEpochMs` (a true instant, not a local time) |
 | `notes` | string | `notes`, truncated at 300 characters |
-| `deliveryMethod` | string | Not read; Tidemark records injections only |
+| `deliveryMethod` | string | Not read; Jections records injections only |
 
 ### Measurements: the capitalised form is the one that is trusted
 
@@ -72,7 +72,7 @@ lowercase form has its weight skipped and counted.
 
 Conversions, all exact:
 
-| Source | Unit seen | Tidemark stores |
+| Source | Unit seen | Jections stores |
 |---|---|---|
 | `Weight` | `kg` (also `g`, `lb`) | kg |
 | `Calories` | `J` (also `kJ`, `kcal`) | kcal — `J / 4184` |
@@ -85,7 +85,7 @@ An unrecognised or absent unit is refused rather than assumed.
 
 ### Side effects
 
-`sideEffects` is a map of name to severity. The source scale is **1–10**, the same as Tidemark's
+`sideEffects` is a map of name to severity. The source scale is **1–10**, the same as Jections's
 (confirmed by the user whose export this was built against), so severities transfer directly with no
 conversion. Values are clamped to 1–10 defensively.
 
@@ -105,11 +105,11 @@ would be wrong by a constant factor and visibly so.
 ### Fields with nowhere to go
 
 `Exercise` is **not imported**. The file states no unit for it and the values (whole numbers 1–77,
-median 8) are consistent with several readings; Tidemark has no exercise field to put them in. It is
+median 8) are consistent with several readings; Jections has no exercise field to put them in. It is
 counted and reported in the restore summary so the user is told rather than left to notice.
 
-`schedules` is likewise not read; Tidemark's shot schedule is a single interval set in Settings.
-`deliveryMethod` is ignored because Tidemark records injections only.
+`schedules` is likewise not read; Jections's shot schedule is a single interval set in Settings.
+`deliveryMethod` is ignored because Jections records injections only.
 
 ## Name matching
 
@@ -124,13 +124,13 @@ leg, quad                → thigh         glute, buttock → hip
 diarrhoea                → diarrhea
 ```
 
-That alias step is what lets `"Stomach - Upper Mid"` reach Tidemark's "Stomach upper middle".
+That alias step is what lets `"Stomach - Upper Mid"` reach Jections's "Stomach upper middle".
 
 What happens when nothing matches:
 
 - **Medication** — if the name matches a *type* (e.g. "Semaglutide"), a medication of that name is
   created under it; otherwise one is created under the Custom type so the shot still charts.
-- **Injection site** — created, if the name passes Tidemark's own validation.
+- **Injection site** — created, if the name passes Jections's own validation.
 - **Side effect** — created.
 - **Dose strength** — added to that medication's presets, so an imported 2.5 mg becomes selectable
   for future shots. Compounded doses are routinely strengths no brand pen offers.
@@ -142,7 +142,7 @@ Everything created is listed in the restore summary.
 - **Idempotent.** A shot is identified by instant + medication + dose + taken state. Importing the
   same file twice adds nothing the second time.
 - **Non-destructive in Merge mode.** A day's field is filled only when empty, so anything entered in
-  Tidemark always wins over the imported copy. A side effect already recorded for that day is not
+  Jections always wins over the imported copy. A side effect already recorded for that day is not
   duplicated.
 - **Atomic.** The whole import is one SQLite transaction; a failure leaves nothing behind.
 - **Row-level tolerance.** A shot with no timestamp, no medication or a negative dose is counted as
@@ -171,7 +171,7 @@ The test asserts this field by field: for weight, calories, protein, carbs, fibr
 it counts the values the file holds and the values the database ends up with, and requires them to
 be equal. Exercise is the only key allowed to appear in the unmapped report.
 
-Re-importing the same file changed nothing, and the result round-tripped through a Tidemark backup
+Re-importing the same file changed nothing, and the result round-tripped through a Jections backup
 without loss.
 
 That file is personal health data and is **not** in the repository. The test that uses it reads

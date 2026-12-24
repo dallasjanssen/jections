@@ -168,8 +168,8 @@ whose 24sp title fits on one line in a shorter header.
 
 ```sh
 # A Pixel 6 AVD; any API 26+ image works.
-avdmanager create avd -n tidemark_test -k "system-images;android-34;google_apis;arm64-v8a" -d pixel_6
-emulator -avd tidemark_test -no-window -no-snapshot -gpu swiftshader_indirect &
+avdmanager create avd -n jections_test -k "system-images;android-34;google_apis;arm64-v8a" -d pixel_6
+emulator -avd jections_test -no-window -no-snapshot -gpu swiftshader_indirect &
 adb -s emulator-5554 install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 

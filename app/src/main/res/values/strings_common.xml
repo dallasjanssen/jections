@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Tidemark</string>
+    <string name="app_name">Jections</string>
+    <string name="app_full_name">Jections: GLP-1 Shot Tracker</string>
     <string name="app_tagline">A private GLP-1 shot and progress journal</string>
 
     <string name="fmt_mg">%1$s mg</string>
@@ -83,7 +84,7 @@
     <string name="nav_settings">Settings</string>
 
     <string name="disclaimer_short">Educational estimates only. Not medical advice. Follow your prescriber\'s instructions.</string>
-    <string name="disclaimer_long">Tidemark is a personal journal, not a medical device. Medication levels are estimates calculated from published population averages and can differ a lot from what is actually in your body, especially with split doses, irregular schedules, missed doses or more than one medication. Never change a dose based on this app. Talk to your prescriber about your treatment.</string>
+    <string name="disclaimer_long">Jections is a personal journal, not a medical device. Medication levels are estimates calculated from published population averages and can differ a lot from what is actually in your body, especially with split doses, irregular schedules, missed doses or more than one medication. Never change a dose based on this app. Talk to your prescriber about your treatment.</string>
 
     <string name="period_1m">1M</string>
     <string name="period_3m">3M</string>

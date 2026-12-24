@@ -28,8 +28,8 @@ and the widgets are all indifferent to which a medication uses. See `PK_MODEL.md
 
 ## Dependency injection
 
-Manual, in [`AppContainer`](../app/src/main/java/app/tidemark/AppContainer.kt): one instance per
-process, created by `TidemarkApp`, reached from a `Context` via the `container` extension. Hilt would
+Manual, in [`AppContainer`](../app/src/main/java/app/jections/AppContainer.kt): one instance per
+process, created by `JectionsApp`, reached from a `Context` via the `container` extension. Hilt would
 add a compiler plugin and generated code to construct about ten objects that never vary. ViewModels
 get the container through a `viewModelFactory` initializer.
 
@@ -37,7 +37,7 @@ get the container through a `viewModelFactory` initializer.
 
 `AppContainer.data` combines ten flows — shots, types, medications, dosages, sites, side-effect
 definitions, day records, day side effects, settings and reminder settings — into a single
-[`TrackerData`](../app/src/main/java/app/tidemark/core/TrackerData.kt) snapshot. Screens observe that
+[`TrackerData`](../app/src/main/java/app/jections/core/TrackerData.kt) snapshot. Screens observe that
 one value.
 
 Derived values (`taken`, `weights`, `engine`, `chartableTypeIds`, lookup maps) are `by lazy` on the
@@ -78,7 +78,7 @@ Design points:
 
 ## Charts
 
-One renderer, [`ui/chart/ChartRenderer.kt`](../app/src/main/java/app/tidemark/ui/chart/ChartRenderer.kt),
+One renderer, [`ui/chart/ChartRenderer.kt`](../app/src/main/java/app/jections/ui/chart/ChartRenderer.kt),
 draws onto a plain `android.graphics.Canvas`. The same code therefore produces:
 
 - in-app charts, through Compose's `drawIntoCanvas { it.nativeCanvas }`;
@@ -97,7 +97,7 @@ wall-clock time under Doze. Exact alarms are used when permitted, otherwise
 `setAndAllowWhileIdle`, and the notification screen explains the difference. `RescheduleReceiver`
 re-arms after boot, app update, timezone change and clock change.
 
-`TidemarkApp` watches shots, day records and settings, debounced by 750 ms, and on any change
+`JectionsApp` watches shots, day records and settings, debounced by 750 ms, and on any change
 reschedules the alarm and refreshes widgets — so an import of 200 shots causes one refresh, not 200.
 
 ## File formats
@@ -110,7 +110,7 @@ are ISO local dates; timestamps are epoch milliseconds UTC.
 
 ```jsonc
 {
-  "format": "tidemark-backup",
+  "format": "jections-backup",
   "schemaVersion": 1,
   "exportedAt": "2026-12-23T18:00:00Z",
   "appVersion": "1.0.0",

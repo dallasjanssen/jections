@@ -1,0 +1,150 @@
+package app.jections.ui.theme
+
+import android.content.Context
+import android.content.ContextWrapper
+import android.os.Build
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Typography
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import app.jections.data.Accent
+import app.jections.data.ThemeMode
+
+/** Seed colors for each accent; tuned for ≥4.5:1 contrast of on-primary text. */
+fun Accent.seed(): Color = when (this) {
+    Accent.TIDE, Accent.SYSTEM -> Color(0xFF17847A)
+    Accent.OCEAN -> Color(0xFF2B66B8)
+    Accent.VIOLET -> Color(0xFF6A4FC4)
+    Accent.ROSE -> Color(0xFFB23C78)
+    Accent.EMBER -> Color(0xFFB4522B)
+    Accent.MOSS -> Color(0xFF4F7A23)
+}
+
+private val White = Color.White
+private val Ink = Color(0xFF0E1415)
+
+fun schemeFor(seed: Color, dark: Boolean): ColorScheme = if (!dark) {
+    lightColorScheme(
+        primary = seed,
+        onPrimary = White,
+        primaryContainer = lerp(seed, White, 0.82f),
+        onPrimaryContainer = lerp(seed, Ink, 0.6f),
+        secondary = lerp(seed, Color(0xFF55606A), 0.55f),
+        onSecondary = White,
+        secondaryContainer = lerp(seed, White, 0.9f),
+        onSecondaryContainer = lerp(seed, Ink, 0.7f),
+        tertiary = Color(0xFF9A5B13),
+        tertiaryContainer = Color(0xFFFFE3C4),
+        onTertiaryContainer = Color(0xFF3A2100),
+        background = Color(0xFFF6F8F8),
+        onBackground = Ink,
+        surface = Color(0xFFF6F8F8),
+        onSurface = Ink,
+        surfaceVariant = Color(0xFFDDE4E3),
+        onSurfaceVariant = Color(0xFF3F4948),
+        surfaceContainerLowest = White,
+        surfaceContainerLow = Color(0xFFF0F4F3),
+        surfaceContainer = Color(0xFFEAEFEE),
+        surfaceContainerHigh = Color(0xFFE4E9E8),
+        surfaceContainerHighest = Color(0xFFDEE4E3),
+        outline = Color(0xFF6F7978),
+        outlineVariant = Color(0xFFBEC9C7),
+        error = Color(0xFFB3261E),
+        errorContainer = Color(0xFFF9DEDC),
+        onErrorContainer = Color(0xFF410E0B),
+    )
+} else {
+    val light = lerp(seed, White, 0.45f)
+    darkColorScheme(
+        primary = light,
+        onPrimary = lerp(seed, Ink, 0.7f),
+        primaryContainer = lerp(seed, Ink, 0.55f),
+        onPrimaryContainer = lerp(seed, White, 0.8f),
+        secondary = lerp(light, Color(0xFFB8C2C8), 0.5f),
+        onSecondary = Ink,
+        secondaryContainer = lerp(seed, Ink, 0.7f),
+        onSecondaryContainer = lerp(seed, White, 0.85f),
+        tertiary = Color(0xFFF2B872),
+        tertiaryContainer = Color(0xFF5A3A0F),
+        onTertiaryContainer = Color(0xFFFFE3C4),
+        background = Color(0xFF0F1414),
+        onBackground = Color(0xFFDEE4E3),
+        surface = Color(0xFF0F1414),
+        onSurface = Color(0xFFDEE4E3),
+        surfaceVariant = Color(0xFF3F4948),
+        onSurfaceVariant = Color(0xFFBEC9C7),
+        surfaceContainerLowest = Color(0xFF0A0F0F),
+        surfaceContainerLow = Color(0xFF171D1D),
+        surfaceContainer = Color(0xFF1B2121),
+        surfaceContainerHigh = Color(0xFF252B2B),
+        surfaceContainerHighest = Color(0xFF303636),
+        outline = Color(0xFF899392),
+        outlineVariant = Color(0xFF3F4948),
+    )
+}
+
+private val AppTypography = Typography().let { t ->
+    t.copy(
+        displaySmall = t.displaySmall.copy(fontWeight = FontWeight.SemiBold),
+        headlineMedium = t.headlineMedium.copy(fontWeight = FontWeight.SemiBold),
+        headlineSmall = t.headlineSmall.copy(fontWeight = FontWeight.SemiBold),
+        titleLarge = t.titleLarge.copy(fontWeight = FontWeight.SemiBold),
+        titleMedium = t.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+        labelLarge = t.labelLarge.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 0.2.sp),
+    )
+}
+
+private fun Context.findActivity(): ComponentActivity? {
+    var ctx: Context? = this
+    while (ctx is ContextWrapper) {
+        if (ctx is ComponentActivity) return ctx
+        ctx = ctx.baseContext
+    }
+    return ctx as? ComponentActivity
+}
+
+@Composable
+fun JectionsTheme(mode: ThemeMode, accent: Accent, content: @Composable () -> Unit) {
+    val dark = when (mode) {
+        ThemeMode.SYSTEM -> isSystemInDarkTheme()
+        ThemeMode.LIGHT -> false
+        ThemeMode.DARK -> true
+    }
+    val view = LocalView.current
+    DisposableEffect(view, dark) {
+        if (!view.isInEditMode) {
+            val barStyle = if (dark) {
+                SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+            } else {
+                SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
+            }
+            view.context.findActivity()?.enableEdgeToEdge(
+                statusBarStyle = barStyle,
+                navigationBarStyle = barStyle,
+            )
+        }
+        onDispose {}
+    }
+    val context = LocalContext.current
+    val scheme = if (accent == Accent.SYSTEM && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+    } else {
+        schemeFor(accent.seed(), dark)
+    }
+    MaterialTheme(colorScheme = scheme, typography = AppTypography, content = content)
+}
