@@ -213,8 +213,13 @@ class LegacyImportService(
                 val proteinG = LegacyUnits.grams(day.protein)
                 val waterMl = LegacyUnits.millilitres(day.water)
 
-                day.carbs?.let { unmapped["Carbs"] = (unmapped["Carbs"] ?: 0) + 1 }
-                day.fiber?.let { unmapped["Fiber"] = (unmapped["Fiber"] ?: 0) + 1 }
+                // Carbs and fibre are plain numbers with no unit stated, unlike the measures above.
+                // Grams is the only reading consistent with the calorie and protein figures beside
+                // them, and with their range; see docs/LEGACY_IMPORT.md.
+                val carbsG = day.carbs?.takeIf { it.isFinite() && it >= 0 }
+                val fiberG = day.fiber?.takeIf { it.isFinite() && it >= 0 }
+                // Exercise is deliberately not imported: the file states no unit for it and Tidemark
+                // has no exercise field. Counted so the user is told rather than left to notice.
                 day.exercise?.let { unmapped["Exercise"] = (unmapped["Exercise"] ?: 0) + 1 }
 
                 val effectRows = mutableListOf<DaySideEffectEntity>()
@@ -230,7 +235,8 @@ class LegacyImportService(
                 }
 
                 val hasAnything = weightKg != null || caloriesKcal != null || proteinG != null ||
-                    waterMl != null || effectRows.isNotEmpty() || !day.notes.isNullOrBlank()
+                    carbsG != null || fiberG != null || waterMl != null || effectRows.isNotEmpty() ||
+                    !day.notes.isNullOrBlank()
                 if (!hasAnything) continue
 
                 val current = days.day(date)
@@ -240,6 +246,8 @@ class LegacyImportService(
                     weightKg = record.weightKg ?: weightKg,
                     caloriesKcal = record.caloriesKcal ?: caloriesKcal,
                     proteinG = record.proteinG ?: proteinG,
+                    carbsG = record.carbsG ?: carbsG,
+                    fiberG = record.fiberG ?: fiberG,
                     waterMl = record.waterMl ?: waterMl,
                     notes = record.notes.ifBlank { day.notes.orEmpty().take(Validators.MAX_NOTE_LENGTH) },
                 )

@@ -28,7 +28,7 @@ the same details.
 ## Daily tracking
 
 The **Calendar** tab shows your month. Tap any day — past, present or future — then **Add entry** to
-record weight, calories, protein, water, notes and side effects. Each side effect has a severity
+record weight, calories, protein, carbs, fibre, water, notes and side effects. Each side effect has a severity
 from 1 to 10. Nothing is required; an empty day is simply an empty day.
 
 For today's weight there is a shortcut on the dashboard.

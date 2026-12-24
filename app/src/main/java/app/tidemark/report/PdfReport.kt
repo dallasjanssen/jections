@@ -155,10 +155,16 @@ class PdfReport(private val context: Context, private val fmt: Fmt) {
             text(context.getString(R.string.report_nutrition), heading)
             val cal = recs.mapNotNull { it.caloriesKcal }
             val pro = recs.mapNotNull { it.proteinG }
+            val carb = recs.mapNotNull { it.carbsG }
+            val fib = recs.mapNotNull { it.fiberG }
             val wat = recs.mapNotNull { it.waterMl }
-            if (cal.isEmpty() && pro.isEmpty() && wat.isEmpty()) text(context.getString(R.string.report_no_data))
+            if (cal.isEmpty() && pro.isEmpty() && carb.isEmpty() && fib.isEmpty() && wat.isEmpty()) {
+                text(context.getString(R.string.report_no_data))
+            }
             if (cal.isNotEmpty()) text(context.getString(R.string.report_calories, fmt.kcal(cal.average()), cal.size))
             if (pro.isNotEmpty()) text(context.getString(R.string.report_protein, fmt.grams(pro.average()), pro.size))
+            if (carb.isNotEmpty()) text(context.getString(R.string.report_carbs, fmt.grams(carb.average()), carb.size))
+            if (fib.isNotEmpty()) text(context.getString(R.string.report_fiber, fmt.grams(fib.average()), fib.size))
             if (wat.isNotEmpty()) text(context.getString(R.string.report_water, fmt.fluid(wat.average(), data.settings.fluidUnit), wat.size))
             space(10f)
         }

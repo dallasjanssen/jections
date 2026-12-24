@@ -67,6 +67,8 @@ fun DayEditScreen(date: LocalDate, vm: MainViewModel, nav: Nav) {
     var weightKg by remember { mutableStateOf<Double?>(null) }
     var calories by remember { mutableStateOf("") }
     var protein by remember { mutableStateOf("") }
+    var carbs by remember { mutableStateOf("") }
+    var fiber by remember { mutableStateOf("") }
     var waterMl by remember { mutableStateOf<Double?>(null) }
     var notes by remember { mutableStateOf("") }
     var effects by remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
@@ -77,6 +79,8 @@ fun DayEditScreen(date: LocalDate, vm: MainViewModel, nav: Nav) {
         weightKg = entry.record.weightKg
         calories = entry.record.caloriesKcal?.let { fmt.number(it, 0) }.orEmpty()
         protein = entry.record.proteinG?.let { fmt.number(it, 0) }.orEmpty()
+        carbs = entry.record.carbsG?.let { fmt.number(it, 0) }.orEmpty()
+        fiber = entry.record.fiberG?.let { fmt.number(it, 0) }.orEmpty()
         waterMl = entry.record.waterMl
         notes = entry.record.notes
         effects = entry.sideEffects.associate { it.name to it.severity }
@@ -92,6 +96,8 @@ fun DayEditScreen(date: LocalDate, vm: MainViewModel, nav: Nav) {
                     date = date.toString(), notes = notes.trim(),
                     caloriesKcal = Validators.parseDecimal(calories)?.takeIf { it in 0.0..20_000.0 },
                     proteinG = Validators.parseDecimal(protein)?.takeIf { it in 0.0..2_000.0 },
+                    carbsG = Validators.parseDecimal(carbs)?.takeIf { it in 0.0..2_000.0 },
+                    fiberG = Validators.parseDecimal(fiber)?.takeIf { it in 0.0..500.0 },
                     waterMl = waterMl, weightKg = weightKg, updatedAtEpochMs = 0,
                 ),
                 sideEffects = effects.map { (name, sev) ->
@@ -127,6 +133,14 @@ fun DayEditScreen(date: LocalDate, vm: MainViewModel, nav: Nav) {
                         suffix = stringResource(R.string.unit_kcal), decimal = false)
                     Spacer(Modifier.width(8.dp))
                     NumberField(protein, { protein = it }, stringResource(R.string.field_protein), Modifier.weight(1f),
+                        suffix = stringResource(R.string.unit_g), decimal = false)
+                }
+                Spacer(Modifier.height(12.dp))
+                Row {
+                    NumberField(carbs, { carbs = it }, stringResource(R.string.field_carbs), Modifier.weight(1f),
+                        suffix = stringResource(R.string.unit_g), decimal = false)
+                    Spacer(Modifier.width(8.dp))
+                    NumberField(fiber, { fiber = it }, stringResource(R.string.field_fiber), Modifier.weight(1f),
                         suffix = stringResource(R.string.unit_g), decimal = false)
                 }
                 Spacer(Modifier.height(12.dp))

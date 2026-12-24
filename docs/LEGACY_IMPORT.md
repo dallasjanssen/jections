@@ -78,22 +78,38 @@ Conversions, all exact:
 | `Calories` | `J` (also `kJ`, `kcal`) | kcal — `J / 4184` |
 | `Protein` | `kg` (also `g`, `oz`) | g — `kg × 1000` |
 | `Water` | `L`, `mL`, `fl_oz` | mL |
+| `Carbs` | none stated | g — see below |
+| `Fiber` | none stated | g — see below |
 
 An unrecognised or absent unit is refused rather than assumed.
 
 ### Side effects
 
-`sideEffects` is a map of name to severity. The source scale is not stated anywhere in the file, so
-values are clamped to Tidemark's 1–10 and otherwise passed through. **If the source used a 1–5
-scale, imported severities will read low** — worth knowing before comparing them with severities
-entered in Tidemark.
+`sideEffects` is a map of name to severity. The source scale is **1–10**, the same as Tidemark's
+(confirmed by the user whose export this was built against), so severities transfer directly with no
+conversion. Values are clamped to 1–10 defensively.
+
+### Carbohydrate and fibre
+
+`Carbs` and `Fiber` are plain numbers with no SI twin and no unit stated, so unlike the measures
+above they cannot be read from a declared unit. Grams is the only reading consistent with the
+calorie and protein figures recorded beside them and with their observed ranges (carbs 35–488,
+median 200; fibre 1–60, median 13). They are imported as grams into `day_record.carbsG` and
+`day_record.fiberG`.
+
+This is a judgement, not a declared unit, and it is a weaker guarantee than the SI measures carry.
+It is made because the alternative — discarding roughly 220 days of each — is worse, and because
+grams is the only plausible reading. If a future export is found using different units, the values
+would be wrong by a constant factor and visibly so.
 
 ### Fields with nowhere to go
 
-`Carbs`, `Fiber` and `Exercise` have no equivalent in Tidemark, which tracks calories, protein,
-water and weight. They are counted and reported in the restore summary rather than dropped silently,
-so the user knows what did not come across. `schedules` is likewise not read; Tidemark's shot
-schedule is a single interval set in Settings.
+`Exercise` is **not imported**. The file states no unit for it and the values (whole numbers 1–77,
+median 8) are consistent with several readings; Tidemark has no exercise field to put them in. It is
+counted and reported in the restore summary so the user is told rather than left to notice.
+
+`schedules` is likewise not read; Tidemark's shot schedule is a single interval set in Settings.
+`deliveryMethod` is ignored because Tidemark records injections only.
 
 ## Name matching
 
@@ -148,7 +164,12 @@ A 279 KB export covering 2025-01-15 to 2026-12-18 was imported in full:
 | Injection sites created | none — all six stomach zones matched seeded entries |
 | Side effects created | none — "Belching" matched |
 | Dose presets added | 6 — semaglutide 2.0, 2.5, 3.5, 5.0 mg; tirzepatide 4.5, 7.0 mg |
-| Not imported | Carbs (225 days), Fiber (223), Exercise (218) |
+| Carbs / fibre | 225 / 223 days, all stored as grams |
+| Not imported | Exercise (218 days), by choice — no unit stated and no field for it |
+
+The test asserts this field by field: for weight, calories, protein, carbs, fibre and side effects
+it counts the values the file holds and the values the database ends up with, and requires them to
+be equal. Exercise is the only key allowed to appear in the unmapped report.
 
 Re-importing the same file changed nothing, and the result round-tripped through a Tidemark backup
 without loss.

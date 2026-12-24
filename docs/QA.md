@@ -25,7 +25,7 @@ size at maximum and once in dark mode.
 ## Calendar and days
 
 - [ ] Days with shots and entries show markers; today is outlined; month navigation works.
-- [ ] Add weight, calories, protein, water, notes and two side effects with severities; reopen and verify.
+- [ ] Add weight, calories, protein, carbs, fibre, water, notes and two side effects with severities; reopen and verify.
 - [ ] Add a weight for a date months in the past; it appears in the weight chart.
 - [ ] Clearing every field removes the day's marker.
 - [ ] A future day shows the explanatory note and does not break the weight chart.
@@ -89,6 +89,7 @@ size at maximum and once in dark mode.
 - [ ] Restore an export from another tracker (a `.shotsyjson` file): shots, weights and nutrition appear, and the summary lists anything created and anything not imported.
 - [ ] Restore that same foreign export a second time: everything shows as already there and nothing duplicates.
 - [ ] Enter a weight manually for a date the foreign export also covers, then import: the typed value survives.
+- [ ] The daily CSV has carbs_g and fiber_g columns and they line up with the header.
 - [ ] CSV exports open in a spreadsheet with correct columns; a note starting with `=` is not a formula.
 - [ ] PDF report: pick a range, toggle sections, add a name and notes, share — the PDF is paginated, charts render, the footer and disclaimer are present, and the name is not stored anywhere.
 - [ ] All Records: filter each type, multi-select, delete, and confirm the charts update.

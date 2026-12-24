@@ -237,6 +237,8 @@ class DayRepository(private val db: TidemarkDatabase) {
             val merged = r.copy(
                 caloriesKcal = r.caloriesKcal ?: v.caloriesKcal,
                 proteinG = r.proteinG ?: v.proteinG,
+                carbsG = r.carbsG ?: v.carbsG,
+                fiberG = r.fiberG ?: v.fiberG,
                 waterMl = r.waterMl ?: v.waterMl,
                 weightKg = r.weightKg ?: v.weightKg,
             )
@@ -249,6 +251,8 @@ class DayRepository(private val db: TidemarkDatabase) {
 data class ImportedDay(
     val caloriesKcal: Double? = null,
     val proteinG: Double? = null,
+    val carbsG: Double? = null,
+    val fiberG: Double? = null,
     val waterMl: Double? = null,
     val weightKg: Double? = null,
 )

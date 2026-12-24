@@ -133,6 +133,8 @@ data class DayRecordEntity(
     val notes: String = "",
     val caloriesKcal: Double? = null,
     val proteinG: Double? = null,
+    val carbsG: Double? = null,
+    val fiberG: Double? = null,
     val waterMl: Double? = null,
     val weightKg: Double? = null,
     val updatedAtEpochMs: Long,

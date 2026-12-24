@@ -168,8 +168,11 @@ class LegacyImportTest {
         assertEquals(3, d2.sideEffects.single().severity)
         assertNotNull(d2.sideEffects.single().sideEffectId)
 
-        // Fields Tidemark has no home for are reported, not silently dropped.
-        assertEquals(mapOf("Carbs" to 1, "Fiber" to 1, "Exercise" to 1), report.unmappedFields)
+        // Carbs and fibre now have fields of their own.
+        assertEquals(276.32, d1.record.carbsG!!, 1e-9)
+        assertEquals(15.2, d1.record.fiberG!!, 1e-9)
+        // Exercise is the only thing left with nowhere to go, and it is reported rather than dropped.
+        assertEquals(mapOf("Exercise" to 1), report.unmappedFields)
         // Every strength in this fixture is already a seeded preset, so none is added.
         assertTrue("added doses: ${report.addedDoses}", report.addedDoses.isEmpty())
     }
@@ -303,11 +306,39 @@ class LegacyImportTest {
         assertTrue(shots.all().all { it.injectionSiteId != null })
         assertTrue(shots.all().all { it.dosageStrengthMg > 0 })
 
-        // Every day that carried a readable SI weight has one stored.
-        val sourceWeights = export.days.sumOf { e ->
-            e.values.count { LegacyUnits.kilograms(it.weight) != null }
-        }
-        assertEquals(sourceWeights, days.records().count { it.weightKg != null })
+        // Every value the file holds is stored, field by field.
+        fun sourceCount(f: (app.tidemark.data.legacy.LegacyDay) -> Boolean) =
+            export.days.sumOf { e -> e.values.count(f) }
+        assertEquals(
+            "weights", sourceCount { LegacyUnits.kilograms(it.weight) != null },
+            days.records().count { it.weightKg != null },
+        )
+        assertEquals(
+            "calories", sourceCount { LegacyUnits.kilocalories(it.calories) != null },
+            days.records().count { it.caloriesKcal != null },
+        )
+        assertEquals(
+            "protein", sourceCount { LegacyUnits.grams(it.protein) != null },
+            days.records().count { it.proteinG != null },
+        )
+        assertEquals(
+            "carbs", sourceCount { it.carbs != null },
+            days.records().count { it.carbsG != null },
+        )
+        assertEquals(
+            "fibre", sourceCount { it.fiber != null },
+            days.records().count { it.fiberG != null },
+        )
+        assertEquals(
+            "side effects", sourceCount { it.sideEffects.isNotEmpty() },
+            days.sideEffects().map { it.date }.distinct().size,
+        )
+        // Exercise is the one field deliberately left behind, and it is accounted for.
+        assertEquals(
+            sourceCount { it.exercise != null },
+            report.unmappedFields["Exercise"] ?: 0,
+        )
+        assertEquals(setOf("Exercise"), report.unmappedFields.keys)
 
         // Re-importing changes nothing.
         val again = service.import(export, ImportMode.MERGE)

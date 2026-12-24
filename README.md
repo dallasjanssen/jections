@@ -28,14 +28,14 @@ access; see `docs/DECISIONS.md` for the detail.
 | Shots | Taken and planned shots, dose presets or custom mg, site, pain 0–10, notes up to 300 chars, duplicate ("log again"), delete with confirmation |
 | Next shot | Countdown with upcoming / shot day / past due states, one-tap "mark as taken" |
 | Levels | Estimated mg over time per medication type, current and peak values, cited sources, projection including planned shots. Tirzepatide and semaglutide use published population PK models scaled to your weight; the rest use label values |
-| Calendar | Month grid with markers, per-day editor for weight, calories, protein, water, notes and side effects with severity |
+| Calendar | Month grid with markers, per-day editor for weight, calories, protein, carbs, fibre, water, notes and side effects with severity |
 | Rotation | 15 built-in sites plus your own, enable/disable, reorder, "in order" or "longest unused" modes |
 | Results | Weight, levels, calories, side effects and maintenance charts; per-dose and per-site tables; 1M / 3M / 6M / all-time |
 | Dashboard | Reorderable, hideable sections |
 | Widgets | Next shot, compact level, full level chart (configurable medication and period) |
 | Reminder | One notification before a shot, with your own wording and lead time |
 | Data | JSON backup and restore (merge or replace), import from other tracker apps, CSV exports, PDF report, All Records cleanup, delete everything |
-| Health Connect | Optional read-only import of calories, protein, water and weight |
+| Health Connect | Optional read-only import of calories, protein, carbs, fibre, water and weight |
 | Personalisation | Light/dark/system, six accents plus Material You, alternate icon, units (lb/kg/st, in/cm/ft, ml/fl oz), optional confetti and haptics |
 
 ## Build

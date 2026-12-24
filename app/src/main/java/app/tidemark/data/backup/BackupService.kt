@@ -62,7 +62,8 @@ class BackupService(
             },
             days = days.records().map { r ->
                 BDay(r.date, r.notes, r.caloriesKcal, r.proteinG, r.waterMl, r.weightKg, r.updatedAtEpochMs,
-                    effects[r.date].orEmpty().map { BDaySideEffect(it.sideEffectId, it.name, it.severity) })
+                    effects[r.date].orEmpty().map { BDaySideEffect(it.sideEffectId, it.name, it.severity) },
+                    carbsG = r.carbsG, fiberG = r.fiberG)
             },
         )
     }
@@ -193,6 +194,8 @@ class BackupService(
                 notes = local?.notes?.ifBlank { null } ?: d.notes.take(1000),
                 caloriesKcal = local?.caloriesKcal ?: d.caloriesKcal,
                 proteinG = local?.proteinG ?: d.proteinG,
+                carbsG = local?.carbsG ?: d.carbsG,
+                fiberG = local?.fiberG ?: d.fiberG,
                 waterMl = local?.waterMl ?: d.waterMl,
                 weightKg = local?.weightKg ?: d.weightKg,
                 updatedAtEpochMs = maxOf(local?.updatedAtEpochMs ?: 0, d.updatedAtEpochMs),

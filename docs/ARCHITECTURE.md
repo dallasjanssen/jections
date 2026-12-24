@@ -51,9 +51,10 @@ invalid intermediate states, which a snapshot of the database cannot represent.
 
 ## Storage
 
-**Room** (`data/db/`) is the source of truth. Version 2; `exportSchema = true` writes JSON schemas to
+**Room** (`data/db/`) is the source of truth. Version 3; `exportSchema = true` writes JSON schemas to
 `app/schemas/`, and `MigrationTest` reads them from the unit-test resource path to rebuild a real
-version 1 database and have Room perform the upgrade. There is deliberately no `fallbackToDestructiveMigration`
+database at any past version and have Room perform the upgrade. Version 2 added the population PK
+columns; version 3 added carbohydrate and fibre. There is deliberately no `fallbackToDestructiveMigration`
 — losing a user's health history to a schema change is not acceptable, so every future version must
 ship a `Migration`.
 
@@ -134,8 +135,8 @@ transaction; settings are written only after it commits, since DataStore cannot 
 Two files, RFC 4180 quoting, CRLF, UTF-8, values in storage units.
 
 - `shots`: `id, occurred_at_utc, occurred_at_local, time_zone, status, medication, medication_type, dose_mg, injection_site, pain_0_10, notes`
-- `daily`: `date, weight_kg, calories_kcal, protein_g, water_ml, side_effects, notes` where
-  side effects are `Name:severity` pairs joined with `"; "`.
+- `daily`: `date, weight_kg, calories_kcal, protein_g, carbs_g, fiber_g, water_ml, side_effects,
+  notes` where side effects are `Name:severity` pairs joined with `"; "`.
 
 Fields beginning `=`, `+`, `-` or `@` that are not numbers are prefixed with an apostrophe, so a note
 cannot become a formula when the file is opened in a spreadsheet.

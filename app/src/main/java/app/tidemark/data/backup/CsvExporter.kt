@@ -16,7 +16,8 @@ object CsvExporter {
         "dose_mg", "injection_site", "pain_0_10", "notes",
     )
     val DAY_HEADER = listOf(
-        "date", "weight_kg", "calories_kcal", "protein_g", "water_ml", "side_effects", "notes",
+        "date", "weight_kg", "calories_kcal", "protein_g", "carbs_g", "fiber_g", "water_ml",
+        "side_effects", "notes",
     )
 
     fun shots(rows: List<ShotEntity>): String = buildString {
@@ -39,7 +40,7 @@ object CsvExporter {
         records.sortedBy { it.date }.forEach { r ->
             appendRow(listOf(
                 r.date, r.weightKg?.let(::num).orEmpty(), r.caloriesKcal?.let(::num).orEmpty(),
-                r.proteinG?.let(::num).orEmpty(), r.waterMl?.let(::num).orEmpty(),
+                r.proteinG?.let(::num).orEmpty(), r.carbsG?.let(::num).orEmpty(), r.fiberG?.let(::num).orEmpty(), r.waterMl?.let(::num).orEmpty(),
                 byDate[r.date].orEmpty().joinToString("; ") { "${it.name}:${it.severity}" }, r.notes,
             ))
         }

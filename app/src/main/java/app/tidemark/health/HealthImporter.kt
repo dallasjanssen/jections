@@ -85,18 +85,27 @@ class HealthImporter(
             val hydrationOk = HealthPermission.getReadPermission(HydrationRecord::class) in granted
             if (nutritionOk || hydrationOk) {
                 val metrics = buildSet {
-                    if (nutritionOk) { add(NutritionRecord.ENERGY_TOTAL); add(NutritionRecord.PROTEIN_TOTAL) }
+                    if (nutritionOk) {
+                        add(NutritionRecord.ENERGY_TOTAL)
+                        add(NutritionRecord.PROTEIN_TOTAL)
+                        add(NutritionRecord.TOTAL_CARBOHYDRATE_TOTAL)
+                        add(NutritionRecord.DIETARY_FIBER_TOTAL)
+                    }
                     if (hydrationOk) add(HydrationRecord.VOLUME_TOTAL)
                 }
                 c.aggregateGroupByPeriod(AggregateGroupByPeriodRequest(metrics, range, Period.ofDays(1))).forEach { bucket ->
                     val date = bucket.startTime.toLocalDate()
                     val kcal = if (nutritionOk) bucket.result[NutritionRecord.ENERGY_TOTAL]?.inKilocalories else null
                     val protein = if (nutritionOk) bucket.result[NutritionRecord.PROTEIN_TOTAL]?.inGrams else null
+                    val carbs = if (nutritionOk) bucket.result[NutritionRecord.TOTAL_CARBOHYDRATE_TOTAL]?.inGrams else null
+                    val fiber = if (nutritionOk) bucket.result[NutritionRecord.DIETARY_FIBER_TOTAL]?.inGrams else null
                     val water = if (hydrationOk) bucket.result[HydrationRecord.VOLUME_TOTAL]?.inMilliliters else null
                     val prev = values[date] ?: ImportedDay()
                     values[date] = prev.copy(
                         caloriesKcal = kcal?.takeIf { it > 0 } ?: prev.caloriesKcal,
                         proteinG = protein?.takeIf { it > 0 } ?: prev.proteinG,
+                        carbsG = carbs?.takeIf { it > 0 } ?: prev.carbsG,
+                        fiberG = fiber?.takeIf { it > 0 } ?: prev.fiberG,
                         waterMl = water?.takeIf { it > 0 } ?: prev.waterMl,
                     )
                 }

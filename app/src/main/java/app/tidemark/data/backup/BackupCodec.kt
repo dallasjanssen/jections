@@ -59,7 +59,8 @@ object BackupCodec {
             (s.painLevel == null || s.painLevel in 0..10) && s.medicationName.isNotBlank()
 
     fun isValid(d: BDay): Boolean = runCatching { LocalDate.parse(d.date) }.isSuccess &&
-        listOfNotNull(d.caloriesKcal, d.proteinG, d.waterMl, d.weightKg).all { it.isFinite() && it >= 0 } &&
+        listOfNotNull(d.caloriesKcal, d.proteinG, d.carbsG, d.fiberG, d.waterMl, d.weightKg)
+            .all { it.isFinite() && it >= 0 } &&
         d.sideEffects.all { it.severity in 1..10 && it.name.isNotBlank() }
 
 }

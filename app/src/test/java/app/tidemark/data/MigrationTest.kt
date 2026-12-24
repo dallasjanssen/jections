@@ -46,11 +46,11 @@ class MigrationTest {
         File("${dbFile.path}-journal").delete()
     }
 
-    /** Creates an empty version 1 database exactly as Room would have left it. */
-    private fun createVersion1(seed: (SupportSQLiteDatabase) -> Unit = {}) {
+    /** Creates an empty database at [version] exactly as Room would have left it. */
+    private fun createVersion(version: Int, seed: (SupportSQLiteDatabase) -> Unit = {}) {
         val schema = javaClass.classLoader!!
-            .getResourceAsStream("app.tidemark.data.db.TidemarkDatabase/1.json")
-            .let { requireNotNull(it) { "exported schema 1.json is not on the test resource path" } }
+            .getResourceAsStream("app.tidemark.data.db.TidemarkDatabase/$version.json")
+            .let { requireNotNull(it) { "exported schema $version.json is not on the test resource path" } }
             .bufferedReader().use { it.readText() }
         val database = Json.parseToJsonElement(schema).jsonObject.getValue("database").jsonObject
         val identityHash = database.getValue("identityHash").jsonPrimitive.content
@@ -58,7 +58,7 @@ class MigrationTest {
         val helper = FrameworkSQLiteOpenHelperFactory().create(
             SupportSQLiteOpenHelper.Configuration.builder(context)
                 .name(dbFile.path)
-                .callback(object : SupportSQLiteOpenHelper.Callback(1) {
+                .callback(object : SupportSQLiteOpenHelper.Callback(version) {
                     override fun onCreate(db: SupportSQLiteDatabase) {
                         for (entity in database.getValue("entities").jsonArray) {
                             val table = entity.jsonObject.getValue("tableName").jsonPrimitive.content
@@ -82,20 +82,20 @@ class MigrationTest {
                 })
                 .build(),
         )
-        helper.writableDatabase.use { it.version = 1 }
+        helper.writableDatabase.use { it.version = version }
         helper.close()
     }
 
     /** Opens the file with Room, which runs any pending migration and validates the schema. */
     private fun openWithRoom(): TidemarkDatabase =
         Room.databaseBuilder(context, TidemarkDatabase::class.java, dbFile.path)
-            .addMigrations(TidemarkDatabase.MIGRATION_1_2)
+            .addMigrations(TidemarkDatabase.MIGRATION_1_2, TidemarkDatabase.MIGRATION_2_3)
             .build()
             .also { room = it }
 
     @Test
-    fun `upgrading from version 1 keeps existing rows and adds the population PK columns`() = runTest {
-        createVersion1 { db ->
+    fun `upgrading from version 1 keeps existing rows and adds the new columns`() = runTest {
+        createVersion(1) { db ->
             db.execSQL(
                 """
                 INSERT INTO medication_type
@@ -127,7 +127,7 @@ class MigrationTest {
 
     @Test
     fun `an upgraded database reseeds the built-in types with their published parameters`() = runTest {
-        createVersion1 { db ->
+        createVersion(1) { db ->
             db.execSQL(
                 """
                 INSERT INTO medication_type
@@ -169,6 +169,59 @@ class MigrationTest {
         assertEquals(PkStructure.BATEMAN.name, reta.pkStructure)
         assertNull(reta.popKaPerH)
         assertTrue(catalog.types().size >= 6)
+    }
+
+    @Test
+    fun `upgrading from version 2 adds carbs and fibre and keeps the day's other values`() = runTest {
+        createVersion(2) { db ->
+            db.execSQL(
+                """
+                INSERT INTO day_record
+                  (date, notes, caloriesKcal, proteinG, waterMl, weightKg, updatedAtEpochMs)
+                VALUES ('2025-06-01', 'a good day', 2100.0, 150.0, 2000.0, 92.5, 7)
+                """.trimIndent(),
+            )
+        }
+
+        val db = openWithRoom()
+        val row = db.dayDao().records().single()
+
+        assertEquals("2025-06-01", row.date)
+        assertEquals("a good day", row.notes)
+        assertEquals(2100.0, row.caloriesKcal!!, 1e-12)
+        assertEquals(150.0, row.proteinG!!, 1e-12)
+        assertEquals(2000.0, row.waterMl!!, 1e-12)
+        assertEquals(92.5, row.weightKg!!, 1e-12)
+        assertEquals(7L, row.updatedAtEpochMs)
+        // The new columns exist and are empty for days recorded before they did.
+        assertNull(row.carbsG)
+        assertNull(row.fiberG)
+
+        // And they are writable straight away.
+        db.dayDao().saveDay(row.copy(carbsG = 210.0, fiberG = 18.0), emptyList())
+        val updated = db.dayDao().records().single()
+        assertEquals(210.0, updated.carbsG!!, 1e-12)
+        assertEquals(18.0, updated.fiberG!!, 1e-12)
+    }
+
+    @Test
+    fun `upgrading all the way from version 1 applies both migrations`() = runTest {
+        createVersion(1) { db ->
+            db.execSQL(
+                """
+                INSERT INTO day_record
+                  (date, notes, caloriesKcal, proteinG, waterMl, weightKg, updatedAtEpochMs)
+                VALUES ('2025-01-02', '', 1800.0, 120.0, null, 100.0, 3)
+                """.trimIndent(),
+            )
+        }
+        val db = openWithRoom()
+        val row = db.dayDao().records().single()
+        assertEquals(1800.0, row.caloriesKcal!!, 1e-12)
+        assertEquals(100.0, row.weightKg!!, 1e-12)
+        assertNull(row.carbsG)
+        // The population PK columns from 1 -> 2 are there too.
+        db.catalogDao().types().firstOrNull()?.let { assertEquals("BATEMAN", it.pkStructure) }
     }
 
     private companion object {

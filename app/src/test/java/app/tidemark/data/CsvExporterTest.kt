@@ -10,6 +10,28 @@ import org.junit.Test
 
 class CsvExporterTest {
 
+    @Test
+    fun `daily export carries carbs and fibre in their own columns`() {
+        val csv = CsvExporter.days(
+            listOf(
+                DayRecordEntity(date = "2026-01-02", notes = "ok", caloriesKcal = 1750.0, proteinG = 118.0,
+                    carbsG = 204.5, fiberG = 22.0, waterMl = 2100.0, weightKg = 93.4, updatedAtEpochMs = 1),
+            ),
+            emptyList(),
+        )
+        val lines = csv.trim().split("\r\n")
+        val header = lines[0].split(",")
+        assertEquals(
+            listOf("date", "weight_kg", "calories_kcal", "protein_g", "carbs_g", "fiber_g", "water_ml",
+                "side_effects", "notes"),
+            header,
+        )
+        val row = lines[1].split(",")
+        assertEquals(header.size, row.size)
+        assertEquals("204.5", row[header.indexOf("carbs_g")])
+        assertEquals("22", row[header.indexOf("fiber_g")])
+    }
+
     private fun shot(notes: String = "", site: String? = "Left thigh") = ShotEntity(
         id = 1, occurredAtEpochMs = 1_767_225_600_000L, zoneId = "UTC", wasTaken = true,
         medicationId = 1, medicationName = "Zepbound", typeId = Catalog.TIRZEPATIDE,

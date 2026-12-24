@@ -18,6 +18,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -76,7 +77,7 @@ class BackupTest {
         val defs = catalog.sideEffects()
         days.save(DayEntry(
             DayRecordEntity(date = "2026-01-02", notes = "tired", caloriesKcal = 1750.0, proteinG = 118.0,
-                waterMl = 2100.0, weightKg = 93.4, updatedAtEpochMs = 5),
+                carbsG = 204.5, fiberG = 22.0, waterMl = 2100.0, weightKg = 93.4, updatedAtEpochMs = 5),
             listOf(DaySideEffectEntity(date = "2026-01-02", sideEffectId = defs[0].id, name = defs[0].name, severity = 4)),
         ))
         days.setWeight(LocalDate.of(2026, 1, 9), 92.1)
@@ -236,6 +237,49 @@ class BackupTest {
         catalog.ensureSeeded(testNames)
         val json = BackupCodec.encode(service.export()).replaceFirst("{", """{"somethingNew": 42,""")
         assertNotNull(BackupCodec.decode(json.toByteArray()))
+    }
+
+    @Test
+    fun `carbs and fibre survive a round trip`() = runTest {
+        seedUserData()
+        val json = BackupCodec.encode(service.export())
+        assertTrue(json.contains("\"carbsG\""))
+
+        db.wipeDao().wipeAll()
+        service.import(BackupCodec.decode(json.toByteArray()), ImportMode.REPLACE)
+
+        val day = days.day(LocalDate.of(2026, 1, 2)).record
+        assertEquals(204.5, day.carbsG!!, 1e-12)
+        assertEquals(22.0, day.fiberG!!, 1e-12)
+    }
+
+    @Test
+    fun `a backup written before carbs existed still restores`() = runTest {
+        catalog.ensureSeeded(testNames)
+        days.save(DayEntry(
+            DayRecordEntity(date = "2026-01-02", caloriesKcal = 1500.0, proteinG = 90.0,
+                weightKg = 95.0, updatedAtEpochMs = 1),
+            emptyList(),
+        ))
+        // A real file from before these fields existed: a current export with the keys dropped.
+        val old = BackupCodec.encode(service.export())
+            .lines()
+            .filterNot { val t = it.trim(); t.startsWith("\"carbsG\"") || t.startsWith("\"fiberG\"") }
+            .joinToString("\n")
+            // Dropping a trailing key leaves a comma before the closing brace; valid JSON never
+            // has one, so this only undoes what the removal above did.
+            .replace(Regex(",(\\s*[}\\]])"), "$1")
+        assertTrue(!old.contains("carbsG"))
+
+        db.wipeDao().wipeAll()
+        val summary = service.import(BackupCodec.decode(old.toByteArray()), ImportMode.MERGE)
+
+        assertEquals(1, summary.days.imported)
+        val day = days.day(LocalDate.of(2026, 1, 2)).record
+        assertEquals(1500.0, day.caloriesKcal!!, 1e-12)
+        assertEquals(95.0, day.weightKg!!, 1e-12)
+        assertNull(day.carbsG)
+        assertNull(day.fiberG)
     }
 
     @Test

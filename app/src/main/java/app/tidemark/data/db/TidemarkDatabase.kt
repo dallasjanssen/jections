@@ -13,7 +13,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         InjectionSiteEntity::class, SideEffectDefinitionEntity::class, ShotEntity::class,
         DayRecordEntity::class, DaySideEffectEntity::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = true,
 )
 abstract class TidemarkDatabase : RoomDatabase() {
@@ -41,10 +41,18 @@ abstract class TidemarkDatabase : RoomDatabase() {
             }
         }
 
+        /** Adds carbohydrate and fibre to the daily record. Existing days keep null for both. */
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE day_record ADD COLUMN carbsG REAL")
+                db.execSQL("ALTER TABLE day_record ADD COLUMN fiberG REAL")
+            }
+        }
+
         fun build(context: Context): TidemarkDatabase =
             Room.databaseBuilder(context, TidemarkDatabase::class.java, NAME)
                 // Future schema changes must ship explicit Migrations; never destructive fallback.
-                .addMigrations(MIGRATION_1_2)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                 .build()
     }
 }

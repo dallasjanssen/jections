@@ -53,6 +53,8 @@
     <string name="field_water">Water</string>
     <string name="field_calories">Calories</string>
     <string name="field_protein">Protein</string>
+    <string name="field_carbs">Carbs</string>
+    <string name="field_fiber">Fibre</string>
     <string name="field_goal_weight">Goal weight</string>
     <string name="field_start_weight">Starting weight</string>
     <string name="field_start_date">Start date</string>
@@ -127,6 +129,8 @@
     <string name="results_calories">Calories</string>
     <string name="results_calories_avg">Average calories: %1$s per recorded day</string>
     <string name="results_protein_avg">Average protein: %1$s per recorded day</string>
+    <string name="results_carbs_avg">Average carbs: %1$s per recorded day</string>
+    <string name="results_fiber_avg">Average fibre: %1$s per recorded day</string>
     <string name="results_water_avg">Average water: %1$s per recorded day</string>
     <string name="results_side_effects">Side effects</string>
     <string name="results_dosages">By dose</string>
@@ -303,7 +307,7 @@
     <string name="widget_config_period">Period shown</string>
 
     <!-- Health Connect -->
-    <string name="health_intro">Tidemark can read calories, protein, water and weight from Health Connect so you don\'t have to type them twice. This is optional.</string>
+    <string name="health_intro">Tidemark can read calories, protein, carbs, fibre, water and weight from Health Connect so you don\'t have to type them twice. This is optional.</string>
     <string name="health_privacy_note">Health Connect is a store on your phone. Reading it involves no account and no internet. Imported values only fill fields you have left empty.</string>
     <string name="health_not_installed">Health Connect isn\'t installed on this device.</string>
     <string name="health_update_required">Health Connect needs updating before it can be used.</string>
@@ -410,6 +414,8 @@
     <string name="report_nutrition">Nutrition</string>
     <string name="report_calories">Average calories: %1$s over %2$d recorded days</string>
     <string name="report_protein">Average protein: %1$s over %2$d recorded days</string>
+    <string name="report_carbs">Average carbs: %1$s over %2$d recorded days</string>
+    <string name="report_fiber">Average fibre: %1$s over %2$d recorded days</string>
     <string name="report_water">Average water: %1$s over %2$d recorded days</string>
     <string name="report_side_effects">Side effects</string>
     <string name="report_side_effect_line">%1$s — average severity %2$s over %3$d days</string>
@@ -451,7 +457,7 @@
         <item>Tidemark stores everything in a database on this device. There is no account and no server.</item>
         <item>The app does not hold the internet permission. It cannot send your data anywhere, even if it wanted to. You can verify this in Android\'s app info screen or by reading the manifest in the source code.</item>
         <item>There is no analytics, crash reporting, advertising or tracking of any kind. Nobody, including the developer, can see what you log.</item>
-        <item>Health Connect, if you choose to use it, is also on-device. Tidemark asks only for read access to calories, protein, water and weight, and never writes to it.</item>
+        <item>Health Connect, if you choose to use it, is also on-device. Tidemark asks only for read access to nutrition, hydration and weight, and never writes to it.</item>
         <item>Backups, CSV exports and PDF reports are files you create yourself. Where they go after that is up to you — a file saved to cloud storage leaves the device.</item>
         <item>Android\'s own cloud backup is switched off for this app\'s database, so your health data isn\'t copied to Google\'s servers. Use the JSON export to move data to a new phone.</item>
         <item>Uninstalling the app deletes everything. Export a backup first if you want to keep it.</item>
