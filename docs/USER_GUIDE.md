@@ -36,12 +36,24 @@ For today's weight there is a shortcut on the dashboard.
 ## Estimated levels
 
 The **Estimated level** card and the levels screen show how much medication the model thinks is in
-your body. Each shot is treated as an amount that absorbs, peaks, and then clears at the published
-average rate for that medication, with overlapping shots added together. The solid line is based on
-shots you have taken; the dashed line projects forward and includes any planned shots.
+your body. Each shot is treated as an amount that absorbs, peaks, and then clears, with overlapping
+shots added together. The solid line is based on shots you have taken; the dashed line projects
+forward and includes any planned shots.
 
-These numbers are a model, not a measurement, and the sources behind each medication are listed on
-the screen. Never change a dose because of them.
+Two kinds of model are used, and the screen tells you which applies to your medication:
+
+- **Tirzepatide and semaglutide** use published population pharmacokinetic models — built by fitting
+  measured blood concentrations from thousands of trial participants. These also take your body
+  weight into account, so recording a weight makes the estimate more specific to you.
+- **Everything else** is estimated from the medication label's stated time to peak, half-life and
+  bioavailability. That is a reasonable approximation but less precise.
+
+These numbers are a model, not a measurement, and the paper or label behind each medication is cited
+on the screen with a link. Never change a dose because of them.
+
+You may notice the amount peaks a day or two *after* a shot rather than at the "time to peak" on the
+label. That is expected: the label figure is when the concentration in your blood peaks, while the
+total amount in your body keeps rising for a while afterwards as the medication spreads into tissue.
 
 **If the number looks too high**, the usual cause is a shot logged twice. Go to **Settings → Manage
 my data → All records**, filter by Shots, and delete the duplicate.

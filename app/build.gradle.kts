@@ -66,6 +66,11 @@ android {
         compose = true
         buildConfig = true
     }
+    sourceSets {
+        // The exported Room schemas are read by the migration test. They go on the unit-test
+        // resource path, not assets: AGP does not merge assets for JVM unit tests.
+        getByName("test").resources.srcDir("$projectDir/schemas")
+    }
     testOptions {
         unitTests {
             isIncludeAndroidResources = true
@@ -123,7 +128,6 @@ dependencies {
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.core)
     testImplementation(libs.androidx.test.junit)
-    testImplementation(libs.room.testing)
     testImplementation(platform(libs.compose.bom))
     testImplementation(libs.compose.ui.test.junit4)
 }

@@ -18,23 +18,38 @@ object Catalog {
         MedicationTypeEntity(
             id = TIRZEPATIDE, name = "Tirzepatide", bioavailability = 0.80, tmaxHours = 24.0, halfLifeHours = 120.0,
             timePointsHours = "0,8,24,72,120,336,840",
-            note = "Label: tmax 8–72 h, half-life ≈ 5 days, absolute bioavailability 80%.",
-            publicationTitle = "FDA prescribing information, Mounjaro (tirzepatide), section 12.3; FDA Clinical Pharmacology Review NDA 215866",
-            publicationUrl = "https://www.accessdata.fda.gov/drugsatfda_docs/nda/2022/215866Orig1s000ClinPharmR.pdf",
+            note = "Population PK model fitted to 39,644 samples from 5,802 people across 19 trials. " +
+                "Absorption rate measured, not inferred; exposure scales with your body weight. " +
+                "Label: tmax 8–72 h, half-life ≈ 5 days, bioavailability 80%.",
+            publicationTitle = "Schneck K, Urva S. Population pharmacokinetics of the GIP/GLP receptor agonist tirzepatide. CPT Pharmacometrics Syst Pharmacol. 2024;13(3):494–503",
+            publicationUrl = "https://doi.org/10.1002/psp4.13099",
+            pkStructure = "TWO_COMPARTMENT",
+            popKaPerH = 0.0373, popClearanceLPerH = 0.0329, popInterCompartmentalLPerH = 0.126,
+            popCentralVolumeL = 2.47, popPeripheralVolumeL = 3.98, popReferenceWeightKg = 70.0,
+            popClearanceWeightExponent = 0.8, popVolumeWeightExponent = 1.0,
             isBuiltIn = true,
         ),
         MedicationTypeEntity(
-            id = SEMAGLUTIDE, name = "Semaglutide", bioavailability = 0.89, tmaxHours = 48.0, halfLifeHours = 168.0,
+            id = SEMAGLUTIDE, name = "Semaglutide", bioavailability = 0.847, tmaxHours = 48.0, halfLifeHours = 168.0,
             timePointsHours = "0,8,24,100,168,400,1000",
-            note = "Label: maximum concentration 1–3 days after dose, half-life ≈ 1 week, bioavailability 89%.",
-            publicationTitle = "FDA prescribing information, Ozempic (semaglutide), section 12.3",
-            publicationUrl = "https://www.accessdata.fda.gov/drugsatfda_docs/label/2017/209637lbl.pdf",
+            note = "Population PK model fitted to nine clinical pharmacology trials with frequent sampling. " +
+                "Absorption rate measured, not inferred; exposure scales with your body weight. " +
+                "Bioavailability 84.7% as estimated by the model (the label states 89%). " +
+                "Clearance is the published value for type 2 diabetes; it is about 11% lower without it.",
+            publicationTitle = "Overgaard RV, Delff PH, Petri KCC, Anderson TW, Flint A, Ingwersen SH. Population Pharmacokinetics of Semaglutide for Type 2 Diabetes. Diabetes Ther. 2019;10(2):649–662",
+            publicationUrl = "https://doi.org/10.1007/s13300-019-0581-y",
+            pkStructure = "TWO_COMPARTMENT",
+            popKaPerH = 0.0253, popClearanceLPerH = 0.0348, popInterCompartmentalLPerH = 0.304,
+            popCentralVolumeL = 3.59, popPeripheralVolumeL = 4.10, popReferenceWeightKg = 85.0,
+            popClearanceWeightExponent = 1.01, popVolumeWeightExponent = 0.923,
             isBuiltIn = true,
         ),
         MedicationTypeEntity(
             id = RETATRUTIDE, name = "Retatrutide", bioavailability = 0.80, tmaxHours = 24.0, halfLifeHours = 144.0,
             timePointsHours = "0,8,24,86,144,368,920",
-            note = "Not FDA approved. Half-life ≈ 6 days reported in trials; absorption and bioavailability assumed similar to tirzepatide.",
+            note = "Not FDA approved and the least reliable estimate here. Only the half-life (≈ 6 days) " +
+                "is published; absorption and bioavailability are assumed to match tirzepatide. " +
+                "No population PK analysis exists, so this uses the simpler one-compartment model.",
             publicationTitle = "Jastreboff AM et al. Triple-Hormone-Receptor Agonist Retatrutide for Obesity — A Phase 2 Trial. N Engl J Med 2023;389:514–526",
             publicationUrl = "https://doi.org/10.1056/NEJMoa2301972",
             isBuiltIn = true,
@@ -43,22 +58,23 @@ object Catalog {
             id = LIRAGLUTIDE, name = "Liraglutide", bioavailability = 0.55, tmaxHours = 11.0, halfLifeHours = 13.0,
             timePointsHours = "0,4,12,24,48,72,168",
             note = "Label: maximum concentration 8–12 h after dose, half-life ≈ 13 h, bioavailability ≈ 55%. Usually taken daily.",
-            publicationTitle = "FDA prescribing information, Victoza (liraglutide), section 12.3",
-            publicationUrl = "https://www.accessdata.fda.gov/drugsatfda_docs/label/2017/022341s027lbl.pdf",
+            publicationTitle = "FDA prescribing information, Victoza (liraglutide), revised 2023, section 12.3",
+            publicationUrl = "https://www.accessdata.fda.gov/drugsatfda_docs/label/2023/022341s039lbl.pdf",
             isBuiltIn = true,
         ),
         MedicationTypeEntity(
             id = DULAGLUTIDE, name = "Dulaglutide", bioavailability = 0.65, tmaxHours = 48.0, halfLifeHours = 120.0,
             timePointsHours = "0,24,72,168,336,504,840",
             note = "Label: tmax 24–72 h (median 48 h), half-life ≈ 5 days, bioavailability 65% (0.75 mg) and 47% (1.5 mg).",
-            publicationTitle = "FDA prescribing information, Trulicity (dulaglutide), section 12.3",
-            publicationUrl = "https://www.accessdata.fda.gov/drugsatfda_docs/label/2017/125469s007s008lbl.pdf",
+            publicationTitle = "FDA prescribing information, Trulicity (dulaglutide), revised 2019, section 12.3",
+            publicationUrl = "https://www.accessdata.fda.gov/drugsatfda_docs/label/2019/125469s023lbl.pdf",
             isBuiltIn = true,
         ),
         MedicationTypeEntity(
             id = CUSTOM, name = "Custom", bioavailability = 1.0, tmaxHours = 24.0, halfLifeHours = 120.0,
             timePointsHours = "0,8,24,72,120,336,840",
-            note = "User-defined. Set half-life, time to peak and bioavailability to match your medication's label.",
+            note = "For medications not listed above. Uses generic once-weekly values (24 h to peak, " +
+                "5-day half-life, full bioavailability), so its estimate is indicative only.",
             publicationTitle = "User defined",
             publicationUrl = "",
             isBuiltIn = true,

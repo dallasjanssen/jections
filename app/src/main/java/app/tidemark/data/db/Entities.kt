@@ -20,6 +20,20 @@ data class MedicationTypeEntity(
     val publicationTitle: String,
     val publicationUrl: String,
     val isBuiltIn: Boolean,
+    /**
+     * "BATEMAN" or "TWO_COMPARTMENT" — which model backs this type's estimate. Stored as text so a
+     * future structure can be added without a schema change.
+     */
+    val pkStructure: String = "BATEMAN",
+    /** Population PK estimates; all null unless [pkStructure] is "TWO_COMPARTMENT". */
+    val popKaPerH: Double? = null,
+    val popClearanceLPerH: Double? = null,
+    val popInterCompartmentalLPerH: Double? = null,
+    val popCentralVolumeL: Double? = null,
+    val popPeripheralVolumeL: Double? = null,
+    val popReferenceWeightKg: Double? = null,
+    val popClearanceWeightExponent: Double? = null,
+    val popVolumeWeightExponent: Double? = null,
 )
 
 @Entity(

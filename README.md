@@ -27,7 +27,7 @@ access; see `docs/DECISIONS.md` for the detail.
 |---|---|
 | Shots | Taken and planned shots, dose presets or custom mg, site, pain 0–10, notes up to 300 chars, duplicate ("log again"), delete with confirmation |
 | Next shot | Countdown with upcoming / shot day / past due states, one-tap "mark as taken" |
-| Levels | Estimated mg over time per medication type, current and peak values, cited sources, projection including planned shots |
+| Levels | Estimated mg over time per medication type, current and peak values, cited sources, projection including planned shots. Tirzepatide and semaglutide use published population PK models scaled to your weight; the rest use label values |
 | Calendar | Month grid with markers, per-day editor for weight, calories, protein, water, notes and side effects with severity |
 | Rotation | 15 built-in sites plus your own, enable/disable, reorder, "in order" or "longest unused" modes |
 | Results | Weight, levels, calories, side effects and maintenance charts; per-dose and per-site tables; 1M / 3M / 6M / all-time |

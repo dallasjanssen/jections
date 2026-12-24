@@ -40,7 +40,15 @@ data class TrackerData(
     val settings: UserSettings,
     val reminder: ReminderSettings,
 ) {
-    val engine: LevelEngine by lazy { LevelEngine(types.map { it.toProfile() }) }
+    /**
+     * Population PK models are scaled to the user's most recently recorded weight, so the estimate
+     * reflects them rather than the published reference individual. With no weight recorded the
+     * reference weight is used.
+     */
+    val engine: LevelEngine by lazy { LevelEngine(types.map { it.toProfile() }, latestWeightKg) }
+
+    /** Most recent recorded weight in kg, or null if none has been entered. */
+    val latestWeightKg: Double? by lazy { weights.lastOrNull()?.kg }
     val taken: List<ShotEntity> by lazy { shots.filter { it.wasTaken }.sortedBy { it.occurredAtEpochMs } }
     val planned: List<ShotEntity> by lazy { shots.filter { !it.wasTaken }.sortedBy { it.occurredAtEpochMs } }
     val typesById by lazy { types.associateBy { it.id } }

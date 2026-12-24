@@ -11,6 +11,8 @@ import app.tidemark.data.db.ShotEntity
 import app.tidemark.data.db.SideEffectDefinitionEntity
 import app.tidemark.data.db.TidemarkDatabase
 import app.tidemark.domain.pk.PkProfile
+import app.tidemark.domain.pk.PkStructure
+import app.tidemark.domain.pk.PopPkParameters
 import kotlinx.coroutines.flow.Flow
 import java.time.LocalDate
 import java.time.ZoneId
@@ -135,7 +137,33 @@ class CatalogRepository(private val db: TidemarkDatabase) {
     suspend fun deleteSideEffect(s: SideEffectDefinitionEntity) = dao.deleteSideEffect(s)
 }
 
-fun MedicationTypeEntity.toProfile() = PkProfile(id, bioavailability, tmaxHours, halfLifeHours)
+/**
+ * Maps a stored type to the model inputs. A type claiming "TWO_COMPARTMENT" without a complete set
+ * of population PK parameters falls back to the Bateman model rather than failing, so a partially
+ * written row (from a hand-edited backup, say) still produces a usable estimate.
+ */
+fun MedicationTypeEntity.toProfile(): PkProfile {
+    val pop = if (pkStructure == PkStructure.TWO_COMPARTMENT.name) {
+        val ka = popKaPerH; val cl = popClearanceLPerH; val q = popInterCompartmentalLPerH
+        val vc = popCentralVolumeL; val vp = popPeripheralVolumeL; val ref = popReferenceWeightKg
+        if (ka != null && cl != null && q != null && vc != null && vp != null && ref != null) {
+            PopPkParameters(
+                absorptionRatePerH = ka, clearanceLPerH = cl, interCompartmentalLPerH = q,
+                centralVolumeL = vc, peripheralVolumeL = vp, referenceWeightKg = ref,
+                clearanceWeightExponent = popClearanceWeightExponent ?: 1.0,
+                volumeWeightExponent = popVolumeWeightExponent ?: 1.0,
+            )
+        } else null
+    } else null
+    return PkProfile(
+        typeId = id,
+        bioavailability = bioavailability,
+        tmaxHours = tmaxHours,
+        halfLifeHours = halfLifeHours,
+        structure = if (pop != null) PkStructure.TWO_COMPARTMENT else PkStructure.BATEMAN,
+        popPk = pop,
+    )
+}
 
 fun MedicationTypeEntity.timePoints(): List<Int> =
     timePointsHours.split(',').mapNotNull { it.trim().toIntOrNull() }

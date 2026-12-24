@@ -7,107 +7,177 @@ model stops being trustworthy.
 Implementation: [`domain/pk/PkModel.kt`](../app/src/main/java/app/tidemark/domain/pk/PkModel.kt).
 Tests with hand-checkable golden values: `app/src/test/java/app/tidemark/domain/PkModelTest.kt`.
 
-## The equation
+## Two models, by what has been published
 
-Each shot is modelled as a one-compartment system with first-order absorption and first-order
-elimination — the Bateman function. For a dose `D` injected at `t = 0`, the amount in the body is
+| Model | Used for | Source of parameters |
+|---|---|---|
+| **Two-compartment population PK** | Tirzepatide, semaglutide | Published popPK analyses — absorption rate *estimated* from measured concentrations |
+| **One-compartment Bateman** | Retatrutide, liraglutide, dulaglutide, Custom | Label tmax, half-life and bioavailability — absorption rate *inferred* |
+
+The app says which model backs each medication on the Estimated levels screen, in plain language,
+along with the citation. The two-compartment model is preferred wherever a population analysis
+exists: its absorption rate is fitted to real concentration-time data rather than deduced, and its
+clearance and volume scale with the user's body weight.
+
+## The two-compartment model
+
+Depot → central ⇄ peripheral, with elimination from the central compartment:
+
+```
+dAd/dt = −ka·Ad
+dAc/dt =  ka·Ad − (k10 + k12)·Ac + k21·Ap
+dAp/dt =  k12·Ac − k21·Ap
+```
+
+with `k10 = CL/Vc`, `k12 = Q/Vc`, `k21 = Q/Vp`. The amount in the body is `Ac + Ap`, which has a
+closed form: a sum of three exponentials in `ka` and the hybrid rate constants λ1, λ2 — the roots of
+
+```
+λ² − (k10 + k12 + k21)·λ + k10·k21 = 0
+```
+
+The implementation uses that closed form. It agrees with fourth-order Runge-Kutta integration of the
+system above to twelve significant figures, which `closed form matches numerical integration of the
+compartment system` asserts at six checkpoints per medication.
+
+### Published parameters
+
+**Tirzepatide** — Schneck K, Urva S. *Population pharmacokinetics of the GIP/GLP receptor agonist
+tirzepatide.* CPT Pharmacometrics Syst Pharmacol. 2024;13(3):494–503.
+[doi:10.1002/psp4.13099](https://doi.org/10.1002/psp4.13099). NONMEM 7.4.2, FOCE with interaction;
+39,644 observations from 5,802 participants across 19 trials (phase 1 through SURPASS-5).
+
+| Parameter | Estimate (95 % CI) |
+|---|---|
+| ka | 0.0373 /h (0.0289–0.0460) |
+| CL | 0.0329 L/h per 70 kg (0.0313–0.0342) |
+| Q | 0.126 L/h per 70 kg (0.101–0.144) |
+| Vc | 2.47 L per 70 kg (2.05–2.92) |
+| Vp | 3.98 L per 70 kg (3.56–4.21) |
+| F | 0.8, fixed from i.v. data |
+| Weight exponent, CL and Q | 0.8, fixed |
+| Weight exponent, Vc and Vp | 1, fixed |
+
+**Semaglutide** — Overgaard RV, Delff PH, Petri KCC, Anderson TW, Flint A, Ingwersen SH. *Population
+Pharmacokinetics of Semaglutide for Type 2 Diabetes.* Diabetes Ther. 2019;10(2):649–662.
+[doi:10.1007/s13300-019-0581-y](https://doi.org/10.1007/s13300-019-0581-y). Nine clinical
+pharmacology trials with frequent sampling; all parameters estimated with RSE ≤ 11 %.
+
+| Parameter | Estimate (95 % CI) |
+|---|---|
+| ka | 0.0253 /h (0.0236–0.0270) |
+| CL | 0.0348 L/h per 85 kg (0.0327–0.0369) |
+| Q | 0.304 L/h per 85 kg (0.249–0.359) |
+| Vc | 3.59 L per 85 kg (3.28–3.90) |
+| Vp | 4.10 L per 85 kg (3.78–4.42) |
+| F | 0.847 (0.798–0.896) |
+| Weight exponent, CL and Q | 1.01 (0.912–1.10) |
+| Weight exponent, Vc and Vp | 0.923 (0.833–1.01) |
+
+### Scaling to the individual
+
+```
+CL = CL_ref · (weight / reference)^0.8      (tirzepatide; 1.01 for semaglutide)
+V  = V_ref  · (weight / reference)^1        (tirzepatide; 0.923 for semaglutide)
+```
+
+The user's most recent recorded weight is used. With no weight recorded, the reference weight is
+used and the estimate describes the published typical individual; the levels screen says which.
+
+Two deliberate simplifications of the published models:
+
+- **Fat-free mass.** Schneck scales volume by `(FFM + 0.482 · FM) / 70` using Janmahasatian
+  equations, which need sex and BMI. Tidemark uses a plain weight exponent of 1 instead, because
+  asking for sex to refine a number the app already labels an estimate is a poor trade. The
+  difference is small next to the model's own uncertainty.
+- **Glycaemic status.** Overgaard estimates 12 % higher clearance in type 2 diabetes, and Tidemark
+  uses the published T2D value. Someone without diabetes clears semaglutide about 11 % more slowly
+  than shown. The medication note says so.
+- **Product strength.** Overgaard found ka varies with the formulation's concentration (0.0346 /h at
+  1 mg/mL, 0.0526 /h at 3 mg/mL). Tidemark uses the base estimate and ignores strength.
+
+### What the published tmax actually refers to
+
+Labels report tmax as the time of maximum **concentration**. That is not the time of maximum
+**amount in the body**: the central compartment peaks while drug is still distributing into the
+peripheral compartment, so body burden keeps rising afterwards. For tirzepatide 10 mg at 70 kg:
+
+| | Time | Value |
+|---|---|---|
+| Peak concentration | 29.6 h | — |
+| Peak amount in body | 62.0 h | 5.41 mg |
+
+29.6 h sits inside the Mounjaro label's stated 8–72 h. For semaglutide the model puts peak
+concentration at 73.5 h, marginally past the Ozempic label's "1 to 3 days" — a real, small
+disagreement between the two sources, noted here rather than smoothed over.
+
+**This distinction was the reason for adopting these models.** Earlier versions of Tidemark fitted a
+one-compartment curve so that the *amount* peaked at the published tmax, which conflated the two
+quantities and produced a curve that was roughly twice too high in the first day and about half too
+low two weeks out. See `DECISIONS.md`.
+
+## The one-compartment model (fallback)
+
+For a dose `D` at `t = 0`:
 
 ```
 A(t) = D · F · ka/(ka − ke) · (e^(−ke·t) − e^(−ka·t))        t ≥ 0
-A(t) = 0                                                     t < 0
 ```
 
-- `F` — absolute bioavailability, the fraction of the subcutaneous dose that reaches circulation.
-- `ke` — elimination rate constant, `ln 2 / t½`, from the published terminal half-life.
-- `ka` — absorption rate constant, fitted (never published directly) so the curve peaks at the
-  published median time to maximum concentration.
+`ke = ln 2 / t½`. `ka` is solved by 200-step bisection on `ln ka` so the curve peaks at the
+published tmax, using `tmax = ln(ka/ke)/(ka − ke)`. That right-hand side decreases monotonically in
+`ka`, so a solution exists only when `tmax < 1/ke`; longer targets are clamped to `0.95/ke`, which
+never happens for the seeded types. `BatemanCurve.fittedTmaxHours` reports the tmax actually
+produced, asserted equal to the published value within 0.01 h.
 
-### Fitting ka
-
-The Bateman function peaks where its derivative is zero:
-
-```
-tmax = ln(ka / ke) / (ka − ke)
-```
-
-The right-hand side decreases monotonically in `ka`, from `1/ke` as `ka → ke⁺` toward 0 as
-`ka → ∞`. `BatemanCurve.solveKa` therefore solves it by 200-step bisection on `ln ka`, which
-converges to machine precision. A solution exists only when `tmax < 1/ke`; if a user configures a
-custom type whose tmax exceeds that, the target is clamped to `0.95/ke` and the curve peaks slightly
-early. None of the built-in types comes close to that limit. `BatemanCurve.fittedTmaxHours` reports
-the tmax actually produced, and the test suite asserts it equals the published value within 0.01 h
-for every built-in type.
-
-Worked example — tirzepatide: `ke = ln 2 / 120 h = 0.005776 /h`; fitting `tmax = 24 h` gives
-`ka = 0.13801 /h`; the peak amount per mg injected is `0.6964 mg`, so a 10 mg dose peaks at about
-**6.96 mg** a day after injection (8 mg absorbed in total, about 13 % of it already eliminated).
-
-### Multiple shots
-
-Contributions are summed — first-order kinetics are linear, so superposition is exact. This handles
-repeated doses, split doses given minutes apart, and dose changes with no special cases. A split
-dose of 4 mg + 6 mg at the same instant gives exactly the same curve as one 10 mg dose, which the
-tests assert.
-
-### Normalisation
-
-The model is **not** normalised to a fraction of peak or of AUC. Values are an estimated *amount in
-the body*, in milligrams, on the same scale as the dose. That makes "4.2 mg" directly comparable
-with the dose injected, which is what users want to see, but it is explicitly not a plasma
-concentration: concentration would require a volume of distribution, which varies with body size and
-is not useful to show.
-
-### Steady state
-
-For a dose every `τ` hours, the trough just before dose *n* approaches
-
-```
-Σ A(k·τ)  for k = 1…∞
-```
-
-With weekly 10 mg tirzepatide this converges to 5.09 mg, about 1.61× the first week's trough — the
-accumulation the labels describe. The test suite checks both the converged value and that
-consecutive troughs differ by under 1 % after a year.
-
-## Built-in parameters
+This model treats the published tmax as the time of peak amount, which is exact only for
+one-compartment disposition. It is used where no population analysis has been published, and the
+app labels it as the weaker estimate.
 
 | Type | F | tmax (h) | t½ (h) | Source |
 |---|---|---|---|---|
-| Tirzepatide | 0.80 | 24 | 120 | FDA prescribing information, Mounjaro, §12.3 ("tmax 8 to 72 hours", "bioavailability 80 %", "half-life approximately 5 days"); FDA Clinical Pharmacology Review, NDA 215866 |
-| Semaglutide | 0.89 | 48 | 168 | FDA prescribing information, Ozempic, §12.3 ("maximum concentration … 1 to 3 days", "bioavailability 89 %", "half-life approximately 1 week") |
 | Retatrutide | 0.80 | 24 | 144 | Jastreboff AM et al., *NEJM* 2023;389:514–526 (half-life ≈ 6 days); absorption and bioavailability assumed as tirzepatide |
-| Liraglutide | 0.55 | 11 | 13 | FDA prescribing information, Victoza, §12.3 ("maximum concentrations … 8–12 hours", "bioavailability approximately 55 %", "half-life approximately 13 hours") |
-| Dulaglutide | 0.65 | 48 | 120 | FDA prescribing information, Trulicity, §12.3 ("24 to 72 hours, median 48", "bioavailability 65 %" at 0.75 mg, "half-life approximately 5 days") |
-| Custom | 1.00 | 24 | 120 | User-defined |
+| Liraglutide | 0.55 | 11 | 13 | FDA prescribing information, Victoza (rev. 2023), §12.3 |
+| Dulaglutide | 0.65 | 48 | 120 | FDA prescribing information, Trulicity (rev. 2019), §12.3 |
+| Custom | 1.00 | 24 | 120 | Generic once-weekly values |
 
-Where a label gives a range, the midpoint or stated median is used: tirzepatide's 8–72 h becomes
-24 h (the clinical pharmacology review's modal value), semaglutide's 1–3 days becomes 48 h,
-liraglutide's 8–12 h becomes 11 h, dulaglutide uses the stated median of 48 h.
+Where a label gives a range, the stated median or midpoint is used: liraglutide's 8–12 h becomes
+11 h, dulaglutide uses its stated median of 48 h.
 
-Two deliberate simplifications:
+Population PK analyses do exist for liraglutide and dulaglutide but were not adopted. Every
+published liraglutide model **fixes** ka rather than estimating it, because sparse sampling cannot
+identify it, and the fixed values disagree by a factor of 2.5 (0.0806 vs 0.202 /h); one uses
+sequential zero- plus first-order absorption. For dulaglutide only secondary reports of the
+parameter table were reachable. Neither would be an improvement on the label-derived curve.
 
-- **Dulaglutide bioavailability** is dose-dependent on the label: 65 % at 0.75 mg and 47 % at
-  1.5 mg. Tidemark uses one value, 65 %, so levels at higher doses are overestimated by up to
-  about a third. A dose-dependent `F` would need a second parameter per dose and would still be
-  interpolation between two published points.
-- **Retatrutide** is not an approved medicine. Only its half-life is published; absorption and
-  bioavailability are assumed from tirzepatide because the molecules share the albumin-binding
-  protraction strategy. Its curve is the least reliable of the six and the app says so.
+Retatrutide is the least reliable estimate in the app: it is not an approved medicine, only its
+half-life is published, and absorption and bioavailability are assumed from tirzepatide on the
+grounds that both use albumin-binding protraction. The app says so.
 
-Every type stores its own citation (`publicationTitle`, `publicationUrl`) and these are shown on the
-Estimated levels screen, on the About screen and in the PDF report. Built-in parameters are
-refreshed from `Catalog` on every launch, so a corrected value ships with an app update and applies
-to past shots immediately; the user-editable Custom type is seeded once and never overwritten.
+## Common behaviour
 
-## Performance
+**Superposition.** Contributions are summed, which is exact for first-order kinetics. Repeated
+doses, split doses and dose changes need no special handling; a 4 mg + 6 mg split at one instant
+equals a single 10 mg dose exactly, which the tests assert for both model structures.
 
-Doses contribute nothing measurable forever. `BatemanCurve.cutoffHours` is the point at which one
-dose contributes under 10⁻⁵ of its size (`ln(1/1e-5) / min(ke, ka)`), and older doses are skipped.
-`LevelEngine.sample` sorts events once and advances a sliding window, so cost is linear in
-(samples + doses) rather than their product. Two years of weekly doses sampled hourly — 17,473
-points over 104 doses — is asserted to complete in under 200 ms; on this machine it runs in
-single-digit milliseconds. Charts request at most ~480 samples for the visible window regardless of
-range, never finer than 15 minutes.
+**Normalisation.** Values are an estimated *amount in the body* in milligrams, on the same scale as
+the dose — not a plasma concentration. "4.2 mg of the 7.5 mg I injected" is interpretable; a
+normalised fraction of peak is not.
+
+One consequence of weight scaling is worth knowing: because volume scales faster than clearance
+(exponent 1 vs 0.8), a heavier person retains a slightly *larger amount* for longer while their
+blood *concentration* is lower. At 168 h a 110 kg person shows about 5.7 % more mg than a 70 kg
+person for the same dose. Both facts are correct; they are different quantities.
+
+**Steady state.** For weekly 10 mg tirzepatide the trough converges to the accumulation the label
+describes. The tests pin the converged value and that consecutive troughs differ by under 1 % after
+a year.
+
+**Performance.** `cutoffHours` is the point at which one dose contributes under 10⁻⁵ of its size
+(`ln(1/1e-5) / min(ka, λ2)`), and older doses are skipped. `LevelEngine.sample` sorts once and
+advances a sliding window, so cost is linear in (samples + doses). Two years of weekly doses sampled
+hourly — 17,473 points over 104 doses — is asserted under 200 ms; it runs in single-digit
+milliseconds. Charts request at most ~480 samples regardless of range.
 
 ## Edge cases
 
@@ -115,21 +185,25 @@ range, never finer than 15 minutes.
 |---|---|
 | Before the first dose, and at the instant of injection | Exactly 0 |
 | Planned (future) shots | Excluded from the "actual" series; included in the dashed projection only |
-| Doses of different types | Charted one type at a time; the engine can sum them but mg of different molecules are not comparable |
+| Doses of different types | Charted one type at a time; mg of different molecules are not comparable |
 | Split doses | Summed; identical to one combined dose at the same instant |
 | Unknown or deleted medication type | Contributes 0 rather than crashing; imported shots with an unknown type fall back to Custom |
-| Timezones and DST | Shots store a UTC instant plus the zone they were logged in; elapsed time is computed from instants, so travel and DST never distort a curve |
-| Doses older than the cutoff | Skipped; error below 0.001 % |
+| A type marked two-compartment with incomplete parameters | Falls back to the Bateman model rather than failing |
+| No recorded weight | Population models use their published reference weight |
+| ka coinciding with a hybrid rate constant | Nudged by a relative 10⁻⁶ to avoid dividing by zero; far below any published precision |
+| Timezones and DST | Shots store a UTC instant plus the zone they were logged in, so travel and DST never distort a curve |
 | Deleted medication | Shots keep a snapshot of name, type, dose and colour, so history and past estimates are unchanged |
 
 ## What this model does not do
 
-- It is a population average. Real absorption varies between people and between injections; obesity,
-  injection depth, site and lipohypertrophy all matter and none is modelled.
+- It is a population average scaled by weight. Real absorption varies between people and between
+  injections; injection depth, site and lipohypertrophy all matter and none is modelled.
 - It assumes every logged shot was fully delivered.
-- It cannot represent a changing half-life (renal impairment, for instance).
-- Multi-drug regimens are shown separately, never as a combined "total GLP-1 level", because no such
-  common unit exists.
+- It cannot represent a changing half-life (renal impairment, for instance). Both popPK analyses
+  tested renal and hepatic function as covariates and found no significant effect, which supports
+  this for the populations studied.
+- Multi-drug regimens are shown separately, never as a combined "total GLP-1 level", because no
+  such common unit exists.
 - It must never be used to decide a dose. The UI labels every value an estimate, carries the
   disclaimer on the levels screen, the dashboard, settings and the report, and the FAQ explains in
   plain language what the number means.

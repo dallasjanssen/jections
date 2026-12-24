@@ -1,6 +1,6 @@
 # Manual QA checklist
 
-Automated coverage (94 unit tests, `./gradlew testDebugUnitTest`) covers the PK model, unit
+Automated coverage (`./gradlew testDebugUnitTest`) covers both PK models, the schema migration, unit
 conversions, validators, site rotation, scheduling, analytics, CSV, the Room layer and the
 backup round-trip. This list covers what those cannot: real UI, real files, real alarms.
 
@@ -34,6 +34,9 @@ size at maximum and once in dark mode.
 
 - [ ] With no shots, the empty state offers to log one.
 - [ ] After one shot, current and peak values are plausible and the peak time matches the medication.
+- [ ] The model name shown matches the medication: "Population pharmacokinetic model" for tirzepatide and semaglutide, "Estimated from label values" for the others.
+- [ ] With a weight recorded, the levels screen names that weight; with none, it invites one and names the reference weight.
+- [ ] Recording a noticeably different weight changes the tirzepatide or semaglutide curve, and leaves a retatrutide curve unchanged.
 - [ ] Period selector (1M/3M/6M/all) redraws correctly.
 - [ ] A planned shot appears as a dashed projection beyond "now".
 - [ ] With two medication types logged, the type chips switch the chart.

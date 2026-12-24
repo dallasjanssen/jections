@@ -18,9 +18,13 @@ indirection rather than clarity.
 └──────────────────────────────────────────────┘
 ```
 
-`domain/` holds everything worth testing without a device: the PK model, unit conversions,
+`domain/` holds everything worth testing without a device: the PK models, unit conversions,
 validators, site rotation, next-shot scheduling and the results analytics. It imports no Android
 classes, so its tests are plain JVM tests.
+
+`domain/pk` carries two model structures behind one `DoseCurve` interface — a two-compartment
+population PK model and a one-compartment Bateman fallback — so `LevelEngine`, the charts, the PDF
+and the widgets are all indifferent to which a medication uses. See `PK_MODEL.md`.
 
 ## Dependency injection
 
@@ -47,8 +51,9 @@ invalid intermediate states, which a snapshot of the database cannot represent.
 
 ## Storage
 
-**Room** (`data/db/`) is the source of truth. Version 1; `exportSchema = true` writes JSON schemas to
-`app/schemas/` for future migration tests. There is deliberately no `fallbackToDestructiveMigration`
+**Room** (`data/db/`) is the source of truth. Version 2; `exportSchema = true` writes JSON schemas to
+`app/schemas/`, and `MigrationTest` reads them from the unit-test resource path to rebuild a real
+version 1 database and have Room perform the upgrade. There is deliberately no `fallbackToDestructiveMigration`
 — losing a user's health history to a schema change is not acceptable, so every future version must
 ship a `Migration`.
 

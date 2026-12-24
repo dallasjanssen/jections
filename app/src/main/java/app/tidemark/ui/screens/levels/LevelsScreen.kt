@@ -41,6 +41,7 @@ import app.tidemark.ui.components.ContentColumn
 import app.tidemark.ui.components.EmptyState
 import app.tidemark.ui.components.InfoNote
 import app.tidemark.ui.components.ScreenScaffold
+import app.tidemark.domain.pk.TwoCompartmentCurve
 import app.tidemark.ui.components.SectionCard
 import app.tidemark.ui.components.SegmentedSelector
 import app.tidemark.ui.nav.Nav
@@ -119,10 +120,52 @@ fun LevelsScreen(vm: MainViewModel, nav: Nav) {
                 SectionCard(stringResource(R.string.levels_how_title)) {
                     Text(stringResource(R.string.levels_how_body), style = MaterialTheme.typography.bodyMedium)
                     type?.let { t ->
+                        val curve = d.engine.curveFor(t.id)
                         Spacer(Modifier.height(12.dp))
-                        Text(stringResource(R.string.levels_params, t.name, fmt.number(t.bioavailability * 100, 0),
-                            fmt.number(t.tmaxHours, 0), fmt.number(t.halfLifeHours / 24, 1)),
-                            style = MaterialTheme.typography.bodyMedium)
+                        // Which model backs this type, and what it implies, stated plainly.
+                        Text(
+                            stringResource(
+                                if (curve is TwoCompartmentCurve) R.string.levels_model_poppk
+                                else R.string.levels_model_label,
+                            ),
+                            style = MaterialTheme.typography.titleSmall,
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            stringResource(
+                                if (curve is TwoCompartmentCurve) R.string.levels_model_poppk_body
+                                else R.string.levels_model_label_body,
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Spacer(Modifier.height(12.dp))
+                        if (curve is TwoCompartmentCurve) {
+                            Text(
+                                stringResource(
+                                    R.string.levels_params_poppk, t.name,
+                                    fmt.number(t.bioavailability * 100, 0),
+                                    fmt.number(curve.peakTimeHours, 0),
+                                    fmt.number(curve.concentrationTmaxHours, 0),
+                                    fmt.number(curve.terminalHalfLifeHours / 24, 1),
+                                ),
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                            Spacer(Modifier.height(8.dp))
+                            val wu = d.settings.weightUnit
+                            val reference = fmt.weight(curve.profile.popPk!!.referenceWeightKg, wu)
+                            Text(
+                                d.latestWeightKg?.let {
+                                    stringResource(R.string.levels_scaled_to_weight, fmt.weight(it, wu), reference)
+                                } ?: stringResource(R.string.levels_scaled_reference, reference),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        } else {
+                            Text(stringResource(R.string.levels_params, t.name, fmt.number(t.bioavailability * 100, 0),
+                                fmt.number(t.tmaxHours, 0), fmt.number(t.halfLifeHours / 24, 1)),
+                                style = MaterialTheme.typography.bodyMedium)
+                        }
                         if (t.note.isNotBlank()) {
                             Spacer(Modifier.height(8.dp))
                             Text(t.note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

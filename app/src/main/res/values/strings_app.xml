@@ -92,8 +92,15 @@
     <string name="levels_empty_title">No estimates yet</string>
     <string name="levels_empty_body">Once you log a taken shot, Tidemark estimates how much medication is in your body over time.</string>
     <string name="levels_how_title">How this is calculated</string>
-    <string name="levels_how_body">Each shot is modelled as an amount that is absorbed, peaks, and then clears with a steady half-life. Overlapping shots are added together. The numbers are population averages from published sources, not a measurement of your blood.</string>
+    <string name="levels_how_body">Each shot is modelled as an amount that absorbs, peaks, and then clears. Overlapping shots are added together. Two kinds of model are used, depending on what has been published for the medication. Either way these are population averages, not a measurement of your blood.</string>
+    <string name="levels_model_poppk">Population pharmacokinetic model</string>
+    <string name="levels_model_poppk_body">Fitted to measured blood concentrations from clinical trials. The absorption rate is measured rather than inferred, and the estimate is scaled to your body weight.</string>
+    <string name="levels_model_label">Estimated from label values</string>
+    <string name="levels_model_label_body">No population model has been published for this medication, so the curve is built from the label\'s stated time to peak, half-life and bioavailability. It is a reasonable approximation but less precise.</string>
     <string name="levels_params">%1$s: %2$s%% reaches circulation, peaks about %3$s hours after the shot, half-life about %4$s days.</string>
+    <string name="levels_params_poppk">%1$s: %2$s%% reaches circulation. The amount in your body peaks about %3$s hours after a shot; blood concentration peaks earlier, about %4$s hours. Terminal half-life about %5$s days.</string>
+    <string name="levels_scaled_to_weight">Scaled to your most recent weight, %1$s. The published model describes a %2$s reference.</string>
+    <string name="levels_scaled_reference">Add a weight in the calendar to scale this estimate to you. Until then it describes the published %1$s reference person.</string>
     <string name="levels_source">Source: %1$s</string>
     <string name="levels_trouble_title">Numbers look too high?</string>
     <string name="levels_trouble_body">The most common cause is a shot logged twice. Open All records to check for duplicates on the same day and remove the extra entry.</string>
