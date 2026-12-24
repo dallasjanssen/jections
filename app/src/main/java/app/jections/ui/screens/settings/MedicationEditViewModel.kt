@@ -32,6 +32,7 @@ data class MedicationForm(
     val types: List<MedicationTypeEntity> = emptyList(),
     val otherNames: List<String> = emptyList(),
     val errors: Map<String, ValidationError> = emptyMap(),
+    val failedSaves: Int = 0,
     val saving: Boolean = false,
     val saved: Boolean = false,
 ) {
@@ -95,7 +96,7 @@ class MedicationEditViewModel(private val c: AppContainer) : ViewModel() {
         val f = _form.value
         if (f.saving) return
         Validators.name(f.name, f.otherNames)?.let { e ->
-            _form.update { it.copy(errors = mapOf("name" to e)) }
+            _form.update { it.copy(errors = mapOf("name" to e), failedSaves = it.failedSaves + 1) }
             return
         }
         _form.update { it.copy(saving = true) }

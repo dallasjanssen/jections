@@ -80,10 +80,17 @@ class Fmt(private val context: Context) {
         java.util.Date.from(d.atStartOfDay(zone).toInstant())).toString()
     fun dayHeader(d: LocalDate): String = DateFormat.format(DateFormat.getBestDateTimePattern(java.util.Locale.getDefault(), "EEEEMMMMdyyyy"),
         java.util.Date.from(d.atStartOfDay(zone).toInstant())).toString()
+    /** "Thu, Dec 24", with the year only when it is not the current one. */
+    fun dayHeaderShort(d: LocalDate): String = DateFormat.format(
+        DateFormat.getBestDateTimePattern(java.util.Locale.getDefault(), if (d.year == LocalDate.now().year) "EEEMMMd" else "EEEMMMdyyyy"),
+        java.util.Date.from(d.atStartOfDay(zone).toInstant()),
+    ).toString()
     fun monthYear(d: LocalDate): String = DateFormat.format(DateFormat.getBestDateTimePattern(java.util.Locale.getDefault(), "MMMMyyyy"),
         java.util.Date.from(d.atStartOfDay(zone).toInstant())).toString()
     fun time(ms: Long): String = DateFormat.getTimeFormat(context).format(java.util.Date(ms))
     fun dateTime(ms: Long): String = date(localDate(ms)) + " · " + time(ms)
+    /** [dateTime] that can only wrap between the date and the time, never inside the time. */
+    fun dateTimeKeepingTime(ms: Long): String = date(localDate(ms)) + "\u00A0· " + time(ms).replace(' ', '\u00A0')
     fun localDate(ms: Long): LocalDate = Instant.ofEpochMilli(ms).atZone(zone).toLocalDate()
 
     /** "in 3 days", "in 5 h", "in 20 min", or the past equivalents. */

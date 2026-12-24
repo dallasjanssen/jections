@@ -1,6 +1,7 @@
 package app.jections.ui.screens.onboarding
 
 import android.Manifest
+import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -34,6 +35,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -43,11 +45,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.jections.R
+import app.jections.data.ReminderSettings
 import app.jections.domain.FluidUnit
 import app.jections.domain.HeightUnit
 import app.jections.domain.WeightUnit
@@ -55,6 +59,7 @@ import app.jections.ui.MainViewModel
 import app.jections.ui.components.HeightInput
 import app.jections.ui.components.InfoNote
 import app.jections.ui.components.SegmentedSelector
+import app.jections.ui.components.SwitchRow
 import app.jections.ui.components.WeightInput
 import app.jections.ui.rememberFmt
 import kotlinx.coroutines.launch
@@ -76,9 +81,17 @@ fun OnboardingScreen(vm: MainViewModel, onDone: () -> Unit) {
     var medicationId by rememberSaveable { mutableStateOf<Long?>(null) }
     var doseMg by rememberSaveable { mutableStateOf<Double?>(null) }
     var currentWeight by rememberSaveable { mutableStateOf<Double?>(null) }
+    var weightInvalid by rememberSaveable { mutableStateOf(false) }
     var finishing by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val reminder by vm.container.settings.reminder.collectAsStateWithLifecycle(ReminderSettings())
+    fun hasNotificationPermission(): Boolean = Build.VERSION.SDK_INT < 33 ||
+        context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+    fun setReminders(on: Boolean) {
+        scope.launch { vm.container.settings.updateReminder { it.copy(enabled = on) } }
+    }
     val notificationLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        scope.launch { vm.container.settings.updateReminder { it.copy(enabled = granted) } }
+        setReminders(granted)
     }
     val steps = 5
 
@@ -88,7 +101,7 @@ fun OnboardingScreen(vm: MainViewModel, onDone: () -> Unit) {
         scope.launch {
             try {
                 val today = LocalDate.now()
-                currentWeight?.let { kg ->
+                currentWeight.takeIf { !weightInvalid }?.let { kg ->
                     vm.container.days.setWeight(today, kg)
                 }
                 vm.container.settings.update { s ->
@@ -97,8 +110,8 @@ fun OnboardingScreen(vm: MainViewModel, onDone: () -> Unit) {
                         disclaimerAcceptedAtMs = if (accepted) System.currentTimeMillis() else s.disclaimerAcceptedAtMs,
                         preferredMedicationId = medicationId ?: s.preferredMedicationId,
                         preferredDoseMg = if (medicationId != null) doseMg else s.preferredDoseMg,
-                        weightStartKg = currentWeight?.let { s.weightStartKg ?: it } ?: s.weightStartKg,
-                        weightStartDate = currentWeight?.let { s.weightStartDate ?: today.toString() } ?: s.weightStartDate,
+                        weightStartKg = currentWeight.takeIf { !weightInvalid }?.let { s.weightStartKg ?: it } ?: s.weightStartKg,
+                        weightStartDate = currentWeight.takeIf { !weightInvalid }?.let { s.weightStartDate ?: today.toString() } ?: s.weightStartDate,
                     )
                 }
                 onDone()
@@ -190,7 +203,7 @@ fun OnboardingScreen(vm: MainViewModel, onDone: () -> Unit) {
                                 { u -> vm.updateSettings { it.copy(fluidUnit = u) } })
                             Spacer(Modifier.height(24.dp))
                             WeightInput(currentWeight, settings.weightUnit, { currentWeight = it }, Modifier.fillMaxWidth(),
-                                label = stringResource(R.string.onboarding_current_weight))
+                                label = stringResource(R.string.onboarding_current_weight), onInvalidChange = { weightInvalid = it })
                             Spacer(Modifier.height(12.dp))
                             HeightInput(settings.heightInches, settings.heightUnit, { v -> vm.updateSettings { it.copy(heightInches = v) } }, Modifier.fillMaxWidth())
                             Spacer(Modifier.height(12.dp))
@@ -202,10 +215,19 @@ fun OnboardingScreen(vm: MainViewModel, onDone: () -> Unit) {
                             Spacer(Modifier.height(16.dp))
                             Text(stringResource(R.string.onboarding_reminders_body), style = MaterialTheme.typography.bodyMedium)
                             Spacer(Modifier.height(16.dp))
-                            OutlinedButton(onClick = {
-                                if (Build.VERSION.SDK_INT >= 33) notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                                else scope.launch { vm.container.settings.updateReminder { it.copy(enabled = true) } }
-                            }) { Text(stringResource(R.string.onboarding_enable_reminders)) }
+                            // Permission granted before this step counts as opting in.
+                            LaunchedEffect(Unit) {
+                                if (Build.VERSION.SDK_INT >= 33 && hasNotificationPermission()) setReminders(true)
+                            }
+                            val remindersOn = reminder.enabled && hasNotificationPermission()
+                            SwitchRow(
+                                stringResource(if (remindersOn) R.string.onboarding_reminders_on else R.string.onboarding_enable_reminders),
+                                remindersOn,
+                                { want ->
+                                    if (want && !hasNotificationPermission()) notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                    else setReminders(want)
+                                },
+                            )
                             Spacer(Modifier.height(24.dp))
                             Text(stringResource(R.string.onboarding_import_body), style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)

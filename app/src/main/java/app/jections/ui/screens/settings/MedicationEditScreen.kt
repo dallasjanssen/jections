@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -35,8 +37,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -72,6 +76,15 @@ fun MedicationEditScreen(medicationId: Long?, nav: Nav) {
     var pendingDoseDelete by remember { mutableStateOf<DosageEntity?>(null) }
     var doseShotCount by remember { mutableIntStateOf(0) }
     LaunchedEffect(f.saved) { if (f.saved) nav.back() }
+    val nameAnchor = remember { BringIntoViewRequester() }
+    val focus = LocalFocusManager.current
+    // The only field that can be refused is at the top; Save is at the bottom.
+    LaunchedEffect(f.failedSaves) {
+        if (f.failedSaves == 0) return@LaunchedEffect
+        focus.clearFocus()
+        withFrameNanos { }
+        nameAnchor.bringIntoView()
+    }
 
     ScreenScaffold(
         title = stringResource(if (medicationId == null) R.string.medication_new else R.string.medication_edit),
@@ -85,7 +98,7 @@ fun MedicationEditScreen(medicationId: Long?, nav: Nav) {
                     label = { Text(stringResource(R.string.field_name)) },
                     isError = f.errors["name"] != null,
                     supportingText = errorText(f.errors["name"])?.let { { Text(it) } },
-                    singleLine = true, modifier = Modifier.fillMaxWidth(),
+                    singleLine = true, modifier = Modifier.fillMaxWidth().bringIntoViewRequester(nameAnchor),
                 )
                 Spacer(Modifier.height(12.dp))
                 var expanded by remember { mutableStateOf(false) }

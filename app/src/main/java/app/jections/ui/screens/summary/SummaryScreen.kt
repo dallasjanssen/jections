@@ -69,11 +69,14 @@ fun SummaryScreen(vm: MainViewModel, nav: Nav) {
             }
         },
         floatingActionButton = {
-            ExtendedFloatingActionButton(
-                onClick = { nav.go(Routes.newShot()) },
-                icon = { Icon(Icons.Default.Add, null) },
-                text = { Text(stringResource(R.string.action_log_shot)) },
-            )
+            // Only when no card already offers "Log shot", so there is one primary action.
+            if (data?.let { !hasLogShotCard(it) } == true) {
+                ExtendedFloatingActionButton(
+                    onClick = { nav.go(Routes.newShot()) },
+                    icon = { Icon(Icons.Default.Add, null) },
+                    text = { Text(stringResource(R.string.action_log_shot)) },
+                )
+            }
         },
     ) { padding ->
         val d = data ?: return@ScreenScaffold
@@ -116,6 +119,14 @@ fun SummaryScreen(vm: MainViewModel, nav: Nav) {
     }
 }
 
+/** The welcome card, or the next shot card when nothing is planned, has its own "Log shot". */
+private fun hasLogShotCard(d: TrackerData): Boolean {
+    if (d.shots.isEmpty()) return true
+    if (SummarySection.NEXT_SHOT in d.settings.summaryHidden) return false
+    val next = d.nextShot(System.currentTimeMillis()) ?: return false
+    return d.shots.none { it.id == next.plannedShotId }
+}
+
 @Composable
 private fun TodayCard(d: TrackerData, vm: MainViewModel, nav: Nav) {
     val fmt = rememberFmt()
@@ -128,10 +139,12 @@ private fun TodayCard(d: TrackerData, vm: MainViewModel, nav: Nav) {
                 style = MaterialTheme.typography.bodyLarge)
         } else {
             var kg by remember { mutableStateOf<Double?>(null) }
+            var invalid by remember { mutableStateOf(false) }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                WeightInput(kg, d.settings.weightUnit, { kg = it }, Modifier.weight(1f), label = stringResource(R.string.field_weight_today))
+                WeightInput(kg, d.settings.weightUnit, { kg = it }, Modifier.weight(1f), label = stringResource(R.string.field_weight_today),
+                    onInvalidChange = { invalid = it })
                 Spacer(Modifier.width(8.dp))
-                FilledTonalButton(onClick = { kg?.let { vm.saveWeight(today, it) } }, enabled = kg != null) {
+                FilledTonalButton(onClick = { kg?.let { vm.saveWeight(today, it) } }, enabled = kg != null && !invalid) {
                     Text(stringResource(R.string.action_save))
                 }
             }

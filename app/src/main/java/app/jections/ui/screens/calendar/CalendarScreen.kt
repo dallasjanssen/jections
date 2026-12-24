@@ -21,12 +21,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Today
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -170,7 +170,12 @@ private fun DayPanel(date: LocalDate, d: TrackerData, nav: Nav) {
     val rec = d.recordsByDate[date.toString()]
     val effects = d.effectsByDate[date.toString()].orEmpty()
     val shots = d.shots.filter { java.time.Instant.ofEpochMilli(it.occurredAtEpochMs).atZone(zone).toLocalDate() == date }
-    SectionCard(fmt.dayHeader(date)) {
+    val openDay = { nav.go(Routes.day(date)) }
+    SectionCard(
+        fmt.dayHeader(date),
+        onClick = openDay,
+        trailing = { TextButton(onClick = openDay) { Text(stringResource(R.string.calendar_edit_day)) } },
+    ) {
         val u = d.settings
         val lines = listOfNotNull(
             rec?.weightKg?.let { stringResource(R.string.field_weight) + ": " + fmt.weight(it, u.weightUnit) },
@@ -211,12 +216,9 @@ private fun DayPanel(date: LocalDate, d: TrackerData, nav: Nav) {
                     describe = { x, y -> fmt.time(x) + " · " + fmt.level(y) })
             }
         }
-        Spacer(Modifier.height(8.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = { nav.go(Routes.day(date)) }) {
-                Text(stringResource(if (rec == null) R.string.calendar_add_entry else R.string.calendar_edit_entry))
-            }
-            if (!date.isAfter(LocalDate.now())) OutlinedButton(onClick = { nav.go(Routes.newShot(date = date)) }) { Text(stringResource(R.string.action_log_shot)) }
+        if (!date.isAfter(LocalDate.now())) {
+            Spacer(Modifier.height(8.dp))
+            OutlinedButton(onClick = { nav.go(Routes.newShot(date = date)) }) { Text(stringResource(R.string.action_log_shot)) }
         }
     }
     Spacer(Modifier.width(0.dp))

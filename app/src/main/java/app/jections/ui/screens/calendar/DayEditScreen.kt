@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -26,12 +28,14 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -72,6 +76,14 @@ fun DayEditScreen(date: LocalDate, vm: MainViewModel, nav: Nav) {
     var waterMl by remember { mutableStateOf<Double?>(null) }
     var notes by remember { mutableStateOf("") }
     var effects by remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
+    var weightInvalid by remember { mutableStateOf(false) }
+    var waterInvalid by remember { mutableStateOf(false) }
+    var failedSaves by remember { mutableIntStateOf(0) }
+    val weightAnchor = remember { BringIntoViewRequester() }
+    val energyAnchor = remember { BringIntoViewRequester() }
+    val fiberAnchor = remember { BringIntoViewRequester() }
+    val waterAnchor = remember { BringIntoViewRequester() }
+    val focus = LocalFocusManager.current
     var confirmDelete by remember { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
 
@@ -82,7 +94,20 @@ fun DayEditScreen(date: LocalDate, vm: MainViewModel, nav: Nav) {
     val proteinInvalid = isOutOfRange(protein, 2_000.0)
     val carbsInvalid = isOutOfRange(carbs, 2_000.0)
     val fiberInvalid = isOutOfRange(fiber, 500.0)
-    val hasError = caloriesInvalid || proteinInvalid || carbsInvalid || fiberInvalid
+
+    /** The first invalid field from the top of the form, or null when everything can be saved. */
+    fun firstInvalid(): BringIntoViewRequester? = when {
+        weightInvalid -> weightAnchor
+        isOutOfRange(calories, 20_000.0) || isOutOfRange(protein, 2_000.0) -> energyAnchor
+        isOutOfRange(carbs, 2_000.0) || isOutOfRange(fiber, 500.0) -> fiberAnchor
+        waterInvalid -> waterAnchor
+        else -> null
+    }
+
+    // Save sits at the bottom of a long form, so bring the offending field back on screen.
+    LaunchedEffect(failedSaves) {
+        if (failedSaves > 0) firstInvalid()?.bringIntoView()
+    }
 
     LaunchedEffect(date) {
         val entry = vm.container.days.day(date)
@@ -99,9 +124,11 @@ fun DayEditScreen(date: LocalDate, vm: MainViewModel, nav: Nav) {
 
     fun save() {
         if (saving) return
-        if (isOutOfRange(calories, 20_000.0) || isOutOfRange(protein, 2_000.0) ||
-            isOutOfRange(carbs, 2_000.0) || isOutOfRange(fiber, 500.0)
-        ) return
+        if (firstInvalid() != null) {
+            focus.clearFocus()
+            failedSaves++
+            return
+        }
         val d = data ?: return
         saving = true
         scope.launch {
@@ -132,6 +159,7 @@ fun DayEditScreen(date: LocalDate, vm: MainViewModel, nav: Nav) {
 
     ScreenScaffold(
         title = fmt.dayHeader(date),
+        collapsedTitle = fmt.dayHeaderShort(date),
         onBack = nav::back,
         actions = {
             IconButton(onClick = { confirmDelete = true }) { Icon(Icons.Outlined.Delete, stringResource(R.string.day_clear)) }
@@ -146,9 +174,11 @@ fun DayEditScreen(date: LocalDate, vm: MainViewModel, nav: Nav) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.height(8.dp))
                 }
-                WeightInput(weightKg, d.settings.weightUnit, { weightKg = it }, Modifier.fillMaxWidth())
+                WeightInput(weightKg, d.settings.weightUnit, { weightKg = it },
+                    Modifier.fillMaxWidth().bringIntoViewRequester(weightAnchor),
+                    onInvalidChange = { weightInvalid = it })
                 Spacer(Modifier.height(12.dp))
-                Row {
+                Row(Modifier.bringIntoViewRequester(energyAnchor)) {
                     NumberField(calories, { calories = it }, stringResource(R.string.field_calories), Modifier.weight(1f),
                         suffix = stringResource(R.string.unit_kcal),
                         error = if (caloriesInvalid) stringResource(R.string.error_number_range) else null, decimal = false)
@@ -158,7 +188,7 @@ fun DayEditScreen(date: LocalDate, vm: MainViewModel, nav: Nav) {
                         error = if (proteinInvalid) stringResource(R.string.error_number_range) else null, decimal = false)
                 }
                 Spacer(Modifier.height(12.dp))
-                Row {
+                Row(Modifier.bringIntoViewRequester(fiberAnchor)) {
                     NumberField(carbs, { carbs = it }, stringResource(R.string.field_carbs), Modifier.weight(1f),
                         suffix = stringResource(R.string.unit_g),
                         error = if (carbsInvalid) stringResource(R.string.error_number_range) else null, decimal = false)
@@ -168,7 +198,9 @@ fun DayEditScreen(date: LocalDate, vm: MainViewModel, nav: Nav) {
                         error = if (fiberInvalid) stringResource(R.string.error_number_range) else null, decimal = false)
                 }
                 Spacer(Modifier.height(12.dp))
-                FluidInput(waterMl, d.settings.fluidUnit, { waterMl = it }, Modifier.fillMaxWidth())
+                FluidInput(waterMl, d.settings.fluidUnit, { waterMl = it },
+                    Modifier.fillMaxWidth().bringIntoViewRequester(waterAnchor),
+                    onInvalidChange = { waterInvalid = it })
 
                 SectionHeader(stringResource(R.string.day_side_effects), horizontalPadding = 0.dp)
                 val defs = d.sideEffectDefs.filter { it.visible || effects.containsKey(it.name) }
@@ -202,7 +234,7 @@ fun DayEditScreen(date: LocalDate, vm: MainViewModel, nav: Nav) {
                 OutlinedTextField(notes, { if (it.length <= 1000) notes = it }, Modifier.fillMaxWidth(), minLines = 3,
                     supportingText = { Text(stringResource(R.string.notes_counter, notes.length, 1000)) })
                 Spacer(Modifier.height(16.dp))
-                Button(onClick = ::save, enabled = !saving && !hasError, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.action_save)) }
+                Button(onClick = ::save, enabled = !saving, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.action_save)) }
                 Spacer(Modifier.height(24.dp))
             }
         }
@@ -212,6 +244,8 @@ fun DayEditScreen(date: LocalDate, vm: MainViewModel, nav: Nav) {
         stringResource(R.string.day_clear_title), stringResource(R.string.day_clear_body), stringResource(R.string.day_clear),
         onConfirm = {
             weightKg = null; calories = ""; protein = ""; carbs = ""; fiber = ""; waterMl = null; notes = ""; effects = emptyMap()
+            // Clearing discards whatever is typed, so invalid text must not block it.
+            weightInvalid = false; waterInvalid = false
             save()
         },
         onDismiss = { confirmDelete = false },
