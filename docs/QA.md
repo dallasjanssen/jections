@@ -190,4 +190,16 @@ adb shell am broadcast -a com.android.systemui.demo -e command exit
 ```
 
 One UI honours the notification command but ignores the clock and battery
-overrides, so expect the real time and charge to show.
+overrides, so expect the real time and charge to show. The emulator honours all
+of them, which is one reason the published set comes from there.
+
+Capture the whole set on one device in one pass. Every published screenshot is
+1080x2400 and the README renders them all at a single width, so a file from a
+different device is visible as an odd one out even when nothing about its
+content is wrong. Check for accidental duplicates before committing -- a swipe
+on a screen that has already bottomed out captures the same pixels twice, and
+four such pairs reached the repository once:
+
+```sh
+for f in docs/screenshots/*.png; do md5 -q "$f"; done | sort | uniq -d
+```

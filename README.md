@@ -5,7 +5,7 @@
 [![Licence: GPL v3](https://img.shields.io/badge/licence-GPL--3.0-blue.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Android%208.0%2B-3DDC84.svg)](#requirements)
 [![No internet permission](https://img.shields.io/badge/INTERNET%20permission-none-success.svg)](#your-data-never-leaves-your-phone)
-[![Tests](https://img.shields.io/badge/tests-224-success.svg)](#testing)
+[![Tests](https://img.shields.io/badge/tests-313-success.svg)](#testing)
 
 Jections keeps track of your injections, how you feel and how your weight changes, entirely on
 your own phone. There is no account and no server, and the app cannot send your health data
@@ -13,7 +13,7 @@ anywhere, because it has no permission to use the network.
 
 | Summary | Estimated levels | Daily log |
 |---|---|---|
-| ![The summary screen, showing today's entry, the next shot countdown and the estimated level](docs/screenshots/01-summary.png) | ![The estimated levels screen, showing a steady-state curve on a weekly dose](docs/screenshots/06-levels.png) | ![The day entry screen, with food and fluid fields and tiered symptom chips](docs/screenshots/08-day-edit.png) |
+| <img src="docs/screenshots/01-summary.png" width="250" alt="The summary screen, showing whether today's shot was given, the next shot countdown and the estimated level"> | <img src="docs/screenshots/06-levels.png" width="250" alt="The estimated levels screen, showing a steady-state curve on a weekly dose"> | <img src="docs/screenshots/08-day-edit.png" width="250" alt="The day entry screen, with food and fluid fields and tiered symptom chips"> |
 
 <sub>Every screenshot in this repository uses generated sample data.</sub>
 
@@ -55,12 +55,46 @@ Medication, dose, injection site, pain and a note. The next site in your rotatio
 pre-selected, and you can always pick a different one. If you log a shot on a day that is not
 the scheduled one, the app says so rather than silently moving your schedule.
 
+If a dose is already recorded for today, every way of logging a shot says so first — the button
+on the dashboard, **Mark as taken**, **Log again**, and the widget — naming the dose and the time
+it was given. It is a note rather than a rule, because two doses in one day can be right: a split
+dose, a correction being re-entered, a missed week being caught up. The app states what it knows
+and leaves the decision to you.
+
 | Shot history | Injection site rotation |
 |---|---|
-| ![Shot history grouped by date, each row showing dose, site and pain](docs/screenshots/02-shots.png) | ![The injection site rotation list, showing which site comes next](docs/screenshots/11-sites.png) |
+| <img src="docs/screenshots/02-shots.png" width="250" alt="Shot history grouped by date, each row showing dose, site, vial and pain"> | <img src="docs/screenshots/11-sites.png" width="250" alt="The injection site rotation list, showing which site comes next"> |
 
 Sites rotate either **in order** through your list or by **longest unused**, and any site can be
 switched off without losing its history.
+
+### Draw from a vial
+
+If your medication comes in a vial rather than a pen, your prescription is in milligrams and your
+syringe is marked in units. Two things bridge that.
+
+| Vials | Syringe units |
+|---|---|
+| <img src="docs/screenshots/16-vials.png" width="250" alt="The vials screen, showing each vial's strength, how much is left and its discard countdown"> | <img src="docs/screenshots/17-syringe.png" width="250" alt="The syringe units calculator, converting 10 mg at 20 mg per ml into 50 units"> |
+
+**Syringe units** converts a dose into units and millilitres — either from the mg/ml on the label,
+or from the vial's contents and the water you added. It assumes a U-100 insulin syringe and says
+so, and it warns that a U-40 or veterinary barrel would deliver about 2.5 times the dose, because
+that error runs one way.
+
+It flags a figure worth a second look: a draw that will not fit a 1 ml syringe, one too small to
+measure accurately, a strength unlike any vial you have saved, or — when you keep more than one
+strength — which of them the answer was worked out for. When a dose does not land on a whole mark
+it says what the nearest mark actually delivers, and asks you to check with your prescriber only
+if rounding would move the dose by more than 5%. It never changes the number itself.
+
+**Vials** records a vial once: strength, volume and the date you opened it, with an optional
+beyond-use countdown. A name is optional — left blank, the vial is called after its strength and
+open date. The shot form then gains a **Drawn from** row that shows exactly what to draw and warns
+if the vial is short or past its date.
+
+How much is left is derived from the shots logged against the vial rather than kept as a separate
+counter, so correcting a dose or deleting a shot corrects the volume too.
 
 ### Track the days between
 
@@ -70,7 +104,7 @@ and the tier changes what the app shows you — see
 
 | Calendar | Results |
 |---|---|
-| ![A month grid with distinct marks for logged shots, predicted shots and day entries](docs/screenshots/03-calendar.png) | ![Weight chart with shot markers, plus summary statistics](docs/screenshots/04-results.png) |
+| <img src="docs/screenshots/03-calendar.png" width="250" alt="A month grid with distinct marks for logged shots, predicted shots and day entries"> | <img src="docs/screenshots/04-results.png" width="250" alt="Weight chart with shot markers, plus summary statistics"> |
 
 The calendar distinguishes three marks — a **shot** you logged, a **predicted** upcoming shot
 and a **day entry** — so a prediction is never mistaken for something that happened.
@@ -81,7 +115,7 @@ A PDF built on the device, with the date range and sections you choose. Name and
 are optional, appear in the PDF only, and are never written to the database.
 
 <p align="center">
-  <img src="docs/screenshots/13-report.png" width="340" alt="The PDF report screen, offering a date range, optional personal details and selectable sections">
+  <img src="docs/screenshots/13-report.png" width="250" alt="The PDF report screen, offering a date range, optional personal details and selectable sections">
 </p>
 
 You can also export daily metrics as CSV, back up everything to a file you control, and restore
@@ -90,12 +124,15 @@ from a backup — including from another tracker's export.
 ### Both themes
 
 <p align="center">
-  <img src="docs/screenshots/14-summary-dark.png" width="300" alt="The summary screen in the dark theme">
-  <img src="docs/screenshots/15-calendar-dark.png" width="300" alt="The calendar screen in the dark theme">
+  <img src="docs/screenshots/14-summary-dark.png" width="250" alt="The summary screen in the dark theme">
+  <img src="docs/screenshots/15-calendar-dark.png" width="250" alt="The calendar screen in the dark theme">
 </p>
 
-Light, dark, or follow the system. Text contrast is measured against the rendered pixels
-rather than assumed, and one accent was darkened after it failed that check.
+Light, dark, or follow the system. Contrast is measured against the rendered pixels rather than
+assumed: one accent was darkened after it failed that check, and so was the token that draws an
+unselected chip's border, which is the only thing marking it as a control. On the default accent
+Android builds the whole palette from your wallpaper, so the same floor is re-applied over it —
+otherwise none of that work would reach the people who never change the setting.
 
 ### Supported medications
 
@@ -104,7 +141,7 @@ Built-in dose ladders and level models for **Zepbound**, **Mounjaro**, **Wegovy*
 compounded vials.
 
 <p align="center">
-  <img src="docs/screenshots/12-medications.png" width="340" alt="The medications screen, listing available products with their molecule as a subtitle">
+  <img src="docs/screenshots/12-medications.png" width="250" alt="The medications screen, listing available products with their molecule as a subtitle">
 </p>
 
 The app calls your medication whatever you call it. If you log Zepbound, the level card says
@@ -154,7 +191,7 @@ aapt2 dump permissions app-release.apk | grep uses-permission
 Exports leave the app only through the Android file picker, to a location you choose.
 
 <p align="center">
-  <img src="docs/screenshots/09-data.png" width="340" alt="The manage my data screen, offering backup, restore, CSV and PDF export, and delete everything">
+  <img src="docs/screenshots/09-data.png" width="250" alt="The manage my data screen, offering backup, restore, CSV and PDF export, and delete everything">
 </p>
 
 ## Where the level estimates come from
@@ -178,7 +215,7 @@ Diabetes.* Diabetes Ther. 2019;10(2):649–662.
 [doi:10.1007/s13300-019-0581-y](https://doi.org/10.1007/s13300-019-0581-y)
 
 <p align="center">
-  <img src="docs/screenshots/07-levels-sources.png" width="340" alt="The levels sources screen, naming the model and citing the publication behind it">
+  <img src="docs/screenshots/07-levels-sources.png" width="250" alt="The levels sources screen, naming the model and citing the publication behind it">
 </p>
 
 The two-compartment solution is a closed form that agrees with fourth-order Runge-Kutta
@@ -212,14 +249,16 @@ injection. The level screen says so too, because a number that moves invites act
 
 | | | |
 |---|---|---|
-| ![Summary](docs/screenshots/01-summary.png) | ![Shots](docs/screenshots/02-shots.png) | ![Calendar](docs/screenshots/03-calendar.png) |
+| <img src="docs/screenshots/01-summary.png" width="250" alt="Summary"> | <img src="docs/screenshots/02-shots.png" width="250" alt="Shots"> | <img src="docs/screenshots/03-calendar.png" width="250" alt="Calendar"> |
 | **Summary** | **Shots** | **Calendar** |
-| ![Results](docs/screenshots/04-results.png) | ![Settings](docs/screenshots/05-settings.png) | ![Levels](docs/screenshots/06-levels.png) |
+| <img src="docs/screenshots/04-results.png" width="250" alt="Results"> | <img src="docs/screenshots/05-settings.png" width="250" alt="Settings"> | <img src="docs/screenshots/06-levels.png" width="250" alt="Estimated levels"> |
 | **Results** | **Settings** | **Estimated levels** |
-| ![Sources](docs/screenshots/07-levels-sources.png) | ![Day entry](docs/screenshots/08-day-edit.png) | ![Manage data](docs/screenshots/09-data.png) |
+| <img src="docs/screenshots/07-levels-sources.png" width="250" alt="Model sources"> | <img src="docs/screenshots/08-day-edit.png" width="250" alt="Day entry"> | <img src="docs/screenshots/09-data.png" width="250" alt="Manage my data"> |
 | **Model sources** | **Day entry** | **Manage my data** |
-| ![Restore](docs/screenshots/10-import.png) | ![Sites](docs/screenshots/11-sites.png) | ![Medications](docs/screenshots/12-medications.png) |
+| <img src="docs/screenshots/10-import.png" width="250" alt="Restore summary"> | <img src="docs/screenshots/11-sites.png" width="250" alt="Injection sites"> | <img src="docs/screenshots/12-medications.png" width="250" alt="Medications"> |
 | **Restore summary** | **Injection sites** | **Medications** |
+| <img src="docs/screenshots/16-vials.png" width="250" alt="Vials"> | <img src="docs/screenshots/17-syringe.png" width="250" alt="Syringe units"> | <img src="docs/screenshots/13-report.png" width="250" alt="PDF report"> |
+| **Vials** | **Syringe units** | **PDF report** |
 
 More detail in [`docs/screenshots/README.md`](docs/screenshots/README.md).
 
@@ -277,7 +316,7 @@ environment variables instead, which is how CI does it. See
 
 ## How it is put together
 
-One Gradle module, one activity, packages as boundaries — about 12,600 lines of Kotlin across 66
+One Gradle module, one activity, packages as boundaries — about 14,900 lines of Kotlin across 71
 files.
 
 ```
@@ -313,8 +352,9 @@ Full reasoning in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 ./gradlew :app:testDebugUnitTest :app:lintRelease
 ```
 
-224 unit tests across 24 files cover the PK maths against hand-checked golden values, database
-migrations, backup and legacy-import round trips, unit conversions, scheduling and site rotation.
+313 unit tests across 29 files cover the PK maths against hand-checked golden values, database
+migrations, backup and legacy-import round trips, unit conversions, scheduling, site rotation,
+syringe arithmetic, the same-day dose check and the contrast floor applied to generated palettes.
 
 Every tagged release also runs the full suite, verifies the APK signature against a pinned
 certificate fingerprint, and asserts the permission invariants described above before
