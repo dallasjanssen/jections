@@ -21,6 +21,9 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -168,6 +171,23 @@ fun JectionsNavHost(vm: MainViewModel) {
         Scaffold(
             bottomBar = {
                 if (showBar) NavigationBar {
+                    // The tab labels are the only text naming the tabs, and five of them share a
+                    // 384dp screen, so they are the one place in the app where the user's font
+                    // scale cannot simply be obeyed. At 200% four of the five ellipsised to
+                    // "Sum...", "Cale...", "Resu...", "Setti..." -- scaled text that no longer
+                    // says anything is worse for the reader it was scaled for.
+                    //
+                    // Capped at 1.3 rather than pinned at 1.0: the labels still grow for someone
+                    // who needs them to, up to the point where this bar runs out of width. Every
+                    // other screen in the app honours the full scale, which was checked at 200%
+                    // -- the chip grid, the segmented control and the stat blocks all reflow.
+                    val density = LocalDensity.current
+                    CompositionLocalProvider(
+                        LocalDensity provides Density(
+                            density = density.density,
+                            fontScale = density.fontScale.coerceAtMost(1.3f),
+                        ),
+                    ) {
                     tabs.forEach { t ->
                         val selected = current == t.route
                         NavigationBarItem(
@@ -177,6 +197,7 @@ fun JectionsNavHost(vm: MainViewModel) {
                             label = { Text(stringResource(t.label), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, style = androidx.compose.material3.MaterialTheme.typography.labelSmall) },
                             alwaysShowLabel = true,
                         )
+                    }
                     }
                 }
             },

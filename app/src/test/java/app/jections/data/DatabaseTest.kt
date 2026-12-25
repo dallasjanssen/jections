@@ -100,6 +100,22 @@ class DatabaseTest {
     }
 
     @Test
+    fun `a symptom the catalog no longer calls urgent is lowered on an existing install`() = runTest {
+        catalog.ensureSeeded(testNames)
+        val hypo = catalog.sideEffects().single { it.name == "Low blood sugar" }
+        // The state every install that predates the clinical demotion is in.
+        db.catalogDao().updateSideEffects(listOf(hypo.copy(isUrgent = true)))
+
+        catalog.ensureSeeded(testNames)
+
+        val after = catalog.sideEffects().single { it.name == "Low blood sugar" }
+        // The repair only ever raised a tier, so without the downgrade a new clinical judgement
+        // would have reached first-time installs and nobody else.
+        assertFalse("low blood sugar kept its warning triangle after the demotion", after.isUrgent)
+        assertTrue("it should still carry the information circle", after.isRedFlag)
+    }
+
+    @Test
     fun `the emergency tier is a subset of the urgent one and names only the minutes-matter symptoms`() = runTest {
         catalog.ensureSeeded(testNames)
         val defs = catalog.sideEffects()

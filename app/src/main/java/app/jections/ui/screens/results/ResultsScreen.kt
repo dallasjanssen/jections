@@ -21,6 +21,9 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.outlined.PictureAsPdf
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Tab
@@ -326,6 +329,21 @@ private fun ChartsTab(d: TrackerData, period: Period, nav: Nav) {
             }
             Spacer(Modifier.height(12.dp))
         }
+
+    // The prescriber summary, at the end of the screen that holds the numbers it is made of.
+    //
+    // It already existed and was reachable only through Settings -> Manage my data -> a PDF
+    // icon, three levels down. A clinician and a product reviewer independently said it is the
+    // artifact that justifies all the logging, and independently failed to find it. The
+    // appointment is the recurring moment this app is for; the export belongs where someone
+    // has just finished looking at what they would take to one.
+    Spacer(Modifier.height(4.dp))
+    OutlinedButton(onClick = { nav.go(Routes.REPORT) }, modifier = Modifier.fillMaxWidth()) {
+        Icon(Icons.Outlined.PictureAsPdf, contentDescription = null, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(stringResource(R.string.results_report_cta))
+    }
+    Spacer(Modifier.height(12.dp))
     }
 }
 

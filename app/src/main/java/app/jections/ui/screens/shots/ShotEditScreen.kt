@@ -129,6 +129,23 @@ fun ShotEditScreen(shotId: Long?, planned: Boolean, copyFrom: Long?, initialDate
                             leadingIcon = { Icon(Icons.Outlined.Schedule, null) })
                     }
                     errorText(f.errors["time"])?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+                    // Beside the date it is about, not at the foot of the form.
+                    //
+                    // It sat below the site picker, the pain slider and the notes box, which is
+                    // past where a thumb reaches for Save -- a first-time reader called it the
+                    // best sentence in the app and said they would never have seen it. A guard
+                    // that fires after the decision it guards is decoration. It is also the
+                    // control it asks you to change, so this is where it belongs.
+                    if (f.wasTaken && f.id == 0L) {
+                        val dueDate = remember(d) {
+                            d.nextShot(System.currentTimeMillis())?.dueAtEpochMs
+                                ?.let { Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()).toLocalDate() }
+                        }
+                        if (dueDate != null && dueDate != f.date) {
+                            Spacer(Modifier.height(8.dp))
+                            InfoNote(stringResource(R.string.shot_date_vs_schedule, fmt.date(dueDate), fmt.date(f.date)))
+                        }
+                    }
                 }
 
                 Column(anchor("medication")) {
@@ -291,16 +308,6 @@ fun ShotEditScreen(shotId: Long?, planned: Boolean, copyFrom: Long?, initialDate
                 // ShotForm.id is a non-nullable Long that is 0 until the row is saved, so the
                 // "is this new?" test is == 0L. Comparing it against null compiles, is always
                 // false, and silently made this whole note dead code once already.
-                if (f.wasTaken && f.id == 0L) {
-                    val dueDate = remember(d) {
-                        d.nextShot(System.currentTimeMillis())?.dueAtEpochMs
-                            ?.let { Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()).toLocalDate() }
-                    }
-                    if (dueDate != null && dueDate != f.date) {
-                        Spacer(Modifier.height(8.dp))
-                        InfoNote(stringResource(R.string.shot_date_vs_schedule, fmt.date(dueDate), fmt.date(f.date)))
-                    }
-                }
                 Spacer(Modifier.height(16.dp))
                 Button(onClick = vm::save, enabled = !f.saving, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.action_save)) }
                 Spacer(Modifier.height(24.dp))

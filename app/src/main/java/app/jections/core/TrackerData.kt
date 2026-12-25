@@ -126,6 +126,24 @@ data class TrackerData(
 
     val defaultTypeId: String get() = chartableTypeIds.firstOrNull() ?: Catalog.TIRZEPATIDE
 
+    /**
+     * What to call a molecule on screen: the name the user's own most recent shot of it used.
+     *
+     * The level cards named the molecule while every shot row named the brand, so a Mounjaro
+     * user met "Tirzepatide" on the summary and "Zepbound" in their history and recognised
+     * neither. The molecule is how the PK model is keyed; it is not how anyone refers to the
+     * pen in their fridge. Falls back to the molecule when nothing has been logged yet, which
+     * is the only case where the app has nothing better to say.
+     */
+    fun displayNameFor(typeId: String?): String {
+        if (typeId == null) return ""
+        val logged = shots.asSequence()
+            .filter { it.typeId == typeId && it.medicationName.isNotBlank() }
+            .maxByOrNull { it.occurredAtEpochMs }
+            ?.medicationName
+        return logged ?: typesById[typeId]?.name.orEmpty()
+    }
+
     fun events(typeId: String?, includePlanned: Boolean = false): List<DoseEvent> =
         (if (includePlanned) shots else taken)
             .filter { typeId == null || it.typeId == typeId }

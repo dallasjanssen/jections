@@ -220,7 +220,7 @@ private fun LevelsCard(d: TrackerData, nav: Nav) {
         // milligrams stay below, labelled as an amount and marked as not comparable to a dose.
         Text(fmt.levelShare(summary.currentMg, d.steadyStateMgFor(typeId)) ?: fmt.levelApprox(summary.currentMg),
             style = MaterialTheme.typography.displaySmall, maxLines = 1)
-        Text(stringResource(R.string.levels_estimated_now, d.typesById[typeId]?.name.orEmpty()),
+        Text(stringResource(R.string.levels_estimated_now, d.displayNameFor(typeId)),
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         // Whether the figure is ordinary, said in words. A percentage carries an implicit

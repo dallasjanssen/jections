@@ -233,7 +233,16 @@ object Catalog {
         "severe_abdominal_pain",
         "upper_right_pain",
         "vision_change",
-        "low_blood_sugar",
+        // Low blood sugar is deliberately NOT here. On GLP-1 monotherapy hypoglycaemia is
+        // uncommon and self-treated, so a same-day flag on it is the false alarm most users
+        // meet first -- and a red triangle that cries wolf costs the triangle its meaning on
+        // anaphylaxis and self-harm, which are the two symptoms in the tier above it. It keeps
+        // the information circle, so it still escalates to "raise this with your prescriber".
+        //
+        // The cost, stated so it is not rediscovered as a bug: someone taking insulin or a
+        // sulfonylurea alongside a GLP-1 does have urgent hypoglycaemia, and this under-flags
+        // it for them. Conditioning the tier on a "do you also take insulin?" setting is the
+        // correct fix and is deferred, not forgotten.
         "allergic_reaction",
         "cannot_keep_fluids",
         "no_bowel_movement",

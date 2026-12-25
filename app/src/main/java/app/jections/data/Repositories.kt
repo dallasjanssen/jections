@@ -160,9 +160,27 @@ class CatalogRepository(private val db: JectionsDatabase) {
             val n = e.name.lowercase()
             e.isBuiltIn && ((n in urgentNames && !e.isUrgent) || (n in emergencyNames && !e.isEmergency))
         }
-        if (toRaise.isEmpty()) return
-        dao.updateSideEffects(toRaise.map {
-            it.copy(isRedFlag = true, isUrgent = true, isEmergency = it.name.lowercase() in emergencyNames)
+        if (toRaise.isNotEmpty()) {
+            dao.updateSideEffects(toRaise.map {
+                it.copy(isRedFlag = true, isUrgent = true, isEmergency = it.name.lowercase() in emergencyNames)
+            })
+        }
+
+        // And lower what the catalog no longer calls urgent. This repair only ever raised a
+        // tier, so when low blood sugar was demoted on clinical advice every existing install
+        // would have kept its warning triangle for good: a new judgement that reached only
+        // people installing for the first time. Built-in rows only -- a user who has marked
+        // their own symptom urgent has made a decision the app does not overrule.
+        val toLower = dao.sideEffects().filter { e ->
+            val n = e.name.lowercase()
+            e.isBuiltIn && ((e.isUrgent && n !in urgentNames) || (e.isEmergency && n !in emergencyNames))
+        }
+        if (toLower.isEmpty()) return
+        dao.updateSideEffects(toLower.map {
+            it.copy(
+                isUrgent = it.name.lowercase() in urgentNames,
+                isEmergency = it.name.lowercase() in emergencyNames,
+            )
         })
     }
 

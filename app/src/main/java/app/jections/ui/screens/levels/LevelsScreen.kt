@@ -88,7 +88,7 @@ fun LevelsScreen(vm: MainViewModel, nav: Nav) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         d.chartableTypeIds.forEach { id ->
                             SelectableChip(selected = id == selectedType, onClick = { typeId = id },
-                                label = { Text(d.typesById[id]?.name.orEmpty()) })
+                                label = { Text(d.displayNameFor(id)) })
                         }
                     }
                 }
