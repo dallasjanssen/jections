@@ -247,12 +247,20 @@ fun ShotEditScreen(shotId: Long?, planned: Boolean, copyFrom: Long?, initialDate
                             value = (f.painLevel ?: 0).toFloat(),
                             onValueChange = { v -> vm.update { it.copy(painLevel = v.toInt()) } },
                             valueRange = 0f..10f, steps = 9,
+                            // The inactive track is given outlineVariant rather than Material's
+                            // surfaceVariant, which measured about 1.1:1 against this scheme's
+                            // page and left the track's extent -- where the scale starts and ends
+                            // -- effectively invisible. The thumb and ticks were findable, so the
+                            // control was usable; the range it covers was not readable.
                             colors = if (unset) SliderDefaults.colors(
                                 thumbColor = MaterialTheme.colorScheme.outline,
                                 activeTrackColor = MaterialTheme.colorScheme.outlineVariant,
+                                inactiveTrackColor = MaterialTheme.colorScheme.outlineVariant,
                                 activeTickColor = MaterialTheme.colorScheme.outline,
                                 inactiveTickColor = MaterialTheme.colorScheme.outline,
-                            ) else SliderDefaults.colors(),
+                            ) else SliderDefaults.colors(
+                                inactiveTrackColor = MaterialTheme.colorScheme.outlineVariant,
+                            ),
                         )
                         errorText(f.errors["pain"])?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
                     }

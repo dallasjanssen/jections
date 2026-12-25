@@ -247,8 +247,9 @@ private fun LevelsCard(d: TrackerData, nav: Nav) {
         // rather than as the two answering different questions.
         Text(stringResource(R.string.levels_dashed_note), style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Spacer(Modifier.height(6.dp))
-        Text(stringResource(R.string.disclaimer_short), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        // The page prints the general disclaimer once as its footer. Repeating it inside this
+        // card put the same sentence on screen twice, about a thousand pixels apart, which makes
+        // a line people are meant to read once into something the eye learns to skip.
     }
 }
 

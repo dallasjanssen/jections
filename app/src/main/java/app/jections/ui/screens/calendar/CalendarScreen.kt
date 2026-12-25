@@ -244,7 +244,10 @@ private fun ShotTick(mark: ShotMark) {
 /** A day with weight, food, notes or side effects recorded against it. */
 @Composable
 private fun EntryDot() {
-    Box(Modifier.size(6.dp).background(MaterialTheme.colorScheme.outline, CircleShape))
+    // onSurfaceVariant rather than outline: this is the most frequent mark on the grid and the
+    // only one of the three carrying information with no shape to fall back on, and at outline it
+    // measured under the 3:1 a non-text mark needs against the light theme's page.
+    Box(Modifier.size(6.dp).background(MaterialTheme.colorScheme.onSurfaceVariant, CircleShape))
 }
 
 /**

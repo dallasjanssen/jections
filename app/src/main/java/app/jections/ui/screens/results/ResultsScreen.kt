@@ -206,7 +206,11 @@ private fun ChartsTab(d: TrackerData, period: Period, nav: Nav) {
         val cals = d.records.filter { it.caloriesKcal != null && !LocalDate.parse(it.date).isBefore(startDate) }
         SectionCard(stringResource(R.string.results_calories)) {
             if (cals.size < 2) NotEnoughData() else {
-                val color = MaterialTheme.colorScheme.tertiary.toArgb()
+                // Not tertiary: that is the app's reserved "a shot happened" colour, used for the
+                // shot ticks on the chart directly above this one and for every shot mark on the
+                // calendar. Drawing the whole calories series in it put two meanings on one hue,
+                // on one screen, with the legend for the other meaning a card away.
+                val color = MaterialTheme.colorScheme.secondary.toArgb()
                 val kcalUnit = stringResource(R.string.unit_kcal)
                 val spec = remember(d, period, color, kcalUnit) {
                     ChartSpec(
@@ -231,14 +235,28 @@ private fun ChartsTab(d: TrackerData, period: Period, nav: Nav) {
         val days = d.dayEffects.filter { !it.date.isBefore(startDate) }
         SectionCard(stringResource(R.string.results_side_effects)) {
             val avgs = Results.sideEffectAverages(days)
-            if (avgs.isEmpty()) NotEnoughData() else avgs.forEach { (name, sev) ->
-                Row(Modifier.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(name, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                    LinearProgressIndicator(progress = { (sev / 10).toFloat() }, modifier = Modifier.width(120.dp))
-                    Spacer(Modifier.width(8.dp))
-                    // With its scale. A bare "5" beside a bar was read as a count of days by
-                    // two reviewers, which is the other thing a number on this card could be.
-                    Text(fmt.outOfTen(sev), style = MaterialTheme.typography.bodyMedium)
+            if (avgs.isEmpty()) NotEnoughData() else {
+                // What the number is and what it is averaged over. The same statistic carries
+                // this sentence on the side-effects settings screen and was bare here, so the
+                // one place it is ranked and compared was the one place its denominator was not
+                // given. "3.5/10" off two logged days reads as a measurement without it.
+                Text(stringResource(R.string.side_effects_results_help),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Spacer(Modifier.height(4.dp))
+                avgs.forEach { (name, sev) ->
+                    Row(Modifier.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(name, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                        LinearProgressIndicator(progress = { (sev / 10).toFloat() }, modifier = Modifier.width(120.dp))
+                        Spacer(Modifier.width(8.dp))
+                        // With its scale. A bare "5" beside a bar was read as a count of days by
+                        // two reviewers, which is the other thing a number on this card could be.
+                        // Fixed width, end-aligned: the value column used to size to its content,
+                        // so a "3.5/10" row pushed its bar left of a "5/10" row and the bars were
+                        // drawn from different origins -- the one thing a comparison list cannot do.
+                        Text(fmt.outOfTen(sev), style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.width(56.dp), textAlign = TextAlign.End)
+                    }
                 }
             }
         }
@@ -420,7 +438,16 @@ private fun DataTab(d: TrackerData, period: Period) {
             // that exists; a specialist nurse's objection was that a reader acting on it drops
             // sites one at a time until the rotation collapses. Pain at the needle really is a
             // property of where the needle went, so that is what this card compares.
-            if (stats.isEmpty()) NotEnoughData() else StatsTable(stats, d, showSeverity = false, showPain = true, showWeight = false, avgDose = doseByKey)
+            if (stats.isEmpty()) NotEnoughData() else {
+                // Three reviewers independently read "Days in use: 7" against "Shots: 1" as a
+                // contradiction, because the phrase sounds like a count of days injected there.
+                // It is a span, and a span is worth one sentence rather than an argument.
+                Text(stringResource(R.string.results_days_help),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Spacer(Modifier.height(4.dp))
+                StatsTable(stats, d, showSeverity = false, showPain = true, showWeight = false, avgDose = doseByKey)
+            }
         }
         Spacer(Modifier.height(12.dp))
     }

@@ -83,6 +83,7 @@
     <string name="calendar_key_shot">Shot</string>
     <string name="calendar_key_planned">Planned</string>
     <string name="calendar_key_predicted">Predicted</string>
+    <string name="medication_investigational">Investigational &#8212; not approved anywhere. Doses shown are from trials, not a label.</string>
     <string name="calendar_key_entry">Entry</string>
     <string name="results_no_site">No site recorded</string>
     <string name="results_none_weights">No weights</string>
@@ -188,7 +189,8 @@
     <string name="results_data_scope">These figures cover only the time each one was in use, so they will not add up to the totals on the Charts tab.</string>
     <string name="results_col_group">Group</string>
     <string name="results_col_shots">Shots</string>
-    <string name="results_col_days">Days in use</string>
+    <string name="results_col_days">Days covered</string>
+    <string name="results_days_help">&#8220;Days covered&#8221; is the span from a shot at that site to the next shot anywhere, not the number of days you injected there.</string>
     <string name="results_col_per_week">Per week in use</string>
     <string name="results_col_total">Change while in use</string>
     <string name="results_col_percent">Percent while in use</string>
@@ -275,6 +277,7 @@
     <!-- Side effects -->
     <string name="side_effects_trends">Trends over time</string>
     <string name="side_effects_trends_help">Average severity (out of 10) per month, on the days you logged each one.</string>
+    <string name="side_effects_results_help">Average severity (out of 10) over this period, on the days you logged each one.</string>
     <string name="side_effects_manage">Manage side effects</string>
     <plurals name="side_effects_trend_summary">
         <item quantity="one">%1$d day logged · average %2$s/10</item>

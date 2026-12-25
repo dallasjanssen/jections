@@ -8,10 +8,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.HelpOutline
-import androidx.compose.material.icons.outlined.Accessibility
+import androidx.compose.material.icons.outlined.MonitorHeart
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Dashboard
-import androidx.compose.material.icons.outlined.Favorite
+import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Insights
 import androidx.compose.material.icons.outlined.Medication
@@ -20,6 +20,7 @@ import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.PrivacyTip
 import androidx.compose.material.icons.outlined.Scale
+import androidx.compose.material.icons.outlined.Straighten
 import androidx.compose.material.icons.outlined.Storage
 import androidx.compose.material.icons.outlined.TouchApp
 import androidx.compose.material.icons.outlined.Widgets
@@ -58,7 +59,7 @@ fun SettingsScreen(vm: MainViewModel, nav: Nav) {
                 SettingsRow(stringResource(R.string.settings_sites),
                     data?.let { d -> d.sites.count { it.visible && !it.isUnknown }.toString() + " " + stringResource(R.string.settings_sites_enabled) },
                     Icons.Outlined.TouchApp) { nav.go(Routes.SITES) }
-                SettingsRow(stringResource(R.string.settings_side_effects), null, Icons.Outlined.Accessibility) { nav.go(Routes.SIDE_EFFECTS) }
+                SettingsRow(stringResource(R.string.settings_side_effects), null, Icons.Outlined.MonitorHeart) { nav.go(Routes.SIDE_EFFECTS) }
                 SettingsRow(stringResource(R.string.settings_schedule),
                     pluralStringResource(R.plurals.schedule_every_days, settings.daysBetweenShots, settings.daysBetweenShots),
                     Icons.Outlined.CalendarMonth) { nav.go(Routes.SCHEDULE) }
@@ -70,14 +71,14 @@ fun SettingsScreen(vm: MainViewModel, nav: Nav) {
                 SettingsRow(stringResource(R.string.settings_body),
                     settings.heightInches?.let { fmt.height(it, settings.heightUnit) } ?: stringResource(R.string.not_set),
                     Icons.Outlined.Scale) { nav.go(Routes.BODY) }
-                SettingsRow(stringResource(R.string.settings_units), fmt.weightUnitLabel(settings.weightUnit), Icons.Outlined.Scale) { nav.go(Routes.UNITS) }
+                SettingsRow(stringResource(R.string.settings_units), fmt.weightUnitLabel(settings.weightUnit), Icons.Outlined.Straighten) { nav.go(Routes.UNITS) }
 
                 SectionHeader(stringResource(R.string.settings_group_app))
                 SettingsRow(stringResource(R.string.settings_appearance), null, Icons.Outlined.Palette) { nav.go(Routes.APPEARANCE) }
                 SettingsRow(stringResource(R.string.settings_summary), null, Icons.Outlined.Dashboard) { nav.go(Routes.SUMMARY_SETTINGS) }
                 SettingsRow(stringResource(R.string.settings_results), null, Icons.Outlined.Insights) { nav.go(Routes.RESULTS_SETTINGS) }
                 SettingsRow(stringResource(R.string.settings_widgets), null, Icons.Outlined.Widgets) { nav.go(Routes.WIDGETS) }
-                SettingsRow(stringResource(R.string.settings_health), null, Icons.Outlined.Favorite) { nav.go(Routes.HEALTH) }
+                SettingsRow(stringResource(R.string.settings_health), null, Icons.Outlined.FavoriteBorder) { nav.go(Routes.HEALTH) }
 
                 SectionHeader(stringResource(R.string.settings_group_data))
                 SettingsRow(stringResource(R.string.settings_data), stringResource(R.string.settings_data_summary), Icons.Outlined.Storage) { nav.go(Routes.DATA) }

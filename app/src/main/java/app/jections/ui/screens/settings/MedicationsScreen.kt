@@ -1,5 +1,6 @@
 package app.jections.ui.screens.settings
 
+import app.jections.data.Catalog
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -97,16 +98,32 @@ fun MedicationsScreen(vm: MainViewModel, nav: Nav) {
                                 Text(m.name, style = MaterialTheme.typography.bodyLarge)
                                 Text(d.typesById[m.typeId]?.name.orEmpty(), style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                // Said on the row, not just implied by the switch being off. The
+                                // row otherwise presents an authoritative-looking titration
+                                // ladder for a molecule with no approved dosing anywhere, which
+                                // is the part a reviewer or a regulator objects to -- a printed
+                                // ladder normalises the thing whatever the toggle says.
+                                if (m.typeId in Catalog.investigationalTypeIds) {
+                                    Text(stringResource(R.string.medication_investigational),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.error)
+                                }
                                 if (doses.isNotEmpty()) {
                                     // A flow, not a row: at a 200% font setting the summary had no
                                     // width left beside the swatches and was cut to "6 dose...".
                                     // Wrapped, the swatches keep their line and the text keeps its
                                     // meaning.
-                                    FlowRow(Modifier.padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                        doses.take(8).forEach { dose ->
-                                            ColorDot(dose.colorHex, modifier = Modifier.padding(end = 4.dp), size = 10.dp)
+                                    // Dots on their own line, text beneath. Inline, the text began
+                                    // wherever the swatches happened to end, so a list of nine
+                                    // medications with different dose counts had four different
+                                    // left edges down its third line -- a 41dp rag, and the most
+                                    // visible rhythm failure on any screen in the app.
+                                    Column(Modifier.padding(top = 4.dp)) {
+                                        FlowRow(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                            doses.take(8).forEach { dose ->
+                                                ColorDot(dose.colorHex, modifier = Modifier.padding(end = 4.dp), size = 10.dp)
+                                            }
                                         }
-                                        Spacer(Modifier.width(4.dp))
                                         // A count and a range, not the whole list. Spelled out, the
                                         // six tirzepatide strengths overran the row and were cut
                                         // mid-number -- "2.5 mg, 5 mg, 7.5" -- with no ellipsis to
@@ -118,6 +135,7 @@ fun MedicationsScreen(vm: MainViewModel, nav: Nav) {
                                                 R.plurals.medication_dose_range, sorted.size, sorted.size,
                                                 fmt.dose(sorted.first()), fmt.dose(sorted.last()),
                                             ),
+                                            modifier = Modifier.padding(top = 2.dp),
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                             maxLines = 2, overflow = TextOverflow.Ellipsis,
