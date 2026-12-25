@@ -51,6 +51,7 @@ import app.jections.ui.components.SectionHeader
 import app.jections.ui.components.SettingsRow
 import app.jections.ui.nav.Nav
 import app.jections.ui.nav.Routes
+import app.jections.ui.rememberFmt
 import app.jections.util.FileExports
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -295,6 +296,23 @@ fun DataScreen(vm: MainViewModel, nav: Nav) {
                     ).forEach { (label, c) ->
                         Text(stringResource(R.string.data_import_counts, label, c.imported, c.skipped, c.failed),
                             style = MaterialTheme.typography.bodyMedium)
+                    }
+                    // The span the restored records cover, which is what tells someone their own
+                    // history came back rather than some other file's.
+                    val rangeFmt = rememberFmt()
+                    val from = s.earliestDate
+                    val to = s.latestDate
+                    if (from != null && to != null) {
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            stringResource(
+                                R.string.data_import_range,
+                                rangeFmt.date(java.time.LocalDate.parse(from)),
+                                rangeFmt.date(java.time.LocalDate.parse(to)),
+                            ),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
                     // A file from another app needed names mapped onto this app's catalog; say what
                     // was created and what had nowhere to go, rather than leaving it to be noticed.

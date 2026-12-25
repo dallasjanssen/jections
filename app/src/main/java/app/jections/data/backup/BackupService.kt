@@ -34,6 +34,16 @@ data class ImportSummary(
     val shots: ImportCounts = ImportCounts(),
     val days: ImportCounts = ImportCounts(),
     val vials: ImportCounts = ImportCounts(),
+    /**
+     * The span the file's own records cover, as local dates, or null when it held none.
+     *
+     * A list of totals says a number of rows arrived and not which rows. Someone restoring after
+     * losing a phone wants to know their history came back, and "Shots: 42 added" is consistent
+     * with having restored the wrong file, or last year's. The first and last date in the file is
+     * the cheapest thing that distinguishes those.
+     */
+    var earliestDate: String? = null,
+    var latestDate: String? = null,
 )
 
 /** Builds backups from the database and restores them inside a single transaction. */
@@ -81,6 +91,20 @@ class BackupService(
 
     suspend fun import(file: BackupFile, mode: ImportMode): ImportSummary {
         val summary = ImportSummary()
+        // Read off the file rather than the database, so the span describes what was restored and
+        // not what happens to be stored afterwards -- which in merge mode is a different thing.
+        val dates = buildList {
+            file.days.forEach { add(it.date) }
+            file.shots.forEach {
+                add(
+                    java.time.Instant.ofEpochMilli(it.occurredAtEpochMs)
+                        .atZone(runCatching { java.time.ZoneId.of(it.zoneId) }.getOrElse { java.time.ZoneId.systemDefault() })
+                        .toLocalDate().toString(),
+                )
+            }
+        }
+        summary.earliestDate = dates.minOrNull()
+        summary.latestDate = dates.maxOrNull()
         db.withTransaction {
             if (mode == ImportMode.REPLACE) db.wipeDao().wipeAll()
             // Types: built-ins always present; custom type parameters restored in replace mode.

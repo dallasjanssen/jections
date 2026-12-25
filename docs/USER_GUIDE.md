@@ -25,6 +25,16 @@ as taken** button that records the actual time.
 **Repeating a shot:** open any shot and use the copy button in the top bar to start a new one with
 the same details.
 
+**If a dose is already recorded today:** every way of logging a shot — the button on the dashboard,
+**Mark as taken**, **Log again**, and the widget — first says what is already on today's record and
+asks before adding a second dose. The widget has no room for a question, so it opens the app
+instead of recording anything.
+
+This is a note, not a rule: two doses in one day can be right. A split dose, a correction being
+re-entered, a missed week being caught up. The app states what it knows and leaves the decision to
+you. The dashboard's **Today** card says the same thing without being asked — whether a shot has
+been given today, and at what time.
+
 ## Vials and syringe units
 
 If your medication comes in a vial rather than a pen, your prescription is in milligrams and your
@@ -47,14 +57,20 @@ vial saved and type a strength unlike it, it asks which is right — entering a 
 milligrams where its concentration belongs is the easiest mistake to make here and the hardest to
 notice, because the arithmetic is valid either way.
 
+If you keep vials at more than one strength, it names them all and says which one the answer is
+for. It cannot tell which vial you are holding, and a strength you genuinely keep passes every
+check it can make — so instead of a warning it declines to present one strength as though it were
+the only one.
+
 No barrel is marked for a part‑unit, so when a dose does not divide evenly it tells you what the
 nearest mark actually delivers — "draw 36 units, that is 2.52 mg, 0.8% over" — and leaves the choice
 to you. It only asks you to check with your prescriber when rounding would move the dose by more
 than 5%. It never changes the number itself: it is your dose, and only your prescriber can change
 that.
 
-**Settings → Vials** records a vial once. Give it a name, its strength, how much liquid is in it and
-the date you opened it. You can set a discard date — compounded vials carry a beyond-use date
+**Settings → Vials** records a vial once. Give it its strength, how much liquid is in it and the
+date you opened it. A name is optional — leave it blank and the vial is called after its strength
+and the day it was opened, which is more use a month later than "Vial 4". You can set a discard date — compounded vials carry a beyond-use date
 counted from the first time the stopper is pierced, and 28 days is common, but your pharmacy sets
 yours. The options stop at 30 days on purpose. A longer date on a label is almost always the
 unopened, refrigerated one, and it does not survive the first puncture.
@@ -64,8 +80,13 @@ draw for the dose you chose, and warns you if the vial does not have enough left
 discard date. If the dose is a bigger jump from your last one than a usual titration step, it says
 so — it compares your record with itself and holds no view on what dose you should be on.
 
+The vial appears on each shot in your list afterwards, so you can see which vial a dose came from
+without opening it.
+
 How much is left is worked out from the shots you log against the vial — it is not a counter the app
-keeps separately. Correct a dose, or delete a shot, and the remaining volume corrects itself.
+keeps separately. Correct a dose, or delete a shot, and the remaining volume corrects itself. If the
+shots assigned to a vial come to more than it held, it says so and by how much: that figure is what
+tells you whether it is a rounding artefact or a shot on the wrong vial.
 
 ## Daily tracking
 
@@ -141,12 +162,14 @@ Everything lives on this device. The app has no internet permission, so it canno
 anywhere, and uninstalling it deletes everything.
 
 - **Export a full backup** — one JSON file with every shot, entry and setting. Do this before
-  changing phone.
+  changing phone. The screen says how long it has been since the last one, because nothing else
+  can: there is no cloud copy, and a backup you did not make does not exist.
 - **Restore from a backup** — *Merge* keeps what you have and adds what's missing; *Replace* clears
   this device and restores the file exactly. **Exports from other GLP-1 trackers work here too**,
   including `.shotsyjson` files — Jections works out which kind of file it is and matches the
   medications and injection sites to yours. Anything it had to create, and anything it had no place
-  to store, is listed when the restore finishes.
+  to store, is listed when the restore finishes, along with the span of dates the file covered — so
+  you can see your own history came back and not some other file's.
 - **CSV exports** — shots and daily metrics, for spreadsheets.
 - **PDF report** — pick a date range and sections, optionally add your name and a note, then share or
   print it for an appointment.

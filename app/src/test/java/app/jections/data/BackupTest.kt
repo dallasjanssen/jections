@@ -477,4 +477,51 @@ class BackupTest {
         assertNull(days.day(LocalDate.of(2026, 1, 5)).record.weightKg)
         assertEquals(85.0, days.day(LocalDate.of(2026, 1, 6)).record.weightKg!!, 1e-9)
     }
+
+    /**
+     * The restore summary states the span the file covers.
+     *
+     * The totals alone are consistent with having restored the wrong file: "Shots: 42 added" says
+     * rows arrived, not which rows. Someone restoring after losing a phone is checking that their
+     * own history came back.
+     */
+    @Test
+    fun `the import summary reports the span the file covers`() = runTest {
+        seedUserData()
+        val file = service.export()
+        db.wipeDao().wipeAll()
+        val summary = service.import(file, ImportMode.REPLACE)
+
+        // The seed holds day records on 2 and 9 January 2026, and shots at two instants in
+        // December 2025 read in America/Chicago -- so the earliest date comes from a shot and the
+        // latest from a day record, which is the case worth pinning: both sources are consulted.
+        assertEquals("2025-12-29", summary.earliestDate)
+        assertEquals("2026-01-09", summary.latestDate)
+    }
+
+    @Test
+    fun `a file with no dated records reports no span rather than a fabricated one`() = runTest {
+        catalog.ensureSeeded(testNames)
+        val file = service.export()
+        val summary = service.import(file, ImportMode.REPLACE)
+        assertNull(summary.earliestDate)
+        assertNull(summary.latestDate)
+    }
+
+    @Test
+    fun `a shot's own zone decides which day it falls on`() = runTest {
+        catalog.ensureSeeded(testNames)
+        val med = catalog.medications().first { it.name == "Zepbound" }
+        // 03:00 UTC on 2 January is still 1 January in Chicago. The file records the zone the shot
+        // was given in, so that is the zone the span is read in -- not the zone of whatever phone
+        // happens to be doing the restore.
+        shots.save(ShotEntity(
+            occurredAtEpochMs = 1_767_322_800_000L, zoneId = "America/Chicago", wasTaken = true,
+            medicationId = med.id, medicationName = med.name, typeId = med.typeId,
+            dosageStrengthMg = 5.0, dosageColorHex = "#2BA59B", injectionSiteId = null, siteName = null,
+            painLevel = null, notes = "", createdAtEpochMs = 1, updatedAtEpochMs = 1,
+        ))
+        val summary = service.import(service.export(), ImportMode.REPLACE)
+        assertEquals("2026-01-01", summary.earliestDate)
+    }
 }

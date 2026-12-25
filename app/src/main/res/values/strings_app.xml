@@ -665,6 +665,7 @@
     <string name="syringe_adv_rounding_wide">Rounding to the nearest mark changes this dose by %s. Ask your prescriber how to give it rather than deciding the rounding yourself.</string>
     <string name="syringe_mg_per_ml">mg/ml</string>
     <string name="syringe_check_label">Always check the figure against the vial label and your prescription. If the two disagree, do not draw.</string>
+    <string name="data_import_range">Covering %1$s to %2$s.</string>
     <string name="data_last_export_never">No backup exported yet.</string>
     <string name="data_last_export_today">Last backup exported today.</string>
     <string name="syringe_multiple_strengths">You keep vials at %1$s mg/ml. This answer is for %2$s mg/ml — check the label on the vial in your hand.</string>
