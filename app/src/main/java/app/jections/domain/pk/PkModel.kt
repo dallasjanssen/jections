@@ -377,8 +377,8 @@ class LevelEngine(profiles: Collection<PkProfile>, val bodyWeightKg: Double? = n
     }
 
     /**
-     * Current level plus the peak reached after the most recent dose (searched at 15-minute
-     * resolution up to three peak times after it, or until now if that is earlier).
+     * Current level plus the peak reached (or expected) after the most recent dose, searched at
+     * 15-minute resolution up to three peak times after that dose.
      */
     fun summary(events: List<DoseEvent>, nowMs: Long): LevelSummary {
         val past = events.filter { it.atEpochMs <= nowMs && curves.containsKey(it.typeId) }
@@ -434,20 +434,23 @@ class LevelEngine(profiles: Collection<PkProfile>, val bodyWeightKg: Double? = n
      * normal rather than as a warning.
      */
     fun steadyStateBandPerMg(typeId: String, intervalHours: Double): ClosedFloatingPointRange<Double>? {
-        val mean = steadyStateMeanPerMg(typeId, intervalHours) ?: return null
+        if (intervalHours <= 0.0) return null
         val curve = curves[typeId] ?: return null
         val doses = ceil(curve.cutoffHours / intervalHours).toInt().coerceIn(1, 500)
         val samples = 96
+        var total = 0.0
         var lo = Double.MAX_VALUE
         var hi = 0.0
         for (i in 0 until samples) {
             val t = intervalHours * i / samples
             var sum = 0.0
             for (n in 0..doses) sum += curve.amountPerMg(t + n * intervalHours)
+            total += sum
             if (sum < lo) lo = sum
             if (sum > hi) hi = sum
         }
-        if (hi <= 0.0 || lo > hi) return null
+        val mean = total / samples
+        if (mean <= 0.0 || hi <= 0.0 || lo > hi) return null
         return (lo / mean)..(hi / mean)
     }
 

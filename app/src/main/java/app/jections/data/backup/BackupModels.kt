@@ -60,7 +60,16 @@ data class BSite(
 )
 
 @Serializable
-data class BSideEffectDef(val id: Long, val name: String, val visible: Boolean, val isBuiltIn: Boolean, val sortOrder: Int)
+data class BSideEffectDef(
+    val id: Long,
+    val name: String,
+    val visible: Boolean,
+    val isBuiltIn: Boolean,
+    val sortOrder: Int,
+    val isRedFlag: Boolean = false,
+    val isUrgent: Boolean = false,
+    val isEmergency: Boolean = false,
+)
 
 @Serializable
 data class BShot(

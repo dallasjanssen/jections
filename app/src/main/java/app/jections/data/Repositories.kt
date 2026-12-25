@@ -155,15 +155,25 @@ class CatalogRepository(private val db: JectionsDatabase) {
      * quietly re-tiered under a name that no longer matches what it says.
      */
     private suspend fun markUrgent(names: SeedNames) {
+        val redFlagNames = Catalog.sideEffectsRedFlag.map { names.name("side_effect", it).lowercase() }.toSet()
         val urgentNames = Catalog.sideEffectsUrgent.map { names.name("side_effect", it).lowercase() }.toSet()
         val emergencyNames = Catalog.sideEffectsEmergency.map { names.name("side_effect", it).lowercase() }.toSet()
         val toRaise = dao.sideEffects().filter { e ->
             val n = e.name.lowercase()
-            e.isBuiltIn && ((n in urgentNames && !e.isUrgent) || (n in emergencyNames && !e.isEmergency))
+            e.isBuiltIn && (
+                (n in redFlagNames && !e.isRedFlag) ||
+                    (n in urgentNames && !e.isUrgent) ||
+                    (n in emergencyNames && !e.isEmergency)
+                )
         }
         if (toRaise.isNotEmpty()) {
             dao.updateSideEffects(toRaise.map {
-                it.copy(isRedFlag = true, isUrgent = true, isEmergency = it.name.lowercase() in emergencyNames)
+                val n = it.name.lowercase()
+                it.copy(
+                    isRedFlag = it.isRedFlag || n in redFlagNames || n in urgentNames || n in emergencyNames,
+                    isUrgent = it.isUrgent || n in urgentNames || n in emergencyNames,
+                    isEmergency = it.isEmergency || n in emergencyNames,
+                )
             })
         }
 
@@ -223,11 +233,20 @@ class CatalogRepository(private val db: JectionsDatabase) {
             dao.updateMedication(m); m.id
         }
         val existing = dao.dosagesFor(id)
-        val keepIds = doses.mapNotNull { d -> d.id.takeIf { it != 0L } }.toSet()
-        existing.filter { it.id !in keepIds }.forEach { dao.deleteDosage(it) }
+        val existingById = existing.associateBy { it.id }
+        // Only keep rows in-place when both id and strengthMg match; removing rows whose strength
+        // changed before inserting avoids UNIQUE(medicationId, strengthMg) collisions on swaps.
+        val keepInPlaceIds = doses.mapNotNull { d ->
+            val prev = existingById[d.id]
+            if (d.id != 0L && prev != null && prev.strengthMg == d.strengthMg) d.id else null
+        }.toSet()
+        existing.filter { it.id !in keepInPlaceIds }.forEach { dao.deleteDosage(it) }
         doses.forEachIndexed { i, d ->
-            val row = d.copy(medicationId = id, sortOrder = i)
-            if (d.id == 0L) dao.insertDosage(row) else dao.updateDosage(row)
+            if (d.id in keepInPlaceIds) {
+                dao.updateDosage(d.copy(medicationId = id, sortOrder = i))
+            } else {
+                dao.insertDosage(d.copy(id = 0, medicationId = id, sortOrder = i))
+            }
         }
         id
     }

@@ -168,7 +168,7 @@ class LevelFullWidget : GlanceAppWidget() {
                     Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.Vertical.CenterVertically) {
                         Column(GlanceModifier.defaultWeight()) {
                             Text(fmt.levelShare(level, data.steadyStateMgFor(typeId)) ?: fmt.levelApprox(level), style = TextStyle(fontSize = 18.sp, fontWeight = FontWeight.Bold, color = GlanceTheme.colors.onSurface))
-                            Text(data.typesById[typeId]?.name.orEmpty(), style = TextStyle(fontSize = 11.sp, color = GlanceTheme.colors.onSurfaceVariant))
+                            Text(data.displayNameFor(typeId), style = TextStyle(fontSize = 11.sp, color = GlanceTheme.colors.onSurfaceVariant))
                         }
                         if (next != null) {
                             Column(horizontalAlignment = Alignment.Horizontal.End) {

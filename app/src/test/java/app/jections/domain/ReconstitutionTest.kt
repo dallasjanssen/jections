@@ -206,4 +206,9 @@ class ReconstitutionTest {
         // Stated as a check on the constant itself: one millilitre is one hundred units.
         assertEquals(100.0, Reconstitution.unitsForVolumeMl(1.0)!!, 1e-9)
     }
+
+    @Test
+    fun `absurdly large unit counts return null rounding instead of saturating to Int MAX_VALUE`() {
+        assertNull(Reconstitution.rounding(1e15, 1e9, 0.0001))
+    }
 }

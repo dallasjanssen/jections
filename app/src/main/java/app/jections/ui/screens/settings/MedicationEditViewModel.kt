@@ -46,7 +46,6 @@ class MedicationEditViewModel(private val c: AppContainer) : ViewModel() {
     private val _form = MutableStateFlow(MedicationForm())
     val form: StateFlow<MedicationForm> = _form.asStateFlow()
     private var initialized = false
-    private var removedDoseIds = mutableSetOf<Long>()
 
     fun init(medicationId: Long?) {
         if (initialized) return
@@ -83,7 +82,6 @@ class MedicationEditViewModel(private val c: AppContainer) : ViewModel() {
     }
 
     fun removeDose(dose: DosageEntity) = _form.update { f ->
-        if (dose.id != 0L) removedDoseIds.add(dose.id)
         f.copy(doses = f.doses.filterNot { sameDose(it, dose) })
     }
 
@@ -104,19 +102,24 @@ class MedicationEditViewModel(private val c: AppContainer) : ViewModel() {
         }
         _form.update { it.copy(saving = true) }
         viewModelScope.launch {
-            c.catalog.saveMedication(
-                MedicationEntity(
-                    id = f.id,
-                    name = f.name.trim(),
-                    typeId = f.typeId,
-                    visible = f.visible,
-                    isBuiltIn = f.isBuiltIn,
-                    note = f.note.trim(),
-                    sortOrder = f.sortOrder,
-                ),
-                f.doses,
-            )
-            _form.update { it.copy(saved = true) }
+            try {
+                c.catalog.saveMedication(
+                    MedicationEntity(
+                        id = f.id,
+                        name = f.name.trim(),
+                        typeId = f.typeId,
+                        visible = f.visible,
+                        isBuiltIn = f.isBuiltIn,
+                        note = f.note.trim(),
+                        sortOrder = f.sortOrder,
+                    ),
+                    f.doses,
+                )
+                _form.update { it.copy(saved = true) }
+            } catch (t: Throwable) {
+                _form.update { it.copy(saving = false) }
+                throw t
+            }
         }
     }
 

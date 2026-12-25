@@ -68,7 +68,10 @@ class BackupService(
             medications = catalog.medications().map { BMedication(it.id, it.name, it.typeId, it.visible, it.isBuiltIn, it.note, it.sortOrder) },
             dosages = catalog.dosages().map { BDosage(it.id, it.medicationId, it.strengthMg, it.colorHex, it.sortOrder) },
             injectionSites = catalog.sites().map { BSite(it.id, it.name, it.colorHex, it.region, it.visible, it.isBuiltIn, it.isUnknown, it.sortOrder) },
-            sideEffectDefinitions = catalog.sideEffects().map { BSideEffectDef(it.id, it.name, it.visible, it.isBuiltIn, it.sortOrder) },
+            sideEffectDefinitions = catalog.sideEffects().map {
+                BSideEffectDef(it.id, it.name, it.visible, it.isBuiltIn, it.sortOrder,
+                    isRedFlag = it.isRedFlag, isUrgent = it.isUrgent, isEmergency = it.isEmergency)
+            },
             vials = vials.all().map {
                 BVial(it.id, it.label, it.medicationId, it.medicationName, it.concentrationMgPerMl,
                     it.totalVolumeMl, it.openedAtEpochMs, it.createdAtEpochMs, it.updatedAtEpochMs,
@@ -93,19 +96,32 @@ class BackupService(
         val summary = ImportSummary()
         // Read off the file rather than the database, so the span describes what was restored and
         // not what happens to be stored afterwards -- which in merge mode is a different thing.
+        // Only valid rows contribute so a malformed date cannot pollute the span or crash formatting.
         val dates = buildList {
-            file.days.forEach { add(it.date) }
-            file.shots.forEach {
-                add(
-                    java.time.Instant.ofEpochMilli(it.occurredAtEpochMs)
-                        .atZone(runCatching { java.time.ZoneId.of(it.zoneId) }.getOrElse { java.time.ZoneId.systemDefault() })
-                        .toLocalDate().toString(),
-                )
+            file.days.forEach { d ->
+                if (BackupCodec.isValid(d)) add(LocalDate.parse(d.date))
+            }
+            file.shots.forEach { s ->
+                if (BackupCodec.isValid(s)) {
+                    add(
+                        Instant.ofEpochMilli(s.occurredAtEpochMs)
+                            .atZone(java.time.ZoneId.of(s.zoneId))
+                            .toLocalDate(),
+                    )
+                }
             }
         }
-        summary.earliestDate = dates.minOrNull()
-        summary.latestDate = dates.maxOrNull()
-        db.withTransaction {
+        summary.earliestDate = dates.minOrNull()?.toString()
+        summary.latestDate = dates.maxOrNull()?.toString()
+        val priorWeightDates = if (mode == ImportMode.MERGE) {
+            days.records().mapNotNull { r ->
+                if (r.weightKg != null) runCatching { LocalDate.parse(r.date) }.getOrNull() else null
+            }
+        } else emptyList()
+        val earliestImportedWeightDate = file.days.mapNotNull { d ->
+            if (BackupCodec.isValid(d) && d.weightKg != null) LocalDate.parse(d.date) else null
+        }.minOrNull()
+        val medMap = db.withTransaction {
             if (mode == ImportMode.REPLACE) db.wipeDao().wipeAll()
             // Types: built-ins always present; custom type parameters restored in replace mode.
             val localTypes = catalog.types().associateBy { it.id }
@@ -133,6 +149,7 @@ class BackupService(
             if (catalog.medications().none { it.visible }) {
                 catalog.medications().firstOrNull()?.let { catalog.updateMedication(it.copy(visible = true)) }
             }
+            medMap
         }
         // DataStore is not part of the SQLite transaction, so settings change only after it commits.
         if (mode == ImportMode.REPLACE) {
@@ -145,8 +162,11 @@ class BackupService(
                 weightStartKg = s.weightStartKg?.takeIf { it.isFinite() && it > 0 },
                 goalWeightKg = s.goalWeightKg?.takeIf { it.isFinite() && it > 0 },
                 heightInches = s.heightInches?.takeIf { it.isFinite() && it > 0 },
+                preferredMedicationId = s.preferredMedicationId?.let { medMap[it] },
             )
             settings.replaceAll(sanitized, file.reminder)
+        } else {
+            settings.clearStaleStartWeightIfNeeded(earliestImportedWeightDate, priorWeightDates)
         }
         return summary
     }
@@ -173,7 +193,7 @@ class BackupService(
     private suspend fun importDosages(file: BackupFile, medMap: Map<Long, Long>, c: ImportCounts) {
         file.dosages.forEach { d ->
             val medId = medMap[d.medicationId]
-            if (medId == null || d.strengthMg <= 0 || d.strengthMg > 1000) { c.failed++; return@forEach }
+            if (medId == null || !d.strengthMg.isFinite() || d.strengthMg <= 0 || d.strengthMg > 1000) { c.failed++; return@forEach }
             if (catalog.dosagesFor(medId).any { abs(it.strengthMg - d.strengthMg) < 0.0005 }) { c.skipped++; return@forEach }
             catalog.insertDosage(DosageEntity(medicationId = medId, strengthMg = d.strengthMg, colorHex = d.colorHex, sortOrder = d.sortOrder))
             c.imported++
@@ -210,6 +230,9 @@ class BackupService(
             if (match != null) { map[s.id] = match.id; c.skipped++; return@forEach }
             val entity = SideEffectDefinitionEntity(
                 name = name, visible = s.visible, isBuiltIn = s.isBuiltIn, sortOrder = s.sortOrder,
+                isRedFlag = s.isRedFlag || s.isUrgent || s.isEmergency,
+                isUrgent = s.isUrgent || s.isEmergency,
+                isEmergency = s.isEmergency,
             )
             val id = catalog.insertSideEffect(entity)
             existing[name.lowercase()] = entity.copy(id = id)

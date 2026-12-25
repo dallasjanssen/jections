@@ -59,6 +59,7 @@ fun HealthScreen(vm: MainViewModel, nav: Nav) {
     val importer = vm.container.health
     var availability by remember { mutableStateOf(HealthAvailability.AVAILABLE) }
     var granted by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var requestable by remember { mutableStateOf(importer.permissions) }
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
 
@@ -68,6 +69,7 @@ fun HealthScreen(vm: MainViewModel, nav: Nav) {
 
     suspend fun refresh() {
         availability = importer.availability()
+        requestable = importer.requestablePermissions()
         granted = importer.grantedPermissions()
     }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
@@ -75,7 +77,7 @@ fun HealthScreen(vm: MainViewModel, nav: Nav) {
     }
 
     val dataGranted = granted.intersect(importer.permissions)
-    val missingPermissions = importer.requestablePermissions() - granted
+    val missingPermissions = requestable - granted
 
     // Format strings are read during composition (so a locale change recomposes) and formatted
     // later, when the import finishes.
@@ -119,7 +121,7 @@ fun HealthScreen(vm: MainViewModel, nav: Nav) {
                         if (dataGranted.isEmpty()) {
                             Text(stringResource(R.string.health_no_permission), style = MaterialTheme.typography.bodyMedium)
                             Spacer(Modifier.height(8.dp))
-                            Button(onClick = { permissionLauncher.launch(importer.requestablePermissions()) }) {
+                            Button(onClick = { permissionLauncher.launch(requestable) }) {
                                 Text(stringResource(R.string.health_grant))
                             }
                         } else {
@@ -153,7 +155,7 @@ fun HealthScreen(vm: MainViewModel, nav: Nav) {
                             if (missingPermissions.isNotEmpty()) {
                                 Spacer(Modifier.height(8.dp))
                                 OutlinedButton(
-                                    onClick = { permissionLauncher.launch(importer.requestablePermissions()) },
+                                    onClick = { permissionLauncher.launch(requestable) },
                                     modifier = Modifier.fillMaxWidth(),
                                 ) {
                                     Text(stringResource(R.string.health_manage_permissions))

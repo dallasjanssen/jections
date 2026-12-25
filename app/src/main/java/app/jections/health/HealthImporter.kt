@@ -144,7 +144,14 @@ class HealthImporter(
                 }
             }
 
+            val priorWeightDates = days.records().mapNotNull { r ->
+                if (r.weightKg != null) runCatching { LocalDate.parse(r.date) }.getOrNull() else null
+            }
+            val earliestImportedWeightDate = values.entries
+                .mapNotNull { (date, v) -> if (v.weightKg != null) date else null }
+                .minOrNull()
             val changed = days.mergeImported(values, nowMs)
+            settings.clearStaleStartWeightIfNeeded(earliestImportedWeightDate, priorWeightDates)
             settings.update { it.copy(healthLastImportMs = nowMs) }
             HealthImportResult.Success(changed, start, to)
         } catch (e: CancellationException) {

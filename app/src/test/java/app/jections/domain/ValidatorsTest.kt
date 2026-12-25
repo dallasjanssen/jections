@@ -135,6 +135,8 @@ class ValidatorsTest {
     fun `range check`() {
         assertNull(Validators.range(5.0, 0.0, 10.0))
         assertEquals(ValidationError.NUMBER_INVALID, Validators.range(null, 0.0, 10.0))
+        assertEquals(ValidationError.NUMBER_INVALID, Validators.range(Double.NaN, 0.0, 10.0))
+        assertEquals(ValidationError.NUMBER_INVALID, Validators.range(Double.POSITIVE_INFINITY, 0.0, 10.0))
         assertEquals(ValidationError.NUMBER_OUT_OF_RANGE, Validators.range(11.0, 0.0, 10.0))
     }
 }

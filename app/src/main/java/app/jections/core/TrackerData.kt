@@ -107,14 +107,12 @@ data class TrackerData(
      * Note that this is evaluated against the clock at the moment the snapshot is read, so the
      * days-until-discard counts are as fresh as the data around them.
      */
-    val vialStatuses: List<Vials.Status> by lazy {
-        Vials.statuses(vials, shots, System.currentTimeMillis())
-    }
+    val vialStatuses: List<Vials.Status>
+        get() = Vials.statuses(vials, shots, System.currentTimeMillis())
 
     /** Vials still worth offering: not archived, not empty, not past their discard date. */
-    val usableVials: List<Vials.Status> by lazy {
-        vialStatuses.filter { !it.vial.archived && !it.isEmpty && !it.isPastDiscardDate }
-    }
+    val usableVials: List<Vials.Status>
+        get() = vialStatuses.filter { !it.vial.archived && !it.isEmpty && !it.isPastDiscardDate }
 
     /** The vial to preselect for a shot of [medicationId], or null when none fits. */
     fun suggestedVial(medicationId: Long?): Vials.Status? =

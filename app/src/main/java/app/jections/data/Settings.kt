@@ -129,6 +129,27 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         }
     }
 
+    /**
+     * Clears a pinned starting weight when importing history that predates it (e.g. an onboarding
+     * weight recorded before importing older records), so the earliest imported weight becomes the
+     * start. Preserves a custom start date when the user already had earlier weigh-ins before it.
+     */
+    suspend fun clearStaleStartWeightIfNeeded(
+        earliestImportedWeightDate: java.time.LocalDate?,
+        priorWeightDates: List<java.time.LocalDate>,
+        replaced: Boolean = false,
+    ) {
+        update { s ->
+            if (s.weightStartDate == null && s.weightStartKg == null) return@update s
+            if (replaced) return@update s.copy(weightStartDate = null, weightStartKg = null)
+            val startDate = s.weightStartDate?.let { runCatching { java.time.LocalDate.parse(it) }.getOrNull() }
+            val shouldClear = earliestImportedWeightDate != null &&
+                (startDate == null ||
+                    (earliestImportedWeightDate.isBefore(startDate) && priorWeightDates.none { it.isBefore(startDate) }))
+            if (shouldClear) s.copy(weightStartDate = null, weightStartKg = null) else s
+        }
+    }
+
     private inline fun <reified T> decode(raw: String?, default: () -> T): T =
         raw?.let { runCatching { json.decodeFromString<T>(it) }.getOrNull() } ?: default()
 

@@ -153,7 +153,7 @@ object Reconstitution {
      * on one or rounds away to nothing.
      */
     fun rounding(units: Double, doseMg: Double, concentrationMgPerMl: Double): Rounding? {
-        if (!units.isFinite() || doseMg <= 0.0 || concentrationMgPerMl <= 0.0) return null
+        if (!units.isFinite() || units > 1_000_000.0 || doseMg <= 0.0 || concentrationMgPerMl <= 0.0) return null
         if (abs(units - units.roundToInt()) <= WHOLE_UNIT_TOLERANCE) return null
         val whole = units.roundToInt()
         // Under half a unit there is no whole mark to round to; VERY_SMALL_DRAW covers that case

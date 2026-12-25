@@ -6,6 +6,8 @@ import app.jections.SeedStrings
 import app.jections.JectionsApp
 import app.jections.data.ReminderSettings
 import app.jections.data.UserSettings
+import app.jections.data.db.ShotEntity
+import app.jections.data.db.VialEntity
 import app.jections.domain.ValidationError
 import app.jections.ui.screens.shots.ShotEditViewModel
 import kotlinx.coroutines.Dispatchers
@@ -198,5 +200,65 @@ class ShotEditViewModelTest {
         assertEquals(LocalDate.now(), form.date)
         vm.save()
         assertTrue(vm.form.value.errors.isEmpty())
+    }
+
+    @Test
+    fun `editing a shot preserves its snapshotted concentration and logged timezone`() = runBlocking {
+        val med = container.catalog.medications().first { it.name == "Zepbound" }
+        val vialId = container.vials.save(VialEntity(
+            label = "Vial 1", medicationId = med.id, medicationName = med.name,
+            concentrationMgPerMl = 5.0, totalVolumeMl = 2.0,
+            openedAtEpochMs = System.currentTimeMillis() - 86_400_000L,
+            createdAtEpochMs = 1, updatedAtEpochMs = 1,
+        ))
+        val shotId = container.shots.save(ShotEntity(
+            occurredAtEpochMs = System.currentTimeMillis() - 3_600_000L, zoneId = "Pacific/Honolulu",
+            wasTaken = true, medicationId = med.id, medicationName = med.name, typeId = med.typeId,
+            dosageStrengthMg = 2.5, dosageColorHex = "#2BA59B", injectionSiteId = null, siteName = null,
+            painLevel = 1, notes = "initial", vialId = vialId, concentrationMgPerMl = 5.0,
+            createdAtEpochMs = 1, updatedAtEpochMs = 1,
+        ))
+        // User later corrects the vial's concentration to 10 mg/mL.
+        val updatedVial = container.vials.byId(vialId)!!.copy(concentrationMgPerMl = 10.0)
+        container.vials.save(updatedVial)
+        withTimeout(5_000) {
+            container.data.first { it.vialsById[vialId]?.concentrationMgPerMl == 10.0 }
+        }
+
+        val vm = ShotEditViewModel(container)
+        vm.init(shotId = shotId, planned = false, copyFrom = null)
+        withTimeout(5_000) { vm.form.first { it.loaded } }
+        vm.update { it.copy(notes = "edited note") }
+        vm.save()
+        withTimeout(5_000) { vm.form.first { it.saved } }
+
+        val saved = container.shots.byId(shotId)!!
+        assertEquals("edited note", saved.notes)
+        assertEquals(5.0, saved.concentrationMgPerMl!!, 1e-12)
+        assertEquals("Pacific/Honolulu", saved.zoneId)
+    }
+
+    @Test
+    fun `switching medication clears or updates the preselected vial`() = runBlocking {
+        val zep = container.catalog.medications().first { it.name == "Zepbound" }
+        val weg = container.catalog.medications().first { it.name == "Wegovy" }
+        val zepVialId = container.vials.save(VialEntity(
+            label = "Zep vial", medicationId = zep.id, medicationName = zep.name,
+            concentrationMgPerMl = 5.0, totalVolumeMl = 2.0,
+            openedAtEpochMs = System.currentTimeMillis() - 86_400_000L,
+            createdAtEpochMs = 1, updatedAtEpochMs = 1,
+        ))
+        container.settings.update { it.copy(preferredMedicationId = zep.id) }
+        withTimeout(5_000) {
+            container.data.first { it.vialsById[zepVialId] != null && it.settings.preferredMedicationId == zep.id }
+        }
+
+        val vm = ShotEditViewModel(container)
+        vm.init(shotId = null, planned = false, copyFrom = null)
+        val initial = withTimeout(5_000) { vm.form.first { it.loaded } }
+        assertEquals(zepVialId, initial.vialId)
+
+        vm.selectMedication(weg.id)
+        assertEquals(null, vm.form.value.vialId)
     }
 }

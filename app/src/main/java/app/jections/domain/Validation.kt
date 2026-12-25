@@ -74,15 +74,6 @@ object Validators {
         }
     }
 
-    /** Parses a locale-tolerant decimal ("72,5" or "72.5"). Returns null for blank or invalid input. */
-    /**
-     * Parses a number typed by a person, accepting both "1.5" and the "1,5" written in many
-     * locales. When a string carries *both* separators the rightmost one is the decimal point and
-     * the other is grouping, so "1,234.5" and "1.234,5" both read as 1234.5.
-     *
-     * A lone comma stays a decimal point, which is why no editable field is ever seeded with
-     * grouped text -- see [app.jections.ui.components.plainNumber].
-     */
     /**
      * Formats a number for an *editable* field: no grouping separators and no locale decimal
      * comma, so that [parseDecimal] reads back exactly what was written.
@@ -97,6 +88,14 @@ object Validators {
         return if ('.' in s) s.trimEnd('0').trimEnd('.') else s
     }
 
+    /**
+     * Parses a number typed by a person, accepting both "1.5" and the "1,5" written in many
+     * locales. When a string carries *both* separators the rightmost one is the decimal point and
+     * the other is grouping, so "1,234.5" and "1.234,5" both read as 1234.5.
+     *
+     * A lone comma stays a decimal point, which is why no editable field is ever seeded with
+     * grouped text -- see [plainNumber]. Returns null for blank or invalid input.
+     */
     fun parseDecimal(text: String): Double? {
         var t = text.trim()
         if (t.isEmpty()) return null
@@ -118,7 +117,7 @@ object Validators {
     }
 
     fun range(value: Double?, min: Double, max: Double): ValidationError? = when {
-        value == null -> ValidationError.NUMBER_INVALID
+        value == null || !value.isFinite() -> ValidationError.NUMBER_INVALID
         value < min || value > max -> ValidationError.NUMBER_OUT_OF_RANGE
         else -> null
     }
