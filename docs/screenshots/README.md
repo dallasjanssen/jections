@@ -1,9 +1,12 @@
 # Screenshots
 
-Everything but `10` was captured on a Samsung Galaxy A15 5G (Android 14, 1080×2340) running the
-debug build, with the status bar's notification icons suppressed. `01`–`13` are the light theme
-and `14`–`15` the dark one. `10` predates that pass and still comes from a Pixel 6 emulator at
-1080×2400, which is why its proportions differ slightly.
+All of them were captured on an Android 14 emulator at 1080×2400 running the debug build, with the
+status bar in demo mode so the clock and icons are fixed. `01`–`13` are the light theme and
+`14`–`15` the dark one.
+
+The set was recaptured whole rather than patched, because the earlier one was taken on a phone
+that now holds real test data -- and because a documentation set photographed across two devices
+and two aspect ratios reads as carelessness whatever the reason for it.
 
 All of them use **synthetic sample data**: a generated tirzepatide journey. No real person's
 health data appears in this repository.
