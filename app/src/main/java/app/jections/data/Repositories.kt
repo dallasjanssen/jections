@@ -75,6 +75,7 @@ class CatalogRepository(private val db: JectionsDatabase) {
                     dao.insertSideEffect(SideEffectDefinitionEntity(
                         name = names.name("side_effect", key), visible = visible, isBuiltIn = true,
                         sortOrder = i, isRedFlag = key in redFlags,
+                        isUrgent = key in Catalog.sideEffectsUrgent,
                     ))
                 }
         }
@@ -88,10 +89,12 @@ class CatalogRepository(private val db: JectionsDatabase) {
             if (name.lowercase() !in existingEffects) {
                 dao.insertSideEffect(SideEffectDefinitionEntity(
                     name = name, visible = true, isBuiltIn = true, sortOrder = ++order, isRedFlag = true,
+                    isUrgent = key in Catalog.sideEffectsUrgent,
                 ))
             }
         }
         placeRedFlags(names)
+        markUrgent(names)
         hideUnusedInvestigational()
     }
 
@@ -135,6 +138,20 @@ class CatalogRepository(private val db: JectionsDatabase) {
      * A flag the user has deliberately moved is left where they put it, because it is no longer
      * past the end of the list.
      */
+    /**
+     * Raises the urgent flags on an install that upgraded through the migration, where the new
+     * column defaulted to 0 for every row. Matched by seeded name, and only on built-in rows the
+     * user has not renamed, so a symptom someone has relabelled is left alone rather than being
+     * quietly re-tiered under a name that no longer matches what it says.
+     */
+    private suspend fun markUrgent(names: SeedNames) {
+        val urgentNames = Catalog.sideEffectsUrgent.map { names.name("side_effect", it).lowercase() }.toSet()
+        val toRaise = dao.sideEffects().filter {
+            it.isBuiltIn && !it.isUrgent && it.name.lowercase() in urgentNames
+        }
+        if (toRaise.isNotEmpty()) dao.updateSideEffects(toRaise.map { it.copy(isUrgent = true, isRedFlag = true) })
+    }
+
     private suspend fun placeRedFlags(names: SeedNames) {
         val all = dao.sideEffects().sortedBy { it.sortOrder }
         val lastOrdinary = all.filterNot { it.isRedFlag }.maxOfOrNull { it.sortOrder } ?: return

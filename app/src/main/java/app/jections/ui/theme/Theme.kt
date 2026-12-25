@@ -48,11 +48,15 @@ fun schemeFor(seed: Color, dark: Boolean): ColorScheme = if (!dark) {
         // without becoming a filled button, so the fill is only deepened here and the states
         // that must be perceivable carry an outline instead, which is what actually satisfies
         // WCAG 1.4.11.
+        // Material 3 takes the navigation bar's selected indicator and the segmented button's
+        // selected container from secondaryContainer, NOT primaryContainer. Deepening only the
+        // latter left both of those at the old invisible 0.9 while the comment above claimed
+        // they were fixed; they are the two states this scheme gets most wrong when pale.
         primaryContainer = lerp(seed, White, 0.70f),
         onPrimaryContainer = lerp(seed, Ink, 0.6f),
         secondary = lerp(seed, Color(0xFF55606A), 0.55f),
         onSecondary = White,
-        secondaryContainer = lerp(seed, White, 0.9f),
+        secondaryContainer = lerp(seed, White, 0.72f),
         onSecondaryContainer = lerp(seed, Ink, 0.7f),
         tertiary = Color(0xFF9A5B13),
         tertiaryContainer = Color(0xFFFFE3C4),

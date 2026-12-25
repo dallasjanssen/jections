@@ -46,6 +46,7 @@ import app.jections.domain.DueState
 import app.jections.domain.Results
 import app.jections.ui.MainViewModel
 import app.jections.ui.components.ChartView
+import app.jections.ui.components.LevelCaveat
 import app.jections.ui.components.ContentColumn
 import app.jections.ui.components.EmptyState
 import app.jections.ui.components.ScreenScaffold
@@ -222,15 +223,20 @@ private fun LevelsCard(d: TrackerData, nav: Nav) {
         Text(stringResource(R.string.levels_estimated_now, d.typesById[typeId]?.name.orEmpty()),
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        // Whether the figure is ordinary, said in words. A percentage carries an implicit
+        // threshold at 100%, and on a weekly drug the level is above that for about half of every
+        // interval -- so the headline reads as "too high" by construction, on the days the user is
+        // deciding about the next dose. A reviewer reading this screen as a patient said 107%
+        // would make her delay her shot. The number cannot be made to stop implying a threshold,
+        // so the screen states outright that this one is normal.
+        if (d.levelIsOrdinary(typeId, summary.currentMg) == true) {
+            Text(stringResource(R.string.levels_ordinary), style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
         // The caveat belongs beside the figure, not under the chart. A clinical reviewer found the
         // number travelled without it: the general disclaimer sat below the fold, so the largest
         // text on the home screen read as a blood measurement.
-        if (d.steadyStateMgFor(typeId) != null) {
-            Text(stringResource(R.string.levels_in_body, fmt.levelRounded(summary.currentMg)),
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        Text(stringResource(R.string.levels_estimate_caveat), style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        LevelCaveat(summary.currentMg, d.steadyStateMgFor(typeId), fmt)
         Spacer(Modifier.height(4.dp))
         ChartView(spec, stringResource(R.string.levels_chart_description, fmt.levelApprox(summary.currentMg)), height = 140.dp,
             describe = { x, y -> fmt.dateTime(x) + " · " + fmt.levelApprox(y) })

@@ -14,6 +14,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -90,7 +91,8 @@ class MigrationTest {
     private fun openWithRoom(): JectionsDatabase =
         Room.databaseBuilder(context, JectionsDatabase::class.java, dbFile.path)
             .addMigrations(JectionsDatabase.MIGRATION_1_2, JectionsDatabase.MIGRATION_2_3,
-                JectionsDatabase.MIGRATION_3_4, JectionsDatabase.MIGRATION_4_5)
+                JectionsDatabase.MIGRATION_3_4, JectionsDatabase.MIGRATION_4_5,
+                JectionsDatabase.MIGRATION_5_6)
             .build()
             .also { room = it }
 
@@ -198,6 +200,30 @@ class MigrationTest {
 
         db.dayDao().saveDay(row.copy(fatG = 66.0), emptyList())
         assertEquals(66.0, db.dayDao().records().single().fatG!!, 1e-12)
+    }
+
+    @Test
+    fun `upgrading from version 5 adds the urgent flag and keeps the symptom's other values`() = runTest {
+        createVersion(5) { db ->
+            db.execSQL(
+                """
+                INSERT INTO side_effect_definition (name, visible, isBuiltIn, sortOrder, isRedFlag)
+                VALUES ('Severe abdominal pain', 1, 1, 7, 1)
+                """.trimIndent(),
+            )
+        }
+
+        val db = openWithRoom()
+        val row = db.catalogDao().sideEffects().single { it.name == "Severe abdominal pain" }
+
+        assertEquals(7, row.sortOrder)
+        assertTrue(row.isRedFlag)
+        // The column defaults to false on upgrade; raising it is the seeder's job, not the
+        // migration's, so that a symptom the user renamed is never re-tiered behind their back.
+        assertFalse(row.isUrgent)
+
+        db.catalogDao().updateSideEffects(listOf(row.copy(isUrgent = true)))
+        assertTrue(db.catalogDao().sideEffects().single { it.name == "Severe abdominal pain" }.isUrgent)
     }
 
     @Test

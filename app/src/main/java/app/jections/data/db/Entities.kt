@@ -93,6 +93,13 @@ data class SideEffectDefinitionEntity(
     val sortOrder: Int = 0,
     /** Worth raising with a prescriber rather than only recording. See [app.jections.data.Catalog]. */
     val isRedFlag: Boolean = false,
+    /**
+     * Needs attention the same day, not at the next appointment. A clinical reviewer pointed out
+     * that one marker across the whole flagged set gave an injection-site lump and possible
+     * pancreatitis identical treatment, which teaches the reader that the marker means nothing.
+     * Stored rather than matched by name so that renaming a symptom cannot silently downgrade it.
+     */
+    val isUrgent: Boolean = false,
 )
 
 /**

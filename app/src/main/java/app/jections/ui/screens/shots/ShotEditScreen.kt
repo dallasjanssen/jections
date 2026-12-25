@@ -280,7 +280,10 @@ fun ShotEditScreen(shotId: Long?, planned: Boolean, copyFrom: Long?, initialDate
                 // schedule is stated next to the date that was chosen, so a catch-up entry is
                 // visibly a catch-up. Mis-dated shots move the level curve, the rotation pointer
                 // and every figure computed from them.
-                if (f.wasTaken && f.id == null) {
+                // ShotForm.id is a non-nullable Long that is 0 until the row is saved, so the
+                // "is this new?" test is == 0L. Comparing it against null compiles, is always
+                // false, and silently made this whole note dead code once already.
+                if (f.wasTaken && f.id == 0L) {
                     val dueDate = remember(d) {
                         d.nextShot(System.currentTimeMillis())?.dueAtEpochMs
                             ?.let { Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()).toLocalDate() }

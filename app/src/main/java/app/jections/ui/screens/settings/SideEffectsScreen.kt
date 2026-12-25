@@ -1,5 +1,8 @@
 package app.jections.ui.screens.settings
 
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -94,6 +97,19 @@ fun SideEffectsScreen(vm: MainViewModel, nav: Nav) {
                     val index = ordered.indexOf(def)
                     Column {
                         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            // The same two markers the day editor uses. Without them this screen
+                            // let someone switch off a boxed-warning symptom without ever being
+                            // told it was flagged -- the toggle and the flag lived on different
+                            // screens, so the decision was made without the information.
+                            if (def.isUrgent) {
+                                Icon(Icons.Outlined.Warning, contentDescription = stringResource(R.string.day_urgent_label, def.name),
+                                    tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(8.dp))
+                            } else if (def.isRedFlag) {
+                                Icon(Icons.Outlined.Info, contentDescription = stringResource(R.string.day_red_flag_label, def.name),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(8.dp))
+                            }
                             Text(def.name, Modifier.weight(1f))
                             IconButton(enabled = index > 0, onClick = {
                                 scope.launch { vm.container.catalog.reorderSideEffects(ordered.toMutableList().also { it.add(index - 1, it.removeAt(index)) }) }

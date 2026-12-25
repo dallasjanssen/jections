@@ -70,6 +70,19 @@ data class TrackerData(
         return (latest.dosageStrengthMg * perMg).takeIf { it > 0.0 }
     }
 
+    /**
+     * Whether [mg] sits inside the swing a settled schedule of this medication actually makes, so
+     * the screen can say the reading is ordinary instead of leaving a number above 100% to speak
+     * for itself. Null when there is no model to ask, in which case no claim is made either way.
+     */
+    fun levelIsOrdinary(typeId: String?, mg: Double): Boolean? {
+        val reference = steadyStateMgFor(typeId) ?: return null
+        val band = engine.steadyStateBandPerMg(typeId!!, settings.daysBetweenShots * 24.0) ?: return null
+        // A little slack at each end: the band is the model's own steady state, and a real
+        // schedule drifts by hours either way without that meaning anything.
+        return mg >= reference * band.start * 0.9 && mg <= reference * band.endInclusive * 1.1
+    }
+
     /** Most recent recorded weight in kg, or null if none has been entered. */
     val latestWeightKg: Double? by lazy { weights.lastOrNull()?.kg }
     val taken: List<ShotEntity> by lazy { shots.filter { it.wasTaken }.sortedBy { it.occurredAtEpochMs } }

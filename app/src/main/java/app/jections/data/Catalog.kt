@@ -182,6 +182,26 @@ object Catalog {
     )
 
     /**
+     * The flagged symptoms that need attention the same day rather than at the next appointment.
+     *
+     * A clinical reviewer put the problem plainly: tapping "Severe abdominal pain" stored a data
+     * point and showed a grey line saying the symptom was "worth raising with your prescriber".
+     * That is the right register for an injection-site lump and the wrong one for suspected
+     * pancreatitis, and giving both the same marker teaches the reader that the marker means
+     * nothing. These four are the ones where a delay is the harm: pancreatitis, biliary
+     * obstruction, acute retinopathy, and hypoglycaemia.
+     *
+     * The rest of [redFlagAfter] keeps the milder wording. Nothing here is a diagnosis; the app
+     * says only that this is not a symptom to log and carry on.
+     */
+    val sideEffectsUrgent: Set<String> = setOf(
+        "severe_abdominal_pain",
+        "upper_right_pain",
+        "vision_change",
+        "low_blood_sugar",
+    )
+
+    /**
      * The visible side effects in the order they are seeded, with each red flag beside its anchor.
      * [keys] is the ordinary list; the result is that list with the flags woven in.
      */

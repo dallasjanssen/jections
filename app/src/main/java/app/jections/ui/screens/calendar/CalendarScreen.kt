@@ -52,6 +52,7 @@ import app.jections.core.LevelCharts
 import app.jections.core.TrackerData
 import app.jections.ui.MainViewModel
 import app.jections.ui.components.ChartView
+import app.jections.ui.components.LevelCaveat
 import app.jections.ui.components.ContentColumn
 import app.jections.ui.components.ScreenScaffold
 import app.jections.ui.components.SectionCard
@@ -123,6 +124,18 @@ private fun MonthGrid(month: YearMonth, selected: LocalDate, today: LocalDate, d
             ?.let { java.time.Instant.ofEpochMilli(it).atZone(zone).toLocalDate() }
             ?.takeIf { pd -> shotsByDate[pd].orEmpty().none { !it.wasTaken } }
     }
+    // Which marks this month actually shows. The key used to be a fixed list of three, so it
+    // explained a "Planned" mark in months that had none -- the complaint that put the predicted
+    // mark on the grid in the first place. A key is only useful for what is in front of the
+    // reader, and listing a fourth mark unconditionally would make that worse, not better.
+    val inMonth = { date: LocalDate -> YearMonth.from(date) == month }
+    val monthShots = remember(d, month) { shotsByDate.filterKeys(inMonth).values.flatten() }
+    val keyTaken = monthShots.any { it.wasTaken }
+    val keyPlanned = monthShots.any { !it.wasTaken }
+    val keyPredicted = predictedDate?.let(inMonth) == true
+    val keyEntry = remember(d, month) {
+        d.recordsByDate.keys.any { runCatching { inMonth(LocalDate.parse(it)) }.getOrDefault(false) }
+    }
     val fmt = rememberFmt()
     Row(Modifier.fillMaxWidth()) {
         (0 until 7).forEach { i ->
@@ -149,7 +162,7 @@ private fun MonthGrid(month: YearMonth, selected: LocalDate, today: LocalDate, d
                         val desc = buildString {
                             append(fmt.date(date))
                             if (shots.isNotEmpty()) append(", ").append(stringResource(R.string.calendar_has_shot))
-                            if (isPredicted) append(", ").append(stringResource(R.string.calendar_key_planned))
+                            if (isPredicted) append(", ").append(stringResource(R.string.calendar_key_predicted))
                             if (hasRecord) append(", ").append(stringResource(R.string.calendar_has_record))
                         }
                         Column(
@@ -173,8 +186,10 @@ private fun MonthGrid(month: YearMonth, selected: LocalDate, today: LocalDate, d
                                 fontWeight = if (isToday) FontWeight.Bold else FontWeight.Normal)
                             Row(horizontalArrangement = Arrangement.spacedBy(3.dp), modifier = Modifier.height(8.dp),
                                 verticalAlignment = Alignment.CenterVertically) {
-                                shots.take(2).forEach { s -> ShotTick(taken = s.wasTaken) }
-                                if (isPredicted) ShotTick(taken = false)
+                                shots.take(2).forEach { s ->
+                                    ShotTick(if (s.wasTaken) ShotMark.TAKEN else ShotMark.PLANNED)
+                                }
+                                if (isPredicted) ShotTick(ShotMark.PREDICTED)
                                 if (hasRecord) EntryDot()
                             }
                         }
@@ -183,7 +198,7 @@ private fun MonthGrid(month: YearMonth, selected: LocalDate, today: LocalDate, d
             }
         }
     }
-    CalendarKey()
+    CalendarKey(keyTaken, keyPlanned, keyPredicted, keyEntry)
 }
 
 /**
@@ -193,8 +208,17 @@ private fun MonthGrid(month: YearMonth, selected: LocalDate, today: LocalDate, d
  * purple, with nothing to read them by (WCAG 1.4.1). The dose is not in the colour here; it is in
  * the day panel below, which names the medication and the strength.
  */
+/**
+ * What a mark on a day actually is. A shot the user entered as planned and a date the app merely
+ * worked out from the schedule are not the same claim, and drawing both as "Planned" made the app
+ * contradict itself: the calendar ringed a day as planned while the level chart's own caption said
+ * a predicted next shot is never assumed, and the dashed line duly ran straight through that day
+ * with no dose in it. A reader comparing the two screens can only conclude the forecast is broken.
+ */
+private enum class ShotMark { TAKEN, PLANNED, PREDICTED }
+
 @Composable
-private fun ShotTick(taken: Boolean) {
+private fun ShotTick(mark: ShotMark) {
     // Taken is a solid bar; planned is the same bar broken in two. The two used to be one bar in
     // two tints, which is colour alone again (WCAG 1.4.1) with the added problem that the faded
     // one measured about 1.5:1 against the light theme's surface -- under the 3:1 a non-text mark
@@ -202,14 +226,18 @@ private fun ShotTick(taken: Boolean) {
     // drawn at full strength and told apart by whether the bar is whole, which survives being
     // small, being greyscale, and being looked at by someone who cannot separate the two hues.
     val colour = MaterialTheme.colorScheme.tertiary
-    if (taken) {
-        Box(Modifier.width(4.dp).height(8.dp).background(colour, RoundedCornerShape(2.dp)))
-    } else {
+    when (mark) {
         // A ring, not a bar with a gap in it. The broken bar was 3dp wide with a 1dp gap, which
         // an accessibility specialist measured and called not a reliable distinction -- at that
         // size the gap is a pixel or two and disappears into antialiasing. Filled against hollow
         // survives any size, greyscale, and a screen in sunlight.
-        Box(Modifier.size(8.dp).border(1.5.dp, colour, CircleShape))
+        ShotMark.TAKEN -> Box(Modifier.width(4.dp).height(8.dp).background(colour, RoundedCornerShape(2.dp)))
+        ShotMark.PLANNED -> Box(Modifier.size(8.dp).border(1.5.dp, colour, CircleShape))
+        // Predicted is the faintest of the three and the only one in the muted outline colour:
+        // it is the app's guess, not the user's entry, and it should not compete with either.
+        ShotMark.PREDICTED -> Box(
+            Modifier.size(7.dp).border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
+        )
     }
 }
 
@@ -225,15 +253,16 @@ private fun EntryDot() {
  * large system font setting.
  */
 @Composable
-private fun CalendarKey() {
+private fun CalendarKey(taken: Boolean, planned: Boolean, predicted: Boolean, entry: Boolean) {
     FlowRow(
         Modifier.fillMaxWidth().padding(top = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        KeyItem(stringResource(R.string.calendar_key_shot)) { ShotTick(taken = true) }
-        KeyItem(stringResource(R.string.calendar_key_planned)) { ShotTick(taken = false) }
-        KeyItem(stringResource(R.string.calendar_key_entry)) { EntryDot() }
+        if (taken) KeyItem(stringResource(R.string.calendar_key_shot)) { ShotTick(ShotMark.TAKEN) }
+        if (planned) KeyItem(stringResource(R.string.calendar_key_planned)) { ShotTick(ShotMark.PLANNED) }
+        if (predicted) KeyItem(stringResource(R.string.calendar_key_predicted)) { ShotTick(ShotMark.PREDICTED) }
+        if (entry) KeyItem(stringResource(R.string.calendar_key_entry)) { EntryDot() }
     }
 }
 
@@ -312,6 +341,9 @@ private fun DayPanel(date: LocalDate, d: TrackerData, nav: Nav) {
                     style = MaterialTheme.typography.bodyMedium)
                 ChartView(spec, stringResource(R.string.levels_chart_description, fmt.levelApprox(noon)), height = 110.dp,
                     describe = { x, y -> fmt.time(x) + " · " + fmt.levelApprox(y) })
+                // The milligram amount is already in the line above and on the axis, so only the
+                // meaning is repeated here, not the figure.
+                LevelCaveat(noon, d.steadyStateMgFor(typeId), fmt, showAmount = false)
             }
         }
         if (!date.isAfter(LocalDate.now())) {

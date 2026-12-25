@@ -55,3 +55,27 @@ fun PkSummaryText(
     }
     Text(text, style = style, color = color, modifier = modifier)
 }
+
+/**
+ * What the estimated level is and is not, stated wherever the level is shown.
+ *
+ * The wording existed only on the summary card. A clinical reviewer then found the figure
+ * travelling without it: the calendar's day panel and the results card both showed a level in
+ * milligrams, on a chart whose gridlines land on common dose values, with nothing saying that an
+ * amount in the body is not a dose. The misreading the wording was written to prevent -- "11 mg
+ * on board against a 10 mg dose, so I will skip this week" -- was still available one tab over.
+ * One composable so the three screens cannot drift apart again.
+ *
+ * @param reference the steady-state amount the share is taken against, or null when there is no
+ *   model for this medication, in which case the share and its explanation are both omitted.
+ */
+@Composable
+fun LevelCaveat(mg: Double, reference: Double?, fmt: Fmt, showAmount: Boolean = true) {
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    val small = MaterialTheme.typography.bodySmall
+    if (reference != null) {
+        if (showAmount) Text(stringResource(R.string.levels_in_body, fmt.levelRounded(mg)), style = small, color = muted)
+        Text(stringResource(R.string.levels_usual_meaning), style = small, color = muted)
+    }
+    Text(stringResource(R.string.levels_estimate_caveat), style = small, color = muted)
+}

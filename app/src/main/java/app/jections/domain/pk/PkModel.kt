@@ -420,6 +420,37 @@ class LevelEngine(profiles: Collection<PkProfile>, val bodyWeightKg: Double? = n
         return mean.takeIf { it > 0.0 }
     }
 
+    /**
+     * The lowest and highest share of [steadyStateMeanPerMg] a settled schedule actually reaches,
+     * as fractions of that mean. On a weekly drug this is roughly 0.8 to 1.2, and the level is
+     * above the mean for about half of every interval.
+     *
+     * This exists so the app can say whether a reading is ordinary. Stating a level as a
+     * percentage puts an implicit threshold at 100%, and a number above it reads as "too high" to
+     * anyone who is not a pharmacologist -- which, by construction, is what the headline shows
+     * half of every week, on exactly the days a user is deciding about the next dose. A reviewer
+     * reading these screens as a patient said plainly that 107% would make her stretch her shot
+     * out a few days. The band is what turns the number back into something that can be read as
+     * normal rather than as a warning.
+     */
+    fun steadyStateBandPerMg(typeId: String, intervalHours: Double): ClosedFloatingPointRange<Double>? {
+        val mean = steadyStateMeanPerMg(typeId, intervalHours) ?: return null
+        val curve = curves[typeId] ?: return null
+        val doses = ceil(curve.cutoffHours / intervalHours).toInt().coerceIn(1, 500)
+        val samples = 96
+        var lo = Double.MAX_VALUE
+        var hi = 0.0
+        for (i in 0 until samples) {
+            val t = intervalHours * i / samples
+            var sum = 0.0
+            for (n in 0..doses) sum += curve.amountPerMg(t + n * intervalHours)
+            if (sum < lo) lo = sum
+            if (sum > hi) hi = sum
+        }
+        if (hi <= 0.0 || lo > hi) return null
+        return (lo / mean)..(hi / mean)
+    }
+
     companion object {
         const val MS_PER_HOUR = 3_600_000.0
     }

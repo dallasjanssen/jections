@@ -19,6 +19,7 @@ import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.Button
 import androidx.compose.foundation.background
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -234,15 +235,33 @@ fun DayEditScreen(date: LocalDate, vm: MainViewModel, nav: Nav) {
                             // A leading icon, not a colour, so the distinction survives both themes
                             // and colour blindness. The content description carries it to a screen
                             // reader, which a chip's shape alone would not.
-                            leadingIcon = if (def.isRedFlag) {
-                                {
-                                    Icon(
-                                        Icons.Outlined.Info,
-                                        contentDescription = stringResource(R.string.day_red_flag_label, def.name),
-                                        modifier = Modifier.size(18.dp),
-                                    )
+                            // Two tiers, two glyphs. One marker across the whole flagged set gave
+                            // an injection-site lump and possible pancreatitis identical
+                            // treatment, which a clinical reviewer said teaches the reader that
+                            // the marker means nothing. The urgent set gets a warning triangle in
+                            // the error colour; the rest keep the quieter info mark.
+                            leadingIcon = when {
+                                def.isUrgent -> {
+                                    {
+                                        Icon(
+                                            Icons.Outlined.Warning,
+                                            contentDescription = stringResource(R.string.day_urgent_label, def.name),
+                                            tint = MaterialTheme.colorScheme.error,
+                                            modifier = Modifier.size(18.dp),
+                                        )
+                                    }
                                 }
-                            } else null,
+                                def.isRedFlag -> {
+                                    {
+                                        Icon(
+                                            Icons.Outlined.Info,
+                                            contentDescription = stringResource(R.string.day_red_flag_label, def.name),
+                                            modifier = Modifier.size(18.dp),
+                                        )
+                                    }
+                                }
+                                else -> null
+                            },
                         )
                     }
                 }
@@ -260,9 +279,23 @@ fun DayEditScreen(date: LocalDate, vm: MainViewModel, nav: Nav) {
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
+                if (defs.any { it.isUrgent }) {
+                    Spacer(Modifier.height(4.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Outlined.Warning, contentDescription = null, modifier = Modifier.size(14.dp),
+                            tint = MaterialTheme.colorScheme.error)
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(R.string.day_urgent_key), style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
                 // Shown only once, however many are selected: repeating it per symptom would turn a
                 // genuine prompt into wallpaper. It names no diagnosis -- the app is a journal, and
                 // the judgement belongs to the person who can examine the patient.
+                // The urgent wording wins when any urgent symptom is selected, so a same-day
+                // symptom is never answered with "mention it at your next appointment" just
+                // because a milder flag happens to be ticked alongside it.
+                val urgentPicked = defs.any { it.isUrgent && effects.containsKey(it.name) }
                 if (defs.any { it.isRedFlag && effects.containsKey(it.name) }) {
                     Spacer(Modifier.height(8.dp))
                     Row(
@@ -270,10 +303,10 @@ fun DayEditScreen(date: LocalDate, vm: MainViewModel, nav: Nav) {
                             .background(MaterialTheme.colorScheme.errorContainer, MaterialTheme.shapes.medium)
                             .padding(12.dp),
                     ) {
-                        Icon(Icons.Outlined.Info, contentDescription = null,
+                        Icon(if (urgentPicked) Icons.Outlined.Warning else Icons.Outlined.Info, contentDescription = null,
                             tint = MaterialTheme.colorScheme.onErrorContainer, modifier = Modifier.size(20.dp))
                         Spacer(Modifier.width(8.dp))
-                        Text(stringResource(R.string.day_red_flag_note),
+                        Text(stringResource(if (urgentPicked) R.string.day_urgent_note else R.string.day_red_flag_note),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onErrorContainer)
                     }

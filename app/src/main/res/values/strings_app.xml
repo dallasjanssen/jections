@@ -82,6 +82,7 @@
     <string name="calendar_has_record">has an entry</string>
     <string name="calendar_key_shot">Shot</string>
     <string name="calendar_key_planned">Planned</string>
+    <string name="calendar_key_predicted">Predicted</string>
     <string name="calendar_key_entry">Entry</string>
     <string name="results_no_site">No site recorded</string>
     <string name="results_none_weights">No weights</string>
@@ -95,6 +96,9 @@
     <string name="day_red_flag_note">This can be serious. Contact your prescriber, or seek urgent care if it is severe or getting worse.</string>
     <string name="day_red_flag_label">%1$s — worth telling your prescriber</string>
     <string name="day_red_flag_key">Marked symptoms are worth raising with your prescriber.</string>
+    <string name="day_urgent_key">Symptoms marked with a warning triangle need medical attention the same day, not at your next appointment.</string>
+    <string name="day_urgent_label">%1$s &#8212; needs medical attention today</string>
+    <string name="day_urgent_note">Get medical advice today. Do not take your next dose until you have spoken to a prescriber or a clinician, and seek urgent care if this is severe or getting worse.</string>
     <string name="day_manage_effects">Manage the list</string>
     <string name="day_severity_value">%1$d / 10</string>
     <string name="day_clear">Clear day</string>
@@ -110,6 +114,8 @@
     <string name="levels_peak_future">Peaks %1$s</string>
     <string name="levels_estimated_now">%1$s, estimated now</string>
     <string name="levels_estimate_caveat">A population estimate, not a measurement of your blood.</string>
+    <string name="levels_usual_meaning">&#8220;Usual&#8221; is the average level this dose settles at. It runs above and below 100%% every week, which is expected and is not a reason to skip, delay or change a dose.</string>
+    <string name="levels_ordinary">Steady &#8212; within the usual weekly swing.</string>
     <string name="levels_in_body">About %1$s in your body. That is an amount, not a dose &#8212; do not compare it with the dose you take.</string>
     <string name="levels_chart_description">Estimated medication level over time. Currently %1$s.</string>
     <string name="levels_dashed_note">The dashed line includes shots you have planned, and nothing else. A predicted next shot is not assumed, so the line shows where you would be if you took no further doses.</string>

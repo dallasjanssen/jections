@@ -59,6 +59,7 @@ import app.jections.ui.chart.ChartPoint
 import app.jections.ui.chart.ChartSeries
 import app.jections.ui.chart.ChartSpec
 import app.jections.ui.components.ChartView
+import app.jections.ui.components.LevelCaveat
 import app.jections.ui.components.ContentColumn
 import app.jections.ui.components.EmptyState
 import app.jections.ui.components.ScreenScaffold
@@ -186,9 +187,17 @@ private fun ChartsTab(d: TrackerData, period: Period, nav: Nav) {
         SectionCard(stringResource(R.string.summary_levels), trailing = {
             androidx.compose.material3.TextButton(onClick = { nav.go(Routes.LEVELS) }) { Text(stringResource(R.string.results_details)) }
         }) {
+            // The share, then the chart, then what the number means. This card used to show the
+            // milligram curve alone under a generic disclaimer, so the unit change that was made
+            // to stop a level being compared with a dose had simply not reached it.
+            val levelType = d.defaultTypeId
+            val levelRef = d.steadyStateMgFor(levelType)
+            fmt.levelShare(summary.currentMg, levelRef)?.let {
+                Text(it, style = MaterialTheme.typography.titleLarge, maxLines = 1)
+            }
             ChartView(spec, stringResource(R.string.levels_chart_description, fmt.levelApprox(summary.currentMg)),
                 describe = { x, y -> fmt.dateTime(x) + " · " + fmt.levelApprox(y) })
-            Text(stringResource(R.string.disclaimer_short), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            LevelCaveat(summary.currentMg, levelRef, fmt)
         }
         Spacer(Modifier.height(12.dp))
     }
