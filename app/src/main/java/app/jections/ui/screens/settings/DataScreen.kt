@@ -267,6 +267,10 @@ fun DataScreen(vm: MainViewModel, nav: Nav) {
                         stringResource(R.string.medication_doses) to s.dosages,
                         stringResource(R.string.settings_sites) to s.sites,
                         stringResource(R.string.settings_side_effects) to s.sideEffects,
+                        // Vials were counted by the importer from the day they were added and
+                        // never listed here, so a restore reported every record type but that one.
+                        // A line saying nothing is indistinguishable from a line saying zero.
+                        stringResource(R.string.settings_vials) to s.vials,
                         stringResource(R.string.nav_shots) to s.shots,
                         stringResource(R.string.data_days) to s.days,
                     ).forEach { (label, c) ->
