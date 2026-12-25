@@ -13,7 +13,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         InjectionSiteEntity::class, SideEffectDefinitionEntity::class, ShotEntity::class,
         DayRecordEntity::class, DaySideEffectEntity::class,
     ],
-    version = 6,
+    version = 7,
     exportSchema = true,
 )
 abstract class JectionsDatabase : RoomDatabase() {
@@ -89,10 +89,17 @@ abstract class JectionsDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_6_7 = object : Migration(6, 7) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE side_effect_definition ADD COLUMN isEmergency INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
         fun build(context: Context): JectionsDatabase =
             Room.databaseBuilder(context, JectionsDatabase::class.java, NAME)
                 // Future schema changes must ship explicit Migrations; never destructive fallback.
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6,
+                    MIGRATION_6_7)
                 .addCallback(SecureDeleteCallback)
                 .build()
 

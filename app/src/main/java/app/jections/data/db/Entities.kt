@@ -100,6 +100,14 @@ data class SideEffectDefinitionEntity(
      * Stored rather than matched by name so that renaming a symptom cannot silently downgrade it.
      */
     val isUrgent: Boolean = false,
+    /**
+     * Needs help now rather than today. Anaphylaxis is the one risk in this class that is
+     * time-critical in minutes, and thoughts of self-harm are not a thing to raise at the next
+     * appointment either. Separated from [isUrgent] because "today" is the wrong instruction for
+     * both, and because a single tier would have to recite throat swelling at someone who ticked
+     * a vision change.
+     */
+    val isEmergency: Boolean = false,
 )
 
 /**

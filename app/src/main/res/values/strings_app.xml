@@ -100,6 +100,7 @@
     <string name="day_urgent_key">Symptoms marked with a warning triangle need medical attention the same day, not at your next appointment.</string>
     <string name="day_urgent_label">%1$s &#8212; needs medical attention today</string>
     <string name="day_urgent_note">Get medical advice today. Do not take your next dose until you have spoken to a prescriber or a clinician, and seek urgent care if this is severe or getting worse.</string>
+    <string name="day_emergency_note">Get help now, not later. If you have trouble breathing, or swelling of the face, lips or throat, call emergency services. If you are thinking of harming yourself, contact emergency services or a crisis line. Do not take your next dose.</string>
     <string name="day_manage_effects">Manage the list</string>
     <string name="day_severity_value">%1$d / 10</string>
     <string name="day_clear">Clear day</string>

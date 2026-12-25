@@ -293,7 +293,7 @@ class LegacyImportTest {
         assertEquals(1, report.summary.shots.imported)
         assertEquals(10, catalog.medications().size)
         assertEquals(15, catalog.sites().size)
-        assertEquals(26, catalog.sideEffects().size)
+        assertEquals(29, catalog.sideEffects().size)
         assertTrue("expected no created meds: ${report.createdMedications}", report.createdMedications.isEmpty())
         val shot = shots.all().single()
         assertEquals("Zepbound", shot.medicationName)

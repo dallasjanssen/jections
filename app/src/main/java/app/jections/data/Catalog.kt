@@ -18,6 +18,18 @@ object Catalog {
      * with a dose ladder and a modelled curve, the app would read as endorsement.
      */
     val investigationalTypeIds = setOf(RETATRUTIDE)
+
+    /**
+     * Products named for the molecule rather than a brand, shipped switched off.
+     *
+     * Three tirzepatide entries with identical dose ladders made the list read as three different
+     * medicines, and reviewers predicted "why are there three of my drug?" as a support ticket.
+     * They are kept rather than removed because someone on a compounded vial has no brand to
+     * pick and genuinely needs one -- but they are the minority case, and a bare molecule name
+     * beside a full titration ladder also reads as the app endorsing grey-market sourcing. Off by
+     * default, one switch away, is the honest position: available without being advertised.
+     */
+    val genericProductNames = setOf("Tirzepatide", "Semaglutide")
     const val LIRAGLUTIDE = "liraglutide"
     const val DULAGLUTIDE = "dulaglutide"
     const val CUSTOM = "custom"
@@ -179,6 +191,17 @@ object Catalog {
         // no chip is a symptom the app says is not worth recording.
         "migraine" to "vision_change",
         "hair_loss" to "neck_lump",
+        // Three more gaps a specialist nurse named, each a symptom with no chip -- and a symptom
+        // with no chip is one the app has told the user is not worth recording.
+        //
+        // An allergic reaction is the only event here that is time-critical in minutes rather
+        // than hours, and it is a labelled risk for all four molecules. Being unable to keep
+        // fluids down is the commonest serious event in this population: acute kidney injury
+        // from volume depletion, which arrives via ordinary vomiting rather than via anything
+        // the list already flags. Low mood sat under "Mood swings" with no flag at all.
+        "injection_site_lump" to "allergic_reaction",
+        "vomiting" to "cannot_keep_fluids",
+        "mood_swings" to "low_mood",
     )
 
     /**
@@ -199,7 +222,20 @@ object Catalog {
         "upper_right_pain",
         "vision_change",
         "low_blood_sugar",
+        "allergic_reaction",
+        "cannot_keep_fluids",
+        "low_mood",
     )
+
+    /**
+     * The flagged symptoms where the instruction is "now", not "today".
+     *
+     * Anaphylaxis is the only risk in this class that is time-critical in minutes, and it is
+     * labelled for all four molecules. Thoughts of self-harm are not something to raise at a next
+     * appointment either. Everything in here is also in [sideEffectsUrgent]; this set only
+     * changes what the escalation says.
+     */
+    val sideEffectsEmergency: Set<String> = setOf("allergic_reaction", "low_mood")
 
     /**
      * The visible side effects in the order they are seeded, with each red flag beside its anchor.

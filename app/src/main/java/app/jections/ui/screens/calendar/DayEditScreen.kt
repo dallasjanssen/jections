@@ -296,6 +296,10 @@ fun DayEditScreen(date: LocalDate, vm: MainViewModel, nav: Nav) {
                 // symptom is never answered with "mention it at your next appointment" just
                 // because a milder flag happens to be ticked alongside it.
                 val urgentPicked = defs.any { it.isUrgent && effects.containsKey(it.name) }
+                // The strongest wording among what is actually ticked, so the banner never
+                // recites throat swelling at someone who logged a vision change, and never
+                // answers anaphylaxis with "today".
+                val emergencyPicked = defs.any { it.isEmergency && effects.containsKey(it.name) }
                 if (defs.any { it.isRedFlag && effects.containsKey(it.name) }) {
                     Spacer(Modifier.height(8.dp))
                     Row(
@@ -306,7 +310,11 @@ fun DayEditScreen(date: LocalDate, vm: MainViewModel, nav: Nav) {
                         Icon(if (urgentPicked) Icons.Outlined.Warning else Icons.Outlined.Info, contentDescription = null,
                             tint = MaterialTheme.colorScheme.onErrorContainer, modifier = Modifier.size(20.dp))
                         Spacer(Modifier.width(8.dp))
-                        Text(stringResource(if (urgentPicked) R.string.day_urgent_note else R.string.day_red_flag_note),
+                        Text(stringResource(when {
+                            emergencyPicked -> R.string.day_emergency_note
+                            urgentPicked -> R.string.day_urgent_note
+                            else -> R.string.day_red_flag_note
+                        }),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onErrorContainer)
                     }

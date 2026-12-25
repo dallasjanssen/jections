@@ -54,7 +54,7 @@ class DatabaseTest {
         assertEquals(6, catalog.types().size)
         assertEquals(15, catalog.sites().size)
         // 15 visible + 4 hidden + the 7 red flags.
-        assertEquals(26, catalog.sideEffects().size)
+        assertEquals(29, catalog.sideEffects().size)
         // Zepbound, Mounjaro and Tirzepatide each carry the six tirzepatide doses.
         assertEquals(6, catalog.dosagesFor(meds.first { it.name == "Zepbound" }.id).size)
         assertEquals(listOf(0.25, 0.5, 1.0, 2.0), catalog.dosagesFor(meds.first { it.name == "Ozempic" }.id).map { it.strengthMg })
@@ -93,8 +93,42 @@ class DatabaseTest {
         catalog.ensureSeeded(testNames)
         val reta = catalog.medications().first { it.name == "Retatrutide" }
         assertFalse("retatrutide shipped enabled beside the approved products", reta.visible)
-        // Everything approved is still on, so this hides one entry rather than the list.
-        assertTrue(catalog.medications().filter { it.name != "Retatrutide" }.all { it.visible })
+        // Every approved brand is still on, so this hides the unapproved and the bare-molecule
+        // entries rather than thinning the list someone actually picks from.
+        val off = catalog.medications().filterNot { it.visible }.map { it.name }.toSet()
+        assertEquals(setOf("Retatrutide", "Tirzepatide", "Semaglutide"), off)
+    }
+
+    @Test
+    fun `the emergency tier is a subset of the urgent one and names only the minutes-matter symptoms`() = runTest {
+        catalog.ensureSeeded(testNames)
+        val defs = catalog.sideEffects()
+        val urgent = defs.filter { it.isUrgent }.map { it.name }.toSet()
+        val emergency = defs.filter { it.isEmergency }.map { it.name }.toSet()
+
+        // Every emergency symptom is also urgent, so a screen that only checks isUrgent cannot
+        // silently drop one; the extra flag only ever strengthens the wording.
+        assertTrue("emergency not contained in urgent: ${emergency - urgent}", urgent.containsAll(emergency))
+        assertEquals(setOf("Allergic reaction", "Low mood"), emergency)
+        assertTrue("every urgent symptom must also be a red flag",
+            defs.filter { it.isUrgent }.all { it.isRedFlag })
+    }
+
+    @Test
+    fun `a bare molecule entry is seeded off but is left alone once it has been used`() = runTest {
+        catalog.ensureSeeded(testNames)
+        val generic = catalog.medications().first { it.name == "Tirzepatide" }
+        assertFalse("a bare molecule name shipped enabled", generic.visible)
+
+        // Someone on a compounded vial switches it on and logs against it. Re-seeding must not
+        // take it away again: hiding a medication out from under its own history would be the
+        // app overruling a decision the user actually made.
+        db.catalogDao().updateMedication(generic.copy(visible = true))
+        shots.save(shotFor(generic.id, generic.name, 10.0))
+        catalog.ensureSeeded(testNames)
+
+        assertTrue("a used entry was hidden again",
+            catalog.medications().first { it.id == generic.id }.visible)
     }
 
     @Test
@@ -131,7 +165,7 @@ class DatabaseTest {
     fun `seeded side effects are visible except the optional extras`() = runTest {
         catalog.ensureSeeded(testNames)
         val defs = catalog.sideEffects()
-        assertEquals(22, defs.count { it.visible })
+        assertEquals(25, defs.count { it.visible })
         assertEquals(4, defs.count { !it.visible })
     }
 

@@ -41,6 +41,9 @@
     <string name="side_effect_low_blood_sugar">Low blood sugar</string>
     <string name="side_effect_neck_lump">Neck lump or hoarseness</string>
     <string name="side_effect_vision_change">Sudden vision change</string>
+    <string name="side_effect_allergic_reaction">Allergic reaction</string>
+    <string name="side_effect_cannot_keep_fluids">Cannot keep fluids down</string>
+    <string name="side_effect_low_mood">Low mood or self-harm thoughts</string>
     <string name="side_effect_injection_site_lump">Injection site lump</string>
     <string name="side_effect_other">Other</string>
 </resources>

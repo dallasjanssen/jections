@@ -51,7 +51,8 @@ class CatalogRepository(private val db: JectionsDatabase) {
                     // confirmation already guarding the medication editor never covered the
                     // seeded entry, because that entry was never chosen by anyone.
                     MedicationEntity(name = p.name, typeId = p.typeId,
-                        visible = p.typeId !in Catalog.investigationalTypeIds,
+                        visible = p.typeId !in Catalog.investigationalTypeIds &&
+                            p.name !in Catalog.genericProductNames,
                         isBuiltIn = true, sortOrder = i),
                 )
                 p.dosesMg.forEachIndexed { j, mg ->
@@ -76,6 +77,7 @@ class CatalogRepository(private val db: JectionsDatabase) {
                         name = names.name("side_effect", key), visible = visible, isBuiltIn = true,
                         sortOrder = i, isRedFlag = key in redFlags,
                         isUrgent = key in Catalog.sideEffectsUrgent,
+                        isEmergency = key in Catalog.sideEffectsEmergency,
                     ))
                 }
         }
@@ -90,6 +92,7 @@ class CatalogRepository(private val db: JectionsDatabase) {
                 dao.insertSideEffect(SideEffectDefinitionEntity(
                     name = name, visible = true, isBuiltIn = true, sortOrder = ++order, isRedFlag = true,
                     isUrgent = key in Catalog.sideEffectsUrgent,
+                    isEmergency = key in Catalog.sideEffectsEmergency,
                 ))
             }
         }
@@ -119,8 +122,14 @@ class CatalogRepository(private val db: JectionsDatabase) {
      * Built-in only, so a medication the user created is never touched.
      */
     private suspend fun hideUnusedInvestigational() {
+        // Also the bare molecule names. Both are "available but not advertised", and in both
+        // cases an entry the user has actually injected is left visible -- hiding a medication
+        // out from under someone's own history would be the app overruling a real decision.
         dao.medications()
-            .filter { it.isBuiltIn && it.visible && it.typeId in Catalog.investigationalTypeIds }
+            .filter {
+                it.isBuiltIn && it.visible &&
+                    (it.typeId in Catalog.investigationalTypeIds || it.name in Catalog.genericProductNames)
+            }
             .forEach { if (dao.shotCountForMedication(it.id) == 0) dao.updateMedication(it.copy(visible = false)) }
     }
 
@@ -146,10 +155,15 @@ class CatalogRepository(private val db: JectionsDatabase) {
      */
     private suspend fun markUrgent(names: SeedNames) {
         val urgentNames = Catalog.sideEffectsUrgent.map { names.name("side_effect", it).lowercase() }.toSet()
-        val toRaise = dao.sideEffects().filter {
-            it.isBuiltIn && !it.isUrgent && it.name.lowercase() in urgentNames
+        val emergencyNames = Catalog.sideEffectsEmergency.map { names.name("side_effect", it).lowercase() }.toSet()
+        val toRaise = dao.sideEffects().filter { e ->
+            val n = e.name.lowercase()
+            e.isBuiltIn && ((n in urgentNames && !e.isUrgent) || (n in emergencyNames && !e.isEmergency))
         }
-        if (toRaise.isNotEmpty()) dao.updateSideEffects(toRaise.map { it.copy(isUrgent = true, isRedFlag = true) })
+        if (toRaise.isEmpty()) return
+        dao.updateSideEffects(toRaise.map {
+            it.copy(isRedFlag = true, isUrgent = true, isEmergency = it.name.lowercase() in emergencyNames)
+        })
     }
 
     private suspend fun placeRedFlags(names: SeedNames) {

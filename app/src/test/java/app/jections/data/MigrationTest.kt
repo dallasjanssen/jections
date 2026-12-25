@@ -92,7 +92,7 @@ class MigrationTest {
         Room.databaseBuilder(context, JectionsDatabase::class.java, dbFile.path)
             .addMigrations(JectionsDatabase.MIGRATION_1_2, JectionsDatabase.MIGRATION_2_3,
                 JectionsDatabase.MIGRATION_3_4, JectionsDatabase.MIGRATION_4_5,
-                JectionsDatabase.MIGRATION_5_6)
+                JectionsDatabase.MIGRATION_5_6, JectionsDatabase.MIGRATION_6_7)
             .build()
             .also { room = it }
 
@@ -224,6 +224,26 @@ class MigrationTest {
 
         db.catalogDao().updateSideEffects(listOf(row.copy(isUrgent = true)))
         assertTrue(db.catalogDao().sideEffects().single { it.name == "Severe abdominal pain" }.isUrgent)
+    }
+
+    @Test
+    fun `upgrading from version 6 adds the emergency flag and keeps the urgent one`() = runTest {
+        createVersion(6) { db ->
+            db.execSQL(
+                """
+                INSERT INTO side_effect_definition
+                  (name, visible, isBuiltIn, sortOrder, isRedFlag, isUrgent)
+                VALUES ('Allergic reaction', 1, 1, 9, 1, 1)
+                """.trimIndent(),
+            )
+        }
+
+        val db = openWithRoom()
+        val row = db.catalogDao().sideEffects().single { it.name == "Allergic reaction" }
+
+        assertTrue(row.isRedFlag)
+        assertTrue("the urgent flag set before the upgrade must survive it", row.isUrgent)
+        assertFalse(row.isEmergency)
     }
 
     @Test

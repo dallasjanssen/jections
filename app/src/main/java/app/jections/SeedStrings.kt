@@ -45,6 +45,9 @@ object SeedStrings {
         "side_effect_low_blood_sugar" to R.string.side_effect_low_blood_sugar,
         "side_effect_neck_lump" to R.string.side_effect_neck_lump,
         "side_effect_vision_change" to R.string.side_effect_vision_change,
+        "side_effect_allergic_reaction" to R.string.side_effect_allergic_reaction,
+        "side_effect_cannot_keep_fluids" to R.string.side_effect_cannot_keep_fluids,
+        "side_effect_low_mood" to R.string.side_effect_low_mood,
         "side_effect_injection_site_lump" to R.string.side_effect_injection_site_lump,
         "side_effect_other" to R.string.side_effect_other,
     )
