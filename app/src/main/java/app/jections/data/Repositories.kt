@@ -273,7 +273,7 @@ class ShotRepository(private val db: JectionsDatabase) {
 data class DayEntry(val record: DayRecordEntity, val sideEffects: List<DaySideEffectEntity>) {
     val isEmpty: Boolean
         get() = record.notes.isBlank() && record.caloriesKcal == null && record.proteinG == null &&
-            record.carbsG == null && record.fiberG == null &&
+            record.carbsG == null && record.fatG == null && record.fiberG == null &&
             record.waterMl == null && record.weightKg == null && sideEffects.isEmpty()
 }
 
@@ -333,6 +333,7 @@ class DayRepository(private val db: JectionsDatabase) {
                 caloriesKcal = r.caloriesKcal ?: v.caloriesKcal,
                 proteinG = r.proteinG ?: v.proteinG,
                 carbsG = r.carbsG ?: v.carbsG,
+                fatG = r.fatG ?: v.fatG,
                 fiberG = r.fiberG ?: v.fiberG,
                 waterMl = r.waterMl ?: v.waterMl,
                 weightKg = r.weightKg ?: v.weightKg,
@@ -347,6 +348,7 @@ data class ImportedDay(
     val caloriesKcal: Double? = null,
     val proteinG: Double? = null,
     val carbsG: Double? = null,
+    val fatG: Double? = null,
     val fiberG: Double? = null,
     val waterMl: Double? = null,
     val weightKg: Double? = null,

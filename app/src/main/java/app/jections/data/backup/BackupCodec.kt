@@ -67,7 +67,7 @@ object BackupCodec {
 
     fun isValid(d: BDay): Boolean = runCatching { LocalDate.parse(d.date) }.isSuccess &&
         (d.weightKg == null || (d.weightKg.isFinite() && d.weightKg > 0.0)) &&
-        listOfNotNull(d.caloriesKcal, d.proteinG, d.carbsG, d.fiberG, d.waterMl)
+        listOfNotNull(d.caloriesKcal, d.proteinG, d.carbsG, d.fatG, d.fiberG, d.waterMl)
             .all { it.isFinite() && it >= 0 } &&
         d.sideEffects.all { it.severity in 1..10 && it.name.isNotBlank() }
 

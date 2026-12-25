@@ -69,5 +69,5 @@ data class BDay(
     val waterMl: Double? = null, val weightKg: Double? = null, val updatedAtEpochMs: Long = 0,
     val sideEffects: List<BDaySideEffect> = emptyList(),
     // Added after schemaVersion 1 shipped; absent in older files, which still parse.
-    val carbsG: Double? = null, val fiberG: Double? = null,
+    val carbsG: Double? = null, val fatG: Double? = null, val fiberG: Double? = null,
 )

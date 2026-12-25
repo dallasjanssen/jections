@@ -53,8 +53,8 @@ class DatabaseTest {
         assertEquals(10, meds.size)
         assertEquals(6, catalog.types().size)
         assertEquals(15, catalog.sites().size)
-        // 15 visible + 4 hidden + the 5 red flags.
-        assertEquals(24, catalog.sideEffects().size)
+        // 15 visible + 4 hidden + the 7 red flags.
+        assertEquals(26, catalog.sideEffects().size)
         // Zepbound, Mounjaro and Tirzepatide each carry the six tirzepatide doses.
         assertEquals(6, catalog.dosagesFor(meds.first { it.name == "Zepbound" }.id).size)
         assertEquals(listOf(0.25, 0.5, 1.0, 2.0), catalog.dosagesFor(meds.first { it.name == "Ozempic" }.id).map { it.strengthMg })
@@ -107,7 +107,7 @@ class DatabaseTest {
     fun `seeded side effects are visible except the optional extras`() = runTest {
         catalog.ensureSeeded(testNames)
         val defs = catalog.sideEffects()
-        assertEquals(20, defs.count { it.visible })
+        assertEquals(22, defs.count { it.visible })
         assertEquals(4, defs.count { !it.visible })
     }
 

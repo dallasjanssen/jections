@@ -89,7 +89,8 @@ class MigrationTest {
     /** Opens the file with Room, which runs any pending migration and validates the schema. */
     private fun openWithRoom(): JectionsDatabase =
         Room.databaseBuilder(context, JectionsDatabase::class.java, dbFile.path)
-            .addMigrations(JectionsDatabase.MIGRATION_1_2, JectionsDatabase.MIGRATION_2_3, JectionsDatabase.MIGRATION_3_4)
+            .addMigrations(JectionsDatabase.MIGRATION_1_2, JectionsDatabase.MIGRATION_2_3,
+                JectionsDatabase.MIGRATION_3_4, JectionsDatabase.MIGRATION_4_5)
             .build()
             .also { room = it }
 
@@ -169,6 +170,34 @@ class MigrationTest {
         assertEquals(PkStructure.BATEMAN.name, reta.pkStructure)
         assertNull(reta.popKaPerH)
         assertTrue(catalog.types().size >= 6)
+    }
+
+    @Test
+    fun `upgrading from version 4 adds fat and keeps the day's other values`() = runTest {
+        createVersion(4) { db ->
+            db.execSQL(
+                """
+                INSERT INTO day_record
+                  (date, notes, caloriesKcal, proteinG, carbsG, fiberG, waterMl, weightKg, updatedAtEpochMs)
+                VALUES ('2026-12-01', 'steady', 1658.0, 108.0, 158.0, 22.0, 2000.0, 91.1, 11)
+                """.trimIndent(),
+            )
+        }
+
+        val db = openWithRoom()
+        val row = db.dayDao().records().single()
+
+        assertEquals("2026-12-01", row.date)
+        assertEquals(1658.0, row.caloriesKcal!!, 1e-12)
+        assertEquals(108.0, row.proteinG!!, 1e-12)
+        assertEquals(158.0, row.carbsG!!, 1e-12)
+        assertEquals(22.0, row.fiberG!!, 1e-12)
+        assertEquals(91.1, row.weightKg!!, 1e-12)
+        // Days recorded before the column existed have no fat, rather than a fabricated zero.
+        assertNull(row.fatG)
+
+        db.dayDao().saveDay(row.copy(fatG = 66.0), emptyList())
+        assertEquals(66.0, db.dayDao().records().single().fatG!!, 1e-12)
     }
 
     @Test

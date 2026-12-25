@@ -75,6 +75,7 @@ fun DayEditScreen(date: LocalDate, vm: MainViewModel, nav: Nav) {
     var calories by remember { mutableStateOf("") }
     var protein by remember { mutableStateOf("") }
     var carbs by remember { mutableStateOf("") }
+    var fat by remember { mutableStateOf("") }
     var fiber by remember { mutableStateOf("") }
     var waterMl by remember { mutableStateOf<Double?>(null) }
     var notes by remember { mutableStateOf("") }
@@ -96,13 +97,14 @@ fun DayEditScreen(date: LocalDate, vm: MainViewModel, nav: Nav) {
     val caloriesInvalid = isOutOfRange(calories, 20_000.0)
     val proteinInvalid = isOutOfRange(protein, 2_000.0)
     val carbsInvalid = isOutOfRange(carbs, 2_000.0)
+    val fatInvalid = isOutOfRange(fat, 2_000.0)
     val fiberInvalid = isOutOfRange(fiber, 500.0)
 
     /** The first invalid field from the top of the form, or null when everything can be saved. */
     fun firstInvalid(): BringIntoViewRequester? = when {
         weightInvalid -> weightAnchor
         isOutOfRange(calories, 20_000.0) || isOutOfRange(protein, 2_000.0) -> energyAnchor
-        isOutOfRange(carbs, 2_000.0) || isOutOfRange(fiber, 500.0) -> fiberAnchor
+        isOutOfRange(carbs, 2_000.0) || isOutOfRange(fat, 2_000.0) || isOutOfRange(fiber, 500.0) -> fiberAnchor
         waterInvalid -> waterAnchor
         else -> null
     }
@@ -118,6 +120,7 @@ fun DayEditScreen(date: LocalDate, vm: MainViewModel, nav: Nav) {
         calories = entry.record.caloriesKcal?.let { Validators.plainNumber(it, 0) }.orEmpty()
         protein = entry.record.proteinG?.let { Validators.plainNumber(it, 0) }.orEmpty()
         carbs = entry.record.carbsG?.let { Validators.plainNumber(it, 0) }.orEmpty()
+        fat = entry.record.fatG?.let { Validators.plainNumber(it, 0) }.orEmpty()
         fiber = entry.record.fiberG?.let { Validators.plainNumber(it, 0) }.orEmpty()
         waterMl = entry.record.waterMl
         notes = entry.record.notes
@@ -143,6 +146,7 @@ fun DayEditScreen(date: LocalDate, vm: MainViewModel, nav: Nav) {
                         caloriesKcal = Validators.parseDecimal(calories)?.takeIf { it in 0.0..20_000.0 },
                         proteinG = Validators.parseDecimal(protein)?.takeIf { it in 0.0..2_000.0 },
                         carbsG = Validators.parseDecimal(carbs)?.takeIf { it in 0.0..2_000.0 },
+                        fatG = Validators.parseDecimal(fat)?.takeIf { it in 0.0..2_000.0 },
                         fiberG = Validators.parseDecimal(fiber)?.takeIf { it in 0.0..500.0 },
                         waterMl = waterMl, weightKg = weightKg, updatedAtEpochMs = 0,
                     ),
@@ -196,9 +200,21 @@ fun DayEditScreen(date: LocalDate, vm: MainViewModel, nav: Nav) {
                         suffix = stringResource(R.string.unit_g),
                         error = if (carbsInvalid) stringResource(R.string.error_number_range) else null, decimal = false)
                     Spacer(Modifier.width(8.dp))
+                    // Fat, which the editor collected protein, carbs and fibre without. An
+                    // analyst totted up the Nutrition card and found 594 of 1,658 kcal with no
+                    // field that could hold them, so the calories a user types could never be
+                    // checked against the macros printed beside them.
+                    NumberField(fat, { fat = it }, stringResource(R.string.field_fat), Modifier.weight(1f),
+                        suffix = stringResource(R.string.unit_g),
+                        error = if (fatInvalid) stringResource(R.string.error_number_range) else null, decimal = false)
+                }
+                Spacer(Modifier.height(8.dp))
+                Row {
                     NumberField(fiber, { fiber = it }, stringResource(R.string.field_fiber), Modifier.weight(1f),
                         suffix = stringResource(R.string.unit_g),
                         error = if (fiberInvalid) stringResource(R.string.error_number_range) else null, decimal = false)
+                    Spacer(Modifier.width(8.dp))
+                    Spacer(Modifier.weight(1f))
                 }
                 Spacer(Modifier.height(8.dp))
                 FluidInput(waterMl, d.settings.fluidUnit, { waterMl = it },
@@ -228,6 +244,20 @@ fun DayEditScreen(date: LocalDate, vm: MainViewModel, nav: Nav) {
                                 }
                             } else null,
                         )
+                    }
+                }
+                // What the mark on those chips means, said once, before any of them is chosen.
+                // The icon already carried its meaning to a screen reader through the chip's
+                // content description, so the only people it was unexplained for were the ones
+                // looking straight at it.
+                if (defs.any { it.isRedFlag }) {
+                    Spacer(Modifier.height(6.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Outlined.Info, contentDescription = null, modifier = Modifier.size(14.dp),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(R.string.day_red_flag_key), style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
                 // Shown only once, however many are selected: repeating it per symptom would turn a
@@ -276,7 +306,7 @@ fun DayEditScreen(date: LocalDate, vm: MainViewModel, nav: Nav) {
     if (confirmDelete) ConfirmDialog(
         stringResource(R.string.day_clear_title), stringResource(R.string.day_clear_body), stringResource(R.string.day_clear),
         onConfirm = {
-            weightKg = null; calories = ""; protein = ""; carbs = ""; fiber = ""; waterMl = null; notes = ""; effects = emptyMap()
+            weightKg = null; calories = ""; protein = ""; carbs = ""; fat = ""; fiber = ""; waterMl = null; notes = ""; effects = emptyMap()
             // Clearing discards whatever is typed, so invalid text must not block it.
             weightInvalid = false; waterInvalid = false
             save()

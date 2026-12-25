@@ -63,6 +63,7 @@
     <string name="field_calories">Calories</string>
     <string name="field_protein">Protein</string>
     <string name="field_carbs">Carbs</string>
+    <string name="field_fat">Fat</string>
     <string name="field_fiber">Fiber</string>
     <string name="field_goal_weight">Goal weight</string>
     <string name="field_start_weight">Starting weight</string>
@@ -93,6 +94,7 @@
     <string name="day_side_effects">Side effects</string>
     <string name="day_red_flag_note">This can be serious. Contact your prescriber, or seek urgent care if it is severe or getting worse.</string>
     <string name="day_red_flag_label">%1$s — worth telling your prescriber</string>
+    <string name="day_red_flag_key">Marked symptoms are worth raising with your prescriber.</string>
     <string name="day_manage_effects">Manage the list</string>
     <string name="day_severity_value">%1$d / 10</string>
     <string name="day_clear">Clear day</string>
@@ -110,7 +112,7 @@
     <string name="levels_estimate_caveat">A population estimate, not a measurement of your blood.</string>
     <string name="levels_in_body">About %1$s in your body. That is an amount, not a dose &#8212; do not compare it with the dose you take.</string>
     <string name="levels_chart_description">Estimated medication level over time. Currently %1$s.</string>
-    <string name="levels_dashed_note">The dashed line projects forward, including any planned shots.</string>
+    <string name="levels_dashed_note">The dashed line includes shots you have planned, and nothing else. A predicted next shot is not assumed, so the line shows where you would be if you took no further doses.</string>
     <string name="levels_empty_title">No estimates yet</string>
     <string name="levels_empty_body">Once you log a taken shot, Jections estimates how much medication is in your body over time.</string>
     <string name="levels_how_title">How this is calculated</string>
@@ -154,6 +156,7 @@
     <string name="results_calories_avg">Average calories: %1$s per recorded day</string>
     <string name="results_protein_avg">Average protein: %1$s per recorded day</string>
     <string name="results_carbs_avg">Average carbs: %1$s per recorded day</string>
+    <string name="results_fat_avg">Average fat: %1$s per recorded day</string>
     <string name="results_fiber_avg">Average fiber: %1$s per recorded day</string>
     <string name="results_water_avg">Average water: %1$s per recorded day</string>
     <string name="results_side_effects">Side effects</string>
@@ -233,7 +236,7 @@
     <string name="medication_doses">Doses</string>
     <string name="medication_no_doses">No doses yet. Add the strengths you use, or enter a custom dose when logging a shot.</string>
     <string name="medication_add_dose">Add dose</string>
-    <string name="medication_history_note">Each shot stores its own medication name, dose and colour, so editing or deleting here never changes your history.</string>
+    <string name="medication_history_note">Each shot stores its own medication name, dose and color, so editing or deleting here never changes your history.</string>
     <string name="medication_delete_dose_title">Delete %1$s?</string>
     <string name="medication_delete_dose_body">The dose is removed from the quick-pick list.</string>
     <plurals name="medication_delete_dose_used">
@@ -315,12 +318,12 @@
     <string name="body_maintenance_help">Set this when you stop losing and start holding a weight. The Results tab then shows how often you stay in range.</string>
     <string name="body_maintenance_start">Maintenance start</string>
     <string name="body_maintenance_delta">Range size</string>
-    <string name="body_maintenance_color">Range colour</string>
+    <string name="body_maintenance_color">Range color</string>
     <string name="body_maintenance_clear">Turn off maintenance tracking</string>
 
     <!-- Appearance -->
     <string name="appearance_theme">Theme</string>
-    <string name="appearance_accent">Accent colour</string>
+    <string name="appearance_accent">Accent color</string>
     <string name="appearance_icon">App icon</string>
     <string name="appearance_icon_default">Light</string>
     <string name="appearance_icon_night">Dark</string>
@@ -503,6 +506,10 @@
     <plurals name="report_carbs">
         <item quantity="one">Average carbs: %1$s over %2$d recorded day</item>
         <item quantity="other">Average carbs: %1$s over %2$d recorded days</item>
+    </plurals>
+    <plurals name="report_fat">
+        <item quantity="one">Average fat: %1$s over %2$d recorded day</item>
+        <item quantity="other">Average fat: %1$s over %2$d recorded days</item>
     </plurals>
     <plurals name="report_fiber">
         <item quantity="one">Average fiber: %1$s over %2$d recorded day</item>

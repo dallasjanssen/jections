@@ -29,10 +29,37 @@ class SideEffectTrendsTest {
         assertEquals(3, n.daysLogged)
         assertEquals(listOf(YearMonth.of(2025, 1), YearMonth.of(2025, 2)), n.months.map { it.month })
         assertEquals(5.0, n.months[0].avgSeverity, 1e-9)
-        assertEquals(-3.0, n.change!!, 1e-9)
+        // January holds two logged days and February one, which is not enough to compare:
+        // the months are still reported, the difference between them is not.
+        assertNull(n.change)
         assertEquals(listOf(2.5, 5.0), n.byDose.map { it.doseMg })
         assertEquals(2, n.byDose[0].days)
         assertNull(t[1].change)
+    }
+
+    @Test
+    fun `a month with enough logged days is compared`() {
+        val days = listOf(
+            day("2025-01-05", "Nausea" to 8), day("2025-01-12", "Nausea" to 8), day("2025-01-20", "Nausea" to 8),
+            day("2025-03-05", "Nausea" to 2), day("2025-03-12", "Nausea" to 2), day("2025-03-20", "Nausea" to 2),
+        )
+        val t = SideEffectTrends.compute(days, listOf(shot("2025-01-01", 2.5)), ZoneOffset.UTC)
+        assertEquals(-6.0, t[0].change!!, 1e-9)
+    }
+
+    @Test
+    fun `one thin month at either end withholds the comparison`() {
+        val thinLast = listOf(
+            day("2025-01-05", "Nausea" to 8), day("2025-01-12", "Nausea" to 8), day("2025-01-20", "Nausea" to 8),
+            day("2025-03-05", "Nausea" to 2),
+        )
+        assertNull(SideEffectTrends.compute(thinLast, listOf(shot("2025-01-01", 2.5)), ZoneOffset.UTC)[0].change)
+
+        val thinFirst = listOf(
+            day("2025-01-05", "Nausea" to 8),
+            day("2025-03-05", "Nausea" to 2), day("2025-03-12", "Nausea" to 2), day("2025-03-20", "Nausea" to 2),
+        )
+        assertNull(SideEffectTrends.compute(thinFirst, listOf(shot("2025-01-01", 2.5)), ZoneOffset.UTC)[0].change)
     }
 
     @Test

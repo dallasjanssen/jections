@@ -21,10 +21,28 @@ data class SideEffectTrend(
     val months: List<MonthSeverity>,
     val byDose: List<DoseSeverity>,
 ) {
-    val change: Double? get() = if (months.size < 2) null else months.last().avgSeverity - months.first().avgSeverity
+    /**
+     * Change between the first and latest month, or null when either end rests on too little to
+     * compare. A month holding one logged day produced "Down 1.5/10 from the first month to the
+     * latest" from two readings, stated in the same voice as a figure drawn from thirty -- which
+     * is the app presenting a weak inference with the authority of a recorded fact.
+     */
+    val change: Double? get() {
+        if (months.size < 2) return null
+        val first = months.first()
+        val last = months.last()
+        if (first.days < MIN_DAYS || last.days < MIN_DAYS) return null
+        return last.avgSeverity - first.avgSeverity
+    }
+
+    companion object {
+        /** Below this many logged days in a month, the month is reported but not compared. */
+        const val MIN_DAYS = 3
+    }
 }
 
 object SideEffectTrends {
+
     /**
      * One trend per side effect, most frequently logged first (ties: higher average severity).
      * Each logged day is attributed to the latest taken shot on or before it, so the by-dose split

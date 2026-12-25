@@ -13,7 +13,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         InjectionSiteEntity::class, SideEffectDefinitionEntity::class, ShotEntity::class,
         DayRecordEntity::class, DaySideEffectEntity::class,
     ],
-    version = 4,
+    version = 5,
     exportSchema = true,
 )
 abstract class JectionsDatabase : RoomDatabase() {
@@ -71,10 +71,22 @@ abstract class JectionsDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * Fat, the one macro the day editor never collected. With protein, carbs and fibre but no
+         * fat, the calories a user enters can never be reconciled against the macros beside them:
+         * an analyst checking the Nutrition card found 594 of 1,658 kcal unaccounted for and no
+         * field that could hold them.
+         */
+        val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE day_record ADD COLUMN fatG REAL")
+            }
+        }
+
         fun build(context: Context): JectionsDatabase =
             Room.databaseBuilder(context, JectionsDatabase::class.java, NAME)
                 // Future schema changes must ship explicit Migrations; never destructive fallback.
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                 .addCallback(SecureDeleteCallback)
                 .build()
 

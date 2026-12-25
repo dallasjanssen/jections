@@ -275,6 +275,7 @@ private fun DayPanel(date: LocalDate, d: TrackerData, nav: Nav) {
             rec?.caloriesKcal?.let { stringResource(R.string.field_calories) + ": " + fmt.kcal(it) },
             rec?.proteinG?.let { stringResource(R.string.field_protein) + ": " + fmt.grams(it) },
             rec?.carbsG?.let { stringResource(R.string.field_carbs) + ": " + fmt.grams(it) },
+            rec?.fatG?.let { stringResource(R.string.field_fat) + ": " + fmt.grams(it) },
             rec?.fiberG?.let { stringResource(R.string.field_fiber) + ": " + fmt.grams(it) },
             rec?.waterMl?.let { stringResource(R.string.field_water) + ": " + fmt.fluid(it, u.fluidUnit) },
         )

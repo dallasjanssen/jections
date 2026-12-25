@@ -172,6 +172,13 @@ object Catalog {
         "severe_abdominal_pain" to "upper_right_pain",
         "injection_site_reaction" to "injection_site_lump",
         "fatigue" to "low_blood_sugar",
+        // The class carries a boxed warning for medullary thyroid carcinoma and there was no way
+        // to record a neck lump or a hoarse voice at all; rapidly worsening retinopathy is a
+        // known semaglutide signal and sudden vision change had nowhere to go either. Both were
+        // named by a specialist nurse as gaps a user could not work around, since a symptom with
+        // no chip is a symptom the app says is not worth recording.
+        "migraine" to "vision_change",
+        "hair_loss" to "neck_lump",
     )
 
     /**

@@ -243,14 +243,16 @@ class PdfReport internal constructor(
                 val cal = recs.mapNotNull { it.caloriesKcal }
                 val pro = recs.mapNotNull { it.proteinG }
                 val carb = recs.mapNotNull { it.carbsG }
+                val fatG = recs.mapNotNull { it.fatG }
                 val fib = recs.mapNotNull { it.fiberG }
                 val wat = recs.mapNotNull { it.waterMl }
-                if (cal.isEmpty() && pro.isEmpty() && carb.isEmpty() && fib.isEmpty() && wat.isEmpty()) {
+                if (cal.isEmpty() && pro.isEmpty() && carb.isEmpty() && fatG.isEmpty() && fib.isEmpty() && wat.isEmpty()) {
                     text(context.getString(R.string.report_no_data))
                 }
                 if (cal.isNotEmpty()) text(context.resources.getQuantityString(R.plurals.report_calories, cal.size, fmt.kcal(cal.average()), cal.size))
                 if (pro.isNotEmpty()) text(context.resources.getQuantityString(R.plurals.report_protein, pro.size, fmt.grams(pro.average()), pro.size))
                 if (carb.isNotEmpty()) text(context.resources.getQuantityString(R.plurals.report_carbs, carb.size, fmt.grams(carb.average()), carb.size))
+                if (fatG.isNotEmpty()) text(context.resources.getQuantityString(R.plurals.report_fat, fatG.size, fmt.grams(fatG.average()), fatG.size))
                 if (fib.isNotEmpty()) text(context.resources.getQuantityString(R.plurals.report_fiber, fib.size, fmt.grams(fib.average()), fib.size))
                 if (wat.isNotEmpty()) text(context.resources.getQuantityString(R.plurals.report_water, wat.size, fmt.fluid(wat.average(), data.settings.fluidUnit), wat.size))
                 space(10f)

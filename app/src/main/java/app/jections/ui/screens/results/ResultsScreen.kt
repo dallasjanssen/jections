@@ -418,12 +418,14 @@ private fun DataTab(d: TrackerData, period: Period) {
         val cal = recs.mapNotNull { it.caloriesKcal }
         val pro = recs.mapNotNull { it.proteinG }
         val carb = recs.mapNotNull { it.carbsG }
+        val fatG = recs.mapNotNull { it.fatG }
         val fib = recs.mapNotNull { it.fiberG }
         val wat = recs.mapNotNull { it.waterMl }
-        if (cal.isEmpty() && pro.isEmpty() && carb.isEmpty() && fib.isEmpty() && wat.isEmpty()) NotEnoughData() else {
+        if (cal.isEmpty() && pro.isEmpty() && carb.isEmpty() && fatG.isEmpty() && fib.isEmpty() && wat.isEmpty()) NotEnoughData() else {
             if (cal.isNotEmpty()) Text(stringResource(R.string.results_calories_avg, fmt.kcal(cal.average())))
             if (pro.isNotEmpty()) Text(stringResource(R.string.results_protein_avg, fmt.grams(pro.average())))
             if (carb.isNotEmpty()) Text(stringResource(R.string.results_carbs_avg, fmt.grams(carb.average())))
+            if (fatG.isNotEmpty()) Text(stringResource(R.string.results_fat_avg, fmt.grams(fatG.average())))
             if (fib.isNotEmpty()) Text(stringResource(R.string.results_fiber_avg, fmt.grams(fib.average())))
             if (wat.isNotEmpty()) Text(stringResource(R.string.results_water_avg, fmt.fluid(wat.average(), s.fluidUnit)))
         }

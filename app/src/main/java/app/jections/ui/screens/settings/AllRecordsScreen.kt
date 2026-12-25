@@ -92,13 +92,13 @@ fun AllRecordsScreen(vm: MainViewModel, nav: Nav) {
                         RecordRow("weight:${r.date}", fmt.weight(r.weightKg!!, d.settings.weightUnit), fmt.date(LocalDate.parse(r.date)), selected) { selected = it }
                     }
                     RecordFilter.NUTRITION -> items(
-                        d.records.filter { it.caloriesKcal != null || it.proteinG != null || it.carbsG != null || it.fiberG != null || it.waterMl != null }.sortedByDescending { it.date },
+                        d.records.filter { it.caloriesKcal != null || it.proteinG != null || it.carbsG != null || it.fatG != null || it.fiberG != null || it.waterMl != null }.sortedByDescending { it.date },
                         key = { "n${it.date}" },
                     ) { r ->
                         RecordRow(
                             "nutrition:${r.date}",
                             listOfNotNull(r.caloriesKcal?.let { fmt.kcal(it) }, r.proteinG?.let { fmt.grams(it) },
-                                r.carbsG?.let { fmt.grams(it) }, r.fiberG?.let { fmt.grams(it) },
+                                r.carbsG?.let { fmt.grams(it) }, r.fatG?.let { fmt.grams(it) }, r.fiberG?.let { fmt.grams(it) },
                                 r.waterMl?.let { fmt.fluid(it, d.settings.fluidUnit) }).joinToString(" · "),
                             fmt.date(LocalDate.parse(r.date)), selected,
                         ) { selected = it }

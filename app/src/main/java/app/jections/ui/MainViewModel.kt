@@ -66,7 +66,7 @@ class MainViewModel(val container: AppContainer) : ViewModel() {
             val r = entry.record
             val updated = when (kind) {
                 "weight" -> r.copy(weightKg = null)
-                "nutrition" -> r.copy(caloriesKcal = null, proteinG = null, carbsG = null, fiberG = null, waterMl = null)
+                "nutrition" -> r.copy(caloriesKcal = null, proteinG = null, carbsG = null, fatG = null, fiberG = null, waterMl = null)
                 "notes" -> r.copy(notes = "")
                 else -> r
             }

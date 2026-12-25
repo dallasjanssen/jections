@@ -39,6 +39,8 @@
     <string name="side_effect_severe_abdominal_pain">Severe abdominal pain</string>
     <string name="side_effect_upper_right_pain">Upper right pain or jaundice</string>
     <string name="side_effect_low_blood_sugar">Low blood sugar</string>
+    <string name="side_effect_neck_lump">Neck lump or hoarseness</string>
+    <string name="side_effect_vision_change">Sudden vision change</string>
     <string name="side_effect_injection_site_lump">Injection site lump</string>
     <string name="side_effect_other">Other</string>
 </resources>

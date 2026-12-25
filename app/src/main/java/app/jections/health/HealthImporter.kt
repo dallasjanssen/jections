@@ -102,6 +102,7 @@ class HealthImporter(
                         add(NutritionRecord.ENERGY_TOTAL)
                         add(NutritionRecord.PROTEIN_TOTAL)
                         add(NutritionRecord.TOTAL_CARBOHYDRATE_TOTAL)
+                        add(NutritionRecord.TOTAL_FAT_TOTAL)
                         add(NutritionRecord.DIETARY_FIBER_TOTAL)
                     }
                     if (hydrationOk) add(HydrationRecord.VOLUME_TOTAL)
@@ -111,6 +112,7 @@ class HealthImporter(
                     val kcal = if (nutritionOk) bucket.result[NutritionRecord.ENERGY_TOTAL]?.inKilocalories else null
                     val protein = if (nutritionOk) bucket.result[NutritionRecord.PROTEIN_TOTAL]?.inGrams else null
                     val carbs = if (nutritionOk) bucket.result[NutritionRecord.TOTAL_CARBOHYDRATE_TOTAL]?.inGrams else null
+                    val fat = if (nutritionOk) bucket.result[NutritionRecord.TOTAL_FAT_TOTAL]?.inGrams else null
                     val fiber = if (nutritionOk) bucket.result[NutritionRecord.DIETARY_FIBER_TOTAL]?.inGrams else null
                     val water = if (hydrationOk) bucket.result[HydrationRecord.VOLUME_TOTAL]?.inMilliliters else null
                     val prev = values[date] ?: ImportedDay()
@@ -118,6 +120,7 @@ class HealthImporter(
                         caloriesKcal = kcal?.takeIf { it > 0 } ?: prev.caloriesKcal,
                         proteinG = protein?.takeIf { it > 0 } ?: prev.proteinG,
                         carbsG = carbs?.takeIf { it > 0 } ?: prev.carbsG,
+                        fatG = fat?.takeIf { it > 0 } ?: prev.fatG,
                         fiberG = fiber?.takeIf { it > 0 } ?: prev.fiberG,
                         waterMl = water?.takeIf { it > 0 } ?: prev.waterMl,
                     )

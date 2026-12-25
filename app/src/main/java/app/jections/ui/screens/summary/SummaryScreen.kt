@@ -235,6 +235,13 @@ private fun LevelsCard(d: TrackerData, nav: Nav) {
         ChartView(spec, stringResource(R.string.levels_chart_description, fmt.levelApprox(summary.currentMg)), height = 140.dp,
             describe = { x, y -> fmt.dateTime(x) + " · " + fmt.levelApprox(y) })
         Spacer(Modifier.height(6.dp))
+        // What the dashed segment assumes. It only carries shots the user has actually planned,
+        // so with a merely predicted next shot the line runs downhill through a date the card
+        // above it announces as the next shot -- which reads as the app contradicting itself
+        // rather than as the two answering different questions.
+        Text(stringResource(R.string.levels_dashed_note), style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.height(6.dp))
         Text(stringResource(R.string.disclaimer_short), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

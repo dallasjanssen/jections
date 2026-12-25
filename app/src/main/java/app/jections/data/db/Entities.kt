@@ -136,6 +136,7 @@ data class DayRecordEntity(
     val caloriesKcal: Double? = null,
     val proteinG: Double? = null,
     val carbsG: Double? = null,
+    val fatG: Double? = null,
     val fiberG: Double? = null,
     val waterMl: Double? = null,
     val weightKg: Double? = null,

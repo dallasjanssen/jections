@@ -90,21 +90,6 @@ fun SideEffectsScreen(vm: MainViewModel, nav: Nav) {
             // here, and it left a screenful of list ending in a band of nothing.
             LazyColumn(contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 16.dp)) {
                 item { InfoNote(stringResource(R.string.side_effects_hint), Modifier.padding(16.dp)) }
-                if (trends.isNotEmpty()) {
-                    item {
-                        Text(stringResource(R.string.side_effects_trends), style = MaterialTheme.typography.titleMedium,
-                            modifier = Modifier.padding(horizontal = 16.dp))
-                        Text(stringResource(R.string.side_effects_trends_help), style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
-                    }
-                    items(trends, key = { "trend-" + it.name }) { t -> TrendCard(t, fmt, monthFmt) }
-                    item {
-                        HorizontalDivider(Modifier.padding(vertical = 8.dp))
-                        Text(stringResource(R.string.side_effects_manage), style = MaterialTheme.typography.titleMedium,
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
-                    }
-                }
                 items(ordered, key = { it.id }) { def ->
                     val index = ordered.indexOf(def)
                     Column {
@@ -125,6 +110,21 @@ fun SideEffectsScreen(vm: MainViewModel, nav: Nav) {
                         }
                         HorizontalDivider()
                     }
+                }
+                // The report comes after the controls, not before them. This screen is reached by
+                // "Manage side effects" and its own banner says to switch on the ones you want,
+                // but the trends filled the first screenful and pushed every toggle below the
+                // fold, so the page did not do what the two lines at the top of it promised.
+                if (trends.isNotEmpty()) {
+                    item {
+                        HorizontalDivider(Modifier.padding(vertical = 8.dp))
+                        Text(stringResource(R.string.side_effects_trends), style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.padding(horizontal = 16.dp))
+                        Text(stringResource(R.string.side_effects_trends_help), style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+                    }
+                    items(trends, key = { "trend-" + it.name }) { t -> TrendCard(t, fmt, monthFmt) }
                 }
             }
         }
