@@ -14,7 +14,7 @@ data class MedicationTypeEntity(
     val bioavailability: Double,
     val tmaxHours: Double,
     val halfLifeHours: Double,
-    /** Characteristic time points from the brief, comma-separated hours; informational only. */
+    /** Characteristic time points per molecule, comma-separated hours; informational only. */
     val timePointsHours: String,
     val note: String,
     val publicationTitle: String,

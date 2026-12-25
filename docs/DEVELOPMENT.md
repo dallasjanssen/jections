@@ -77,7 +77,5 @@ app/src/main/java/app/jections/
 - [`ARCHITECTURE.md`](ARCHITECTURE.md): module boundaries, data flow, file formats
 - [`PK_MODEL.md`](PK_MODEL.md): the level model, its maths, parameters and limits
 - [`QA.md`](QA.md): manual test checklist
-- [`IMPROVEMENTS.md`](IMPROVEMENTS.md): what was improved over the original brief, and why
-- [`BRIEF.md`](BRIEF.md): the original build brief
 - [`LEGACY_IMPORT.md`](LEGACY_IMPORT.md): reading exports from other tracker apps
 - [`USER_GUIDE.md`](USER_GUIDE.md): how to use the app
