@@ -114,7 +114,7 @@ disagreement between the two sources, noted here rather than smoothed over.
 **This distinction was the reason for adopting these models.** Earlier versions of Jections fitted a
 one-compartment curve so that the *amount* peaked at the published tmax, which conflated the two
 quantities and produced a curve that was roughly twice too high in the first day and about half too
-low two weeks out. See `DECISIONS.md`.
+low two weeks out.
 
 ## The one-compartment model (fallback)
 

@@ -15,3 +15,7 @@ keystore.properties
 # Personal data samples used to verify the legacy importer locally; never committed.
 *.shotsyjson
 app/src/test/resources/legacy-sample.json
+
+# Internal design notes: kept locally, not published
+docs/DECISIONS.md
+docs/UI_REVIEW.md

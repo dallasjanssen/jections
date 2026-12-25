@@ -94,8 +94,8 @@ from a backup — including from another tracker's export.
   <img src="docs/screenshots/15-calendar-dark.png" width="300" alt="The calendar screen in the dark theme">
 </p>
 
-Light, dark, or follow the system. Text contrast is measured against the rendered pixels;
-`docs/DECISIONS.md` records which accent failed that check and what replaced it.
+Light, dark, or follow the system. Text contrast is measured against the rendered pixels
+rather than assumed, and one accent was darkened after it failed that check.
 
 ### Supported medications
 
@@ -329,14 +329,8 @@ publishing anything.
 | [`ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Module boundaries and state flow |
 | [`DEVELOPMENT.md`](docs/DEVELOPMENT.md) | Getting a build running |
 | [`RELEASING.md`](docs/RELEASING.md) | Signing and the release workflow |
-| [`DECISIONS.md`](docs/DECISIONS.md) | Why things are the way they are, including what was declined |
-| [`UI_REVIEW.md`](docs/UI_REVIEW.md) | Review findings and what was done about them |
 | [`QA.md`](docs/QA.md) | Manual test plan and screenshot capture |
 | [`LEGACY_IMPORT.md`](docs/LEGACY_IMPORT.md) | Importing another tracker's export |
-
-`DECISIONS.md` and `UI_REVIEW.md` are kept candid on purpose. They record the criticism, the
-measurements behind each fix, and the things deliberately not done, including known
-limitations.
 
 ## Health disclaimer
 

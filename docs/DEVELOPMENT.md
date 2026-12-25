@@ -11,7 +11,7 @@
 
 `ACCESS_NETWORK_STATE`, `WAKE_LOCK` and `FOREGROUND_SERVICE` appear in the merged manifest because
 Jetpack Glance (the widget library) depends on WorkManager. Without `INTERNET` they grant no network
-access; see [`DECISIONS.md`](DECISIONS.md) for the detail.
+access.
 
 ## Moving from Tidemark
 
@@ -76,7 +76,6 @@ app/src/main/java/app/jections/
 
 - [`ARCHITECTURE.md`](ARCHITECTURE.md): module boundaries, data flow, file formats
 - [`PK_MODEL.md`](PK_MODEL.md): the level model, its maths, parameters and limits
-- [`DECISIONS.md`](DECISIONS.md): what was decided and why, including departures from the brief
 - [`QA.md`](QA.md): manual test checklist
 - [`IMPROVEMENTS.md`](IMPROVEMENTS.md): what was improved over the original brief, and why
 - [`BRIEF.md`](BRIEF.md): the original build brief
