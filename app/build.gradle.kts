@@ -35,10 +35,24 @@ android {
         create("release") {
             val path = signingValue("storeFile")
             if (path != null) {
-                storeFile = file(path)
+                // Resolved against the root, not against app/. keystore.properties is read from
+                // rootProject above, so a relative storeFile in it reads naturally as relative to
+                // the same place -- but file() here is the app module, so "release.jks" was
+                // looked for in app/release.jks and the build failed with the keystore sitting
+                // in the repo root. An absolute path is passed through unchanged.
+                storeFile = rootProject.file(path)
                 storePassword = signingValue("storePassword")
                 keyAlias = signingValue("keyAlias")
                 keyPassword = signingValue("keyPassword")
+                // v2 is what minSdk 26 actually needs, and it was all that was being
+                // produced. v3 is enabled as well because it is what carries a rotation
+                // proof: without a v3 block in the very first published APK, this key can
+                // never be rotated, and the only moment that decision can be made is before
+                // anyone installs. v1 stays off -- it signs nothing below API 24, which this
+                // app does not support, and it is the weakest of the three.
+                enableV1Signing = false
+                enableV2Signing = true
+                enableV3Signing = true
             }
         }
     }
