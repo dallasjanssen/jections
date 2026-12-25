@@ -255,7 +255,12 @@ fun JectionsNavHost(vm: MainViewModel) {
                     MedicationEditScreen(e.arguments!!.getLong("id").takeIf { it > 0 }, nav)
                 }
                 composable(Routes.SITES) { SitesScreen(vm, nav) }
-                composable(Routes.SYRINGE) { SyringeScreen(onBack = nav::back) }
+                composable(Routes.SYRINGE) {
+                    // The saved vials are handed in so the calculator can notice a strength
+                    // unlike any of them. The screen itself stays a pure function of its inputs.
+                    val data by vm.data.collectAsStateWithLifecycle()
+                    SyringeScreen(onBack = nav::back, vials = data?.vials.orEmpty())
+                }
                 composable(Routes.VIALS) { VialsScreen(vm, nav) }
                 composable(
                     Routes.VIAL_EDIT,

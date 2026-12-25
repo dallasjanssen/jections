@@ -63,12 +63,14 @@ import app.jections.ui.components.ColorDot
 import app.jections.ui.components.ConfirmDialog
 import app.jections.ui.components.ContentColumn
 import app.jections.domain.Reconstitution
+import app.jections.domain.Vials
 import app.jections.domain.Validators
 import app.jections.ui.components.InfoNote
 import app.jections.ui.components.NumberField
 import app.jections.ui.components.ScreenScaffold
 import app.jections.ui.components.SectionHeader
 import app.jections.ui.components.WarnNote
+import app.jections.ui.components.deviationText
 import app.jections.ui.components.SegmentedSelector
 import app.jections.ui.components.errorText
 import app.jections.ui.nav.Nav
@@ -213,7 +215,19 @@ fun ShotEditScreen(shotId: Long?, planned: Boolean, copyFrom: Long?, initialDate
                         d.taken.lastOrNull { f.medicationId == null || it.medicationId == f.medicationId }?.dosageStrengthMg
                     }
                     val chosenMg = f.presetMg ?: Validators.parseDecimal(f.customMg)
-                    if (lastMg != null && chosenMg != null && chosenMg > lastMg + 1e-9) {
+                    // One notice, two weights. An ordinary titration step stays the calm blue it
+                    // always was; a step wider than any published ladder takes -- a misplaced
+                    // decimal point, or a schedule read off the wrong row -- is raised instead.
+                    // A second box saying the same thing in red was tried here and removed: two
+                    // notices for one fact is how a screen teaches people to skip both.
+                    val change = Vials.doseChange(lastMg, chosenMg)
+                    if (change != null && change.isUnusual) {
+                        Spacer(Modifier.height(8.dp))
+                        WarnNote(stringResource(
+                            R.string.shot_dose_change,
+                            fmt.dose(change.lastDoseMg), fmt.dose(change.newDoseMg),
+                        ))
+                    } else if (lastMg != null && chosenMg != null && chosenMg > lastMg + 1e-9) {
                         Spacer(Modifier.height(8.dp))
                         InfoNote(stringResource(R.string.shot_dose_increase, fmt.dose(lastMg), fmt.dose(chosenMg)))
                     }
@@ -262,7 +276,17 @@ fun ShotEditScreen(shotId: Long?, planned: Boolean, copyFrom: Long?, initialDate
                             }
                         }
 
-                        val chosenVial = f.vialId?.let { id -> d.vialStatuses.firstOrNull { it.vial.id == id } }
+                        // Recomputed here rather than taken from d.vialStatuses, which counts every
+                        // shot including this one. Using it meant the shot being edited was
+                        // subtracted from the vial before asking whether the vial could supply it,
+                        // so correcting a dose downward reported the vial as empty -- and the first
+                        // warning a person checks against the vial in their hand and finds false is
+                        // the last one they read.
+                        val chosenVial = f.vialId?.let { id ->
+                            d.vials.firstOrNull { it.id == id }?.let { v ->
+                                Vials.status(v, d.shots, System.currentTimeMillis(), excludingShotId = f.id)
+                            }
+                        }
                         if (chosenVial != null) {
                             val draw = Reconstitution.draw(f.doseMg, chosenVial.vial.concentrationMgPerMl)
                             if (draw != null) {
@@ -279,10 +303,22 @@ fun ShotEditScreen(shotId: Long?, planned: Boolean, copyFrom: Long?, initialDate
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
+                                draw.rounding?.takeIf { !it.isWide }?.let { r ->
+                                    Text(
+                                        stringResource(
+                                            R.string.syringe_round_advice,
+                                            r.units.toString(),
+                                            fmt.dose(r.deliveredMg),
+                                            deviationText(r.deviationFraction, fmt),
+                                        ),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
                                 // The advisories that bear on drawing this dose from this vial.
                                 // CONCENTRATION_IMPLAUSIBLE is left to the vial editor, where the
-                                // figure is entered and can be corrected; the other two are about
-                                // the draw itself and belong next to it.
+                                // figure is entered and can be corrected; the rest are about the
+                                // draw itself and belong next to it.
                                 //
                                 // EXCEEDS_SYRINGE was briefly omitted here as clutter, which left
                                 // the form stating "Draw 200 units" with nothing saying that no
@@ -292,9 +328,12 @@ fun ShotEditScreen(shotId: Long?, planned: Boolean, copyFrom: Long?, initialDate
                                     Spacer(Modifier.height(8.dp))
                                     WarnNote(stringResource(R.string.syringe_adv_exceeds))
                                 }
-                                if (Reconstitution.Advisory.NOT_A_WHOLE_UNIT in draw.advisories) {
+                                if (Reconstitution.Advisory.ROUNDING_IS_WIDE in draw.advisories) {
                                     Spacer(Modifier.height(8.dp))
-                                    WarnNote(stringResource(R.string.syringe_adv_fraction))
+                                    WarnNote(stringResource(
+                                        R.string.syringe_adv_rounding_wide,
+                                        deviationText(draw.rounding?.deviationFraction ?: 0.0, fmt),
+                                    ))
                                 }
                                 if (draw.volumeMl > chosenVial.remainingMl + 1e-9) {
                                     Spacer(Modifier.height(8.dp))
@@ -308,6 +347,15 @@ fun ShotEditScreen(shotId: Long?, planned: Boolean, copyFrom: Long?, initialDate
                                 Spacer(Modifier.height(8.dp))
                                 WarnNote(stringResource(R.string.shot_vial_expired))
                             }
+                            // The same counsel the calculator closes with. This is the screen a
+                            // draw is actually read off week to week, so leaving it only on the
+                            // calculator put it where it would be seen least.
+                            Spacer(Modifier.height(10.dp))
+                            Text(
+                                stringResource(R.string.syringe_check_label),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
                         }
                     }
                 }

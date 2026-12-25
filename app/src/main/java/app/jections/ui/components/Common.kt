@@ -559,3 +559,22 @@ fun errorText(e: ValidationError?): String? = e?.let {
 @Composable
 fun <T> rememberPending(): androidx.compose.runtime.MutableState<T?> = remember { mutableStateOf<T?>(null) }
 
+
+/**
+ * A signed share of a dose rendered as "0.8% over" or "2% under".
+ *
+ * Direction is spelled out rather than left to a minus sign, because a sign in front of a dose is
+ * exactly the sort of thing that gets read the wrong way round at a kitchen table.
+ */
+@Composable
+fun deviationText(fraction: Double, fmt: app.jections.ui.Fmt): String {
+    val pct = stringResource(
+        app.jections.R.string.syringe_round_percent,
+        fmt.number(kotlin.math.abs(fraction) * 100, 1),
+    )
+    return stringResource(
+        if (fraction >= 0) app.jections.R.string.syringe_round_over
+        else app.jections.R.string.syringe_round_under,
+        pct,
+    )
+}

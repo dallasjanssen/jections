@@ -21,9 +21,17 @@ object Reconstitution {
      *
      * Insulin syringes sold for human use are U-100 worldwide: the "100" is the definition of the
      * unit marking, not a property of any particular syringe, so it is a constant rather than a
-     * setting. U-40 syringes exist for veterinary insulin, and a U-40 barrel read as U-100 would
-     * under-draw by a factor of 2.5. That is exactly why no selector is offered -- the assumption
-     * is stated on screen instead, where it can be checked against the barrel.
+     * setting.
+     *
+     * U-40 syringes exist for veterinary insulin and are sold alongside these vials. The hazard
+     * runs one way: a U-40 barrel's unit mark is 0.025 mL against U-100's 0.01, so someone told to
+     * draw 25 units who reads a U-40 barrel delivers 0.625 mL where 0.25 was meant -- **2.5 times
+     * the dose**. Draws over 40 units are self-limiting because the barrel ends, which puts the
+     * danger squarely in the 10-40 unit range an ordinary weekly dose falls in.
+     *
+     * No selector is offered, because a barrel type is one more field to get wrong and the wrong
+     * answer here is an overdose. The assumption is stated on screen with that consequence named,
+     * where it can be checked against the barrel in hand.
      */
     const val UNITS_PER_ML = 100.0
 
@@ -39,6 +47,18 @@ object Reconstitution {
     /** Plausible span for a reconstituted GLP-1 vial, used only to prompt a second look. */
     const val MIN_PLAUSIBLE_MG_PER_ML = 0.1
     const val MAX_PLAUSIBLE_MG_PER_ML = 100.0
+
+    /**
+     * How far the nearest whole unit may sit from the prescribed dose before it is worth raising.
+     *
+     * Every barrel is marked in whole units, so a draw that does not divide evenly has to be
+     * rounded by somebody. Five per cent is well inside the tolerance a compounded preparation is
+     * dispensed under and inside the reading error of the barrel itself, so below it the honest
+     * answer is the rounded figure and the size of the difference, not an instruction to go and
+     * ask. Raising it every week on a vial whose strength simply does not divide the dose teaches
+     * people to swipe past the red box, and the red box is also where "under two units" lives.
+     */
+    const val WIDE_ROUNDING_FRACTION = 0.05
 
     /**
      * Concentration of a vial of [powderMg] milligrams reconstituted with [diluentMl] millilitres
@@ -101,9 +121,54 @@ object Reconstitution {
         /** Concentration outside the range these vials come in. Usually a mis-read label. */
         CONCENTRATION_IMPLAUSIBLE,
 
-        /** The draw does not land on a whole unit, so the barrel cannot show it exactly. */
-        NOT_A_WHOLE_UNIT,
+        /**
+         * The draw does not land on a whole unit and the nearest one is more than
+         * [WIDE_ROUNDING_FRACTION] away from the prescribed dose. A part-unit draw inside that
+         * tolerance is reported as a [Rounding] instead, which is advice rather than a warning.
+         */
+        ROUNDING_IS_WIDE,
     }
+
+    /**
+     * What a part-unit draw turns into once it is rounded to something the barrel can show.
+     *
+     * The arithmetic is the user's either way -- a barrel has no part-unit mark, so the choice is
+     * only ever which whole unit. Showing the consequence of each lets someone decide with the
+     * number in front of them instead of guessing, which is what they will do regardless.
+     */
+    data class Rounding(
+        /** Nearest whole unit on the barrel. */
+        val units: Int,
+        /** What drawing to [units] actually delivers. */
+        val deliveredMg: Double,
+        /** Signed share of the prescribed dose: positive is over, negative is under. */
+        val deviationFraction: Double,
+    ) {
+        /** True when the nearest whole unit is far enough off to be worth asking about. */
+        val isWide: Boolean get() = abs(deviationFraction) > WIDE_ROUNDING_FRACTION
+    }
+
+    /**
+     * The nearest whole unit to [units] and what it delivers, or null when the draw already lands
+     * on one or rounds away to nothing.
+     */
+    fun rounding(units: Double, doseMg: Double, concentrationMgPerMl: Double): Rounding? {
+        if (!units.isFinite() || doseMg <= 0.0 || concentrationMgPerMl <= 0.0) return null
+        if (abs(units - units.roundToInt()) <= WHOLE_UNIT_TOLERANCE) return null
+        val whole = units.roundToInt()
+        // Under half a unit there is no whole mark to round to; VERY_SMALL_DRAW covers that case
+        // and suggesting a draw of zero would be worse than saying nothing.
+        if (whole < 1) return null
+        val delivered = whole / UNITS_PER_ML * concentrationMgPerMl
+        return Rounding(whole, delivered, (delivered - doseMg) / doseMg)
+    }
+
+    /**
+     * Slack allowed when asking whether a unit figure is whole. Compared against the rounded value
+     * rather than by remainder, so that floating point does not report 0.3 mL (30 units) as
+     * fractional.
+     */
+    private const val WHOLE_UNIT_TOLERANCE = 1e-6
 
     /**
      * A finished conversion: the figures to show, and anything about them worth flagging.
@@ -118,6 +183,8 @@ object Reconstitution {
         val volumeMl: Double,
         val units: Double,
         val advisories: List<Advisory>,
+        /** Present only when the draw does not land on a whole unit. */
+        val rounding: Rounding? = null,
     )
 
     /**
@@ -132,16 +199,15 @@ object Reconstitution {
         val mg = doseMg ?: return null
         val conc = concentrationMgPerMl ?: return null
         val u = ml * UNITS_PER_ML
+        val round = rounding(u, mg, conc)
         val advisories = buildList {
             if (conc < MIN_PLAUSIBLE_MG_PER_ML || conc > MAX_PLAUSIBLE_MG_PER_ML) {
                 add(Advisory.CONCENTRATION_IMPLAUSIBLE)
             }
             if (ml > MAX_SYRINGE_ML) add(Advisory.EXCEEDS_SYRINGE)
             if (u < SMALL_DRAW_UNITS) add(Advisory.VERY_SMALL_DRAW)
-            // Compared against the rounded value rather than by remainder, so that floating point
-            // does not report 0.3 mL (30 units) as fractional.
-            if (abs(u - u.roundToInt()) > 1e-6) add(Advisory.NOT_A_WHOLE_UNIT)
+            if (round != null && round.isWide) add(Advisory.ROUNDING_IS_WIDE)
         }
-        return Draw(mg, conc, ml, u, advisories)
+        return Draw(mg, conc, ml, u, advisories, round)
     }
 }

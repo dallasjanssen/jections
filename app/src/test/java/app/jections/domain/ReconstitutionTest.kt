@@ -143,11 +143,41 @@ class ReconstitutionTest {
     }
 
     @Test
-    fun `a fractional unit count is flagged because the barrel cannot show it`() {
-        // 2.5 mg from a 7 mg/mL vial is 35.714... units, which no barrel is marked for.
+    fun `a fractional draw is rounded for the user rather than raised as a warning`() {
+        // 2.5 mg from a 7 mg/mL vial is 35.714... units, which no barrel is marked for. Drawing
+        // 36 delivers 2.52 mg: 0.8% over, far inside the tolerance the preparation is made to.
         val d = Reconstitution.draw(2.5, 7.0)!!
         assertEquals(35.714285714, d.units, 1e-6)
-        assertTrue(Advisory.NOT_A_WHOLE_UNIT in d.advisories)
+        val r = d.rounding!!
+        assertEquals(36, r.units)
+        assertEquals(2.52, r.deliveredMg, 1e-9)
+        assertEquals(0.008, r.deviationFraction, 1e-3)
+        assertFalse(r.isWide)
+        assertFalse(
+            "a sub-1% rounding must not occupy the same red box as a sub-2-unit draw",
+            Advisory.ROUNDING_IS_WIDE in d.advisories,
+        )
+    }
+
+    @Test
+    fun `a rounding that moves the dose more than five per cent is raised`() {
+        // 0.14 mg at 20 mg/mL is 0.7 units; the nearest mark delivers 0.2 mg, 43% over.
+        val d = Reconstitution.draw(0.14, 20.0)!!
+        val r = d.rounding!!
+        assertEquals(1, r.units)
+        assertEquals(0.2, r.deliveredMg, 1e-9)
+        assertTrue(r.isWide)
+        assertTrue(Advisory.ROUNDING_IS_WIDE in d.advisories)
+    }
+
+    @Test
+    fun `a draw under half a unit is left to the small-draw advisory`() {
+        // Rounding to zero units would be worse counsel than saying nothing about rounding.
+        val d = Reconstitution.draw(0.04, 20.0)!!
+        assertEquals(0.2, d.units, 1e-9)
+        assertNull(d.rounding)
+        assertTrue(Advisory.VERY_SMALL_DRAW in d.advisories)
+        assertFalse(Advisory.ROUNDING_IS_WIDE in d.advisories)
     }
 
     @Test
@@ -157,7 +187,7 @@ class ReconstitutionTest {
             val d = Reconstitution.draw(mg, conc)!!
             assertFalse(
                 "$mg mg at $conc mg/mL came out as ${d.units} units",
-                Advisory.NOT_A_WHOLE_UNIT in d.advisories,
+                d.rounding != null,
             )
         }
     }

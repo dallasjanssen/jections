@@ -270,4 +270,102 @@ class VialsTest {
             )
         }
     }
+
+    @Test
+    fun `editing a shot does not count that shot against its own vial`() {
+        // The defect this pins: the editor asked whether the new dose fits what is left, while
+        // what is left still had the shot being edited subtracted from it. Correcting a dose
+        // downward therefore reported the vial as empty.
+        val v = vial(totalMl = 2.0)
+        val logged = shot(id = 5, mg = 12.5)
+        val asStored = Vials.status(v, listOf(logged), now, utc)
+        assertEquals(-0.5, asStored.remainingMl, 1e-12)
+
+        val whileEditing = Vials.status(v, listOf(logged), now, utc, excludingShotId = 5)
+        assertEquals(2.0, whileEditing.remainingMl, 1e-12)
+        assertEquals(0, whileEditing.shotCount)
+        assertFalse(whileEditing.isEmpty)
+    }
+
+    @Test
+    fun `excluding a shot leaves every other shot on the vial counted`() {
+        val v = vial(totalMl = 2.0)
+        val shots = listOf(shot(id = 1, mg = 2.5), shot(id = 2, mg = 2.5))
+        val s = Vials.status(v, shots, now, utc, excludingShotId = 2)
+        assertEquals(0.5, s.usedMl, 1e-12)
+        assertEquals(1, s.shotCount)
+    }
+
+    @Test
+    fun `a five-fold jump from the last dose is unusual`() {
+        val c = Vials.doseChange(2.5, 12.5)!!
+        assertEquals(2.5, c.lastDoseMg, 1e-12)
+        assertEquals(5.0, c.ratio, 1e-12)
+        assertTrue(c.isUnusual)
+    }
+
+    @Test
+    fun `a misplaced decimal point is unusual in the other direction`() {
+        assertTrue(Vials.doseChange(2.5, 0.25)!!.isUnusual)
+    }
+
+    @Test
+    fun `an ordinary titration step is not flagged`() {
+        // Every published GLP-1 ladder steps by at most a doubling, so none of these may fire.
+        // If one did, the week it mattered would be the week it was ignored.
+        listOf(2.5 to 5.0, 5.0 to 7.5, 7.5 to 10.0, 10.0 to 12.5, 12.5 to 15.0).forEach { (a, b) ->
+            assertFalse("$a mg to $b mg was flagged", Vials.doseChange(a, b)!!.isUnusual)
+        }
+    }
+
+    @Test
+    fun `a dose reduction within the ladder is not flagged`() {
+        listOf(5.0 to 2.5, 15.0 to 12.5, 10.0 to 7.5).forEach { (a, b) ->
+            assertFalse("$a mg to $b mg was flagged", Vials.doseChange(a, b)!!.isUnusual)
+        }
+    }
+
+    @Test
+    fun `the same dose repeated is not a change`() {
+        assertFalse(Vials.doseChange(2.5, 2.5)!!.isUnusual)
+    }
+
+    @Test
+    fun `with no earlier dose there is nothing to compare against`() {
+        assertNull(Vials.doseChange(null, 2.5))
+        assertNull(Vials.doseChange(2.5, null))
+        assertNull(Vials.doseChange(0.0, 2.5))
+    }
+
+    @Test
+    fun `a typed strength unlike any saved vial is queried`() {
+        // The C6 case: a 10 mg vial made up to 2 ml is 5 mg/ml, and typing 10 halves every draw.
+        val v = vial(id = 1, concentration = 5.0)
+        assertEquals(v, Vials.concentrationMismatch(10.0, listOf(v)))
+    }
+
+    @Test
+    fun `a typed strength matching a saved vial is not queried`() {
+        val v = vial(id = 1, concentration = 5.0)
+        assertNull(Vials.concentrationMismatch(5.0, listOf(v)))
+        assertNull(Vials.concentrationMismatch(5.0001, listOf(v)))
+    }
+
+    @Test
+    fun `matching any saved vial is enough even when others differ`() {
+        val a = vial(id = 1, concentration = 5.0)
+        val b = vial(id = 2, concentration = 10.0)
+        assertNull(Vials.concentrationMismatch(10.0, listOf(a, b)))
+    }
+
+    @Test
+    fun `archived vials are not used for the strength cross-check`() {
+        val v = vial(id = 1, concentration = 5.0, archived = true)
+        assertNull(Vials.concentrationMismatch(10.0, listOf(v)))
+    }
+
+    @Test
+    fun `with no vials saved there is nothing to cross-check against`() {
+        assertNull(Vials.concentrationMismatch(10.0, emptyList()))
+    }
 }

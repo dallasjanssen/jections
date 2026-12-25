@@ -37,19 +37,32 @@ which is what insulin syringes sold for human use are; the figure says so, and i
 against your own barrel. Nothing is saved, so it works for any vial, including one you have not set
 up in the app.
 
+It assumes a U‑100 insulin syringe and says so beside the figure. Do not use a U‑40 or veterinary
+syringe: its marks are 2.5 times wider, so the same number drawn on one delivers 2.5 times the dose.
+If your barrel is not marked 100 units, go by the millilitres instead.
+
 It will tell you when a figure is worth a second look: a draw that will not fit a 1 ml syringe, one
-too small to measure accurately, a strength outside the range these vials come in, or an amount that
-does not land on a whole unit. It never changes the number — it is your dose, and only your
-prescriber can change that.
+too small to measure accurately, or a strength outside the range these vials come in. If you have a
+vial saved and type a strength unlike it, it asks which is right — entering a vial's total
+milligrams where its concentration belongs is the easiest mistake to make here and the hardest to
+notice, because the arithmetic is valid either way.
+
+No barrel is marked for a part‑unit, so when a dose does not divide evenly it tells you what the
+nearest mark actually delivers — "draw 36 units, that is 2.52 mg, 0.8% over" — and leaves the choice
+to you. It only asks you to check with your prescriber when rounding would move the dose by more
+than 5%. It never changes the number itself: it is your dose, and only your prescriber can change
+that.
 
 **Settings → Vials** records a vial once. Give it a name, its strength, how much liquid is in it and
 the date you opened it. You can set a discard date — compounded vials carry a beyond-use date
 counted from the first time the stopper is pierced, and 28 days is common, but your pharmacy sets
-yours.
+yours. The options stop at 30 days on purpose. A longer date on a label is almost always the
+unopened, refrigerated one, and it does not survive the first puncture.
 
 After that, the shot form gains a **Drawn from** row. Pick the vial and it shows exactly what to
 draw for the dose you chose, and warns you if the vial does not have enough left or is past its
-discard date.
+discard date. If the dose is a bigger jump from your last one than a usual titration step, it says
+so — it compares your record with itself and holds no view on what dose you should be on.
 
 How much is left is worked out from the shots you log against the vial — it is not a counter the app
 keeps separately. Correct a dose, or delete a shot, and the remaining volume corrects itself.

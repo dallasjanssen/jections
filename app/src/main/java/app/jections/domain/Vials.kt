@@ -81,8 +81,9 @@ object Vials {
         shots: List<ShotEntity>,
         nowMs: Long,
         zone: ZoneId = ZoneId.systemDefault(),
+        excludingShotId: Long? = null,
     ): Status {
-        val drawn = shots.filter { it.wasTaken && it.vialId == vial.id }
+        val drawn = shots.filter { it.wasTaken && it.vialId == vial.id && it.id != excludingShotId }
         val used = drawn.sumOf { volumeDrawnMl(it, vial) ?: 0.0 }
         val discardAt = vial.openedAtEpochMs?.let { opened ->
             vial.discardAfterDays?.let { days -> opened + days * DAY_MS }
@@ -133,4 +134,73 @@ object Vials {
             .filter { !it.vial.archived && !it.isEmpty && !it.isPastDiscardDate }
             .filter { medicationId == null || it.vial.medicationId == medicationId }
             .maxByOrNull { it.vial.openedAtEpochMs ?: it.vial.createdAtEpochMs }
+
+    /**
+     * Ratio between a dose and the one before it beyond which the change is worth showing.
+     *
+     * Every published GLP-1 titration climbs in steps no larger than a doubling -- tirzepatide
+     * goes 2.5, 5, 7.5, 10, 12.5, 15, so the widest legitimate step is 2.5 to 5. Sitting the
+     * threshold above that means an ordinary titration never trips it, while the two mistakes that
+     * actually happen do: a misplaced decimal point (0.25 for 2.5) and a titration read off the
+     * wrong row (2.5 for 12.5). Both are ten-fold and five-fold respectively.
+     */
+    const val DOSE_CHANGE_RATIO = 2.5
+
+    /** A dose next to the last one drawn from the same vial. */
+    data class DoseChange(
+        val lastDoseMg: Double,
+        val newDoseMg: Double,
+    ) {
+        /** How many times the previous dose the new one is. Above 1 is an increase. */
+        val ratio: Double get() = newDoseMg / lastDoseMg
+
+        /** True when the step is wider than any ordinary titration. */
+        val isUnusual: Boolean
+            get() = ratio >= DOSE_CHANGE_RATIO || ratio <= 1.0 / DOSE_CHANGE_RATIO
+    }
+
+    /**
+     * How [newDoseMg] compares with [lastDoseMg], or null when either is unusable.
+     *
+     * This is the one cross-check the app can make without holding any opinion about what dose
+     * anyone should be on: it compares the user's own record with itself. It does not know a
+     * maximum for any drug and deliberately does not -- a ceiling would be wrong for anyone
+     * tapering, splitting doses, or prescribed off-label, and the screen's promise is that it does
+     * not decide doses.
+     *
+     * The comparison is against the last dose of the same medication rather than the last from the
+     * same vial, which is strictly broader: it still catches a jump mid-vial, and it also catches
+     * one on the first draw from a fresh vial, where a per-vial check would have nothing to say.
+     */
+    fun doseChange(lastDoseMg: Double?, newDoseMg: Double?): DoseChange? {
+        if (lastDoseMg == null || newDoseMg == null) return null
+        if (!lastDoseMg.isFinite() || !newDoseMg.isFinite()) return null
+        if (lastDoseMg <= 0.0 || newDoseMg <= 0.0) return null
+        return DoseChange(lastDoseMg, newDoseMg)
+    }
+
+    /**
+     * A saved vial whose strength differs from [typedMgPerMl], or null when none does.
+     *
+     * The calculator and the vial record hold the same number and, until this, compared it never.
+     * That gap is what lets one physical vial produce two different answers: enter a 10 mg vial
+     * made up to 2 mL as "10 mg/mL" instead of 5 and every draw is half what it should be, with
+     * nothing in the arithmetic able to tell. The app cannot know which figure is right, so it
+     * asks rather than correcting.
+     */
+    fun concentrationMismatch(
+        typedMgPerMl: Double?,
+        vials: List<VialEntity>,
+    ): VialEntity? {
+        if (typedMgPerMl == null || !typedMgPerMl.isFinite() || typedMgPerMl <= 0.0) return null
+        val usable = vials.filter { !it.archived && it.concentrationMgPerMl > 0.0 }
+        if (usable.isEmpty()) return null
+        // An exact match anywhere means the typed figure is one the user already keeps, so there
+        // is nothing to query even if their other vials differ.
+        if (usable.any { closeEnough(it.concentrationMgPerMl, typedMgPerMl) }) return null
+        return usable.maxByOrNull { it.openedAtEpochMs ?: it.createdAtEpochMs }
+    }
+
+    /** Within a tenth of a per cent, which is far tighter than anyone types. */
+    private fun closeEnough(a: Double, b: Double) = kotlin.math.abs(a - b) / b < 0.001
 }

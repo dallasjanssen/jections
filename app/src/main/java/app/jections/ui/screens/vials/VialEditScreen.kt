@@ -59,8 +59,17 @@ import java.time.ZoneOffset
 /** How the vial's strength is being supplied, mirroring the syringe calculator's two routes. */
 private enum class StrengthMode { LABEL, RECONSTITUTE }
 
-/** Beyond-use intervals offered. 28 days is the common compounded figure; the rest bracket it. */
-private val DISCARD_OPTIONS = listOf(null, 14, 28, 30, 56, 90)
+/**
+ * Beyond-use intervals offered, counted from the first puncture. 28 days is the common figure for
+ * a preserved multi-dose vial; 14 and 30 bracket it.
+ *
+ * 56 and 90 were offered here and have been removed. Neither is an in-use interval: 90 days is the
+ * sort of figure a compounder prints as the *unopened, refrigerated* beyond-use date, and someone
+ * reading it off their label and selecting it here would be told by the app that a punctured vial
+ * is good for three months. An option that converts a storage date into an in-use date is worse
+ * than no option, because the app's agreement is what makes it credible.
+ */
+private val DISCARD_OPTIONS = listOf(null, 14, 28, 30)
 
 /**
  * Adds or edits a vial.
