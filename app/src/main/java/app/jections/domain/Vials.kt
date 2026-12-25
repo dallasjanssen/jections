@@ -16,9 +16,6 @@ import java.time.temporal.ChronoUnit
  */
 object Vials {
 
-    /** Milliseconds in a day, for counting down to a beyond-use date. */
-    private const val DAY_MS = 86_400_000L
-
     /** A vial with under this much left cannot usefully be drawn from again. */
     const val EMPTY_ML = 0.005
 
@@ -86,7 +83,9 @@ object Vials {
         val drawn = shots.filter { it.wasTaken && it.vialId == vial.id && it.id != excludingShotId }
         val used = drawn.sumOf { volumeDrawnMl(it, vial) ?: 0.0 }
         val discardAt = vial.openedAtEpochMs?.let { opened ->
-            vial.discardAfterDays?.let { days -> opened + days * DAY_MS }
+            vial.discardAfterDays?.let { days ->
+                Instant.ofEpochMilli(opened).atZone(zone).plusDays(days.toLong()).toInstant().toEpochMilli()
+            }
         }
         return Status(
             vial = vial,

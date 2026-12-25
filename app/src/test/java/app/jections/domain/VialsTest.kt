@@ -368,4 +368,17 @@ class VialsTest {
     fun `with no vials saved there is nothing to cross-check against`() {
         assertNull(Vials.concentrationMismatch(10.0, emptyList()))
     }
+
+    @Test
+    fun `discard date stays on the exact calendar day across a DST transition`() {
+        val zone = java.time.ZoneId.of("America/Chicago")
+        // Opened 2026-10-20 at 00:30 CDT (before fall-back on 2026-11-01): +28 days must be 2026-11-17, not Nov 16.
+        val opened = java.time.ZonedDateTime.of(2026, 10, 20, 0, 30, 0, 0, zone).toInstant().toEpochMilli()
+        val s = Vials.status(vial(openedAt = opened, discardAfterDays = 28), emptyList(), opened, zone)
+        assertEquals(28L, s.daysUntilDiscard)
+        assertEquals(
+            java.time.LocalDate.of(2026, 11, 17),
+            java.time.Instant.ofEpochMilli(s.discardAtEpochMs!!).atZone(zone).toLocalDate(),
+        )
+    }
 }

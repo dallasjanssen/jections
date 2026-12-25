@@ -57,13 +57,21 @@ class LegacyImportService(
     private val shots: ShotRepository,
     private val days: DayRepository,
     private val seedNames: SeedNames = SeedNames { _, key -> key.replace('_', ' ').replaceFirstChar { it.uppercase() } },
+    private val settings: app.jections.data.SettingsRepository? = null,
 ) {
 
     suspend fun import(
         export: LegacyExport,
         mode: ImportMode,
         nowMs: Long = System.currentTimeMillis(),
-    ): LegacyImportReport = db.withTransaction {
+    ): LegacyImportReport {
+        val priorWeightDates = if (mode == ImportMode.MERGE) {
+            days.records().mapNotNull { r ->
+                if (r.weightKg != null) runCatching { LocalDate.parse(r.date) }.getOrNull() else null
+            }
+        } else emptyList()
+        var earliestImportedWeightDate: LocalDate? = null
+        val report = db.withTransaction {
         if (mode == ImportMode.REPLACE) {
             db.wipeDao().wipeAll()
             catalog.ensureSeeded(seedNames)
@@ -220,6 +228,9 @@ class LegacyImportService(
                 // --- daily metrics -----------------------------------------------------------
                 // Only the SI measures are read; see LegacyExport for why the display twins are not.
                 val weightKg = LegacyUnits.kilograms(day.weight)?.takeIf { it.isFinite() && it > 0 }
+                if (weightKg != null) {
+                    earliestImportedWeightDate = earliestImportedWeightDate?.let { minOf(it, date) } ?: date
+                }
                 val caloriesKcal = LegacyUnits.kilocalories(day.calories)?.takeIf { it.isFinite() && it >= 0 }
                 val proteinG = LegacyUnits.grams(day.protein)?.takeIf { it.isFinite() && it >= 0 }
                 val waterMl = LegacyUnits.millilitres(day.water)?.takeIf { it.isFinite() && it >= 0 }
@@ -307,6 +318,13 @@ class LegacyImportService(
             addedDoses = addedDoses.distinct(),
             timeZone = export.timeZone,
         )
+        }
+        settings?.clearStaleStartWeightIfNeeded(
+            earliestImportedWeightDate = earliestImportedWeightDate,
+            priorWeightDates = priorWeightDates,
+            replaced = mode == ImportMode.REPLACE,
+        )
+        return report
     }
 
     private companion object {

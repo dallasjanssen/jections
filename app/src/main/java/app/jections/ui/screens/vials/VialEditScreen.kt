@@ -98,6 +98,7 @@ fun VialEditScreen(vialId: Long, vm: MainViewModel, nav: Nav) {
     var showErrors by remember { mutableStateOf(false) }
     var showDate by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
+    var saving by remember { mutableStateOf(false) }
 
     // Seeded once. Re-seeding on every emission of `data` would overwrite whatever is being typed
     // the moment any unrelated table changed.
@@ -140,8 +141,10 @@ fun VialEditScreen(vialId: Long, vm: MainViewModel, nav: Nav) {
     val volumeError = if (showErrors && volume == null) stringResource(R.string.vial_error_volume) else null
 
     fun save() {
+        if (saving) return
         showErrors = true
         if (concentration == null || volume == null) return
+        saving = true
         val now = System.currentTimeMillis()
         vm.saveVial(
             VialEntity(
@@ -154,8 +157,7 @@ fun VialEditScreen(vialId: Long, vm: MainViewModel, nav: Nav) {
                 // tell two of them apart a month later. Anything typed still wins.
                 label = label.trim().take(60).ifBlank { generatedLabel },
                 medicationId = medicationId,
-                medicationName = medicationId?.let { data?.medicationsById?.get(it)?.name }
-                    ?: existing?.medicationName.orEmpty(),
+                medicationName = medicationId?.let { data?.medicationsById?.get(it)?.name }.orEmpty(),
                 concentrationMgPerMl = concentration,
                 // Provenance is kept only when the strength was actually worked out that way, so
                 // that reopening the vial returns to the mode it was entered in.
@@ -251,12 +253,13 @@ fun VialEditScreen(vialId: Long, vm: MainViewModel, nav: Nav) {
                         Spacer(Modifier.height(8.dp))
                         NumberField(
                             diluentText, {
+                                val prev = diluentText
                                 diluentText = it
                                 // The water added is normally the whole of the liquid in the vial,
                                 // so it seeds the volume rather than asking for the same number
                                 // twice. Still editable: a vial that was already part-used when it
                                 // was recorded holds less than was put into it.
-                                if (volumeText.isBlank() || volumeText == diluentText) volumeText = it
+                                if (volumeText.isBlank() || volumeText == prev) volumeText = it
                             },
                             stringResource(R.string.syringe_diluent_label),
                             Modifier.fillMaxWidth(), suffix = stringResource(R.string.unit_ml),

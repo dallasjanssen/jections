@@ -28,7 +28,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -36,6 +35,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
 import app.jections.R
 import app.jections.data.UserSettings
 import app.jections.data.backup.BackupException
@@ -61,7 +61,7 @@ import kotlinx.coroutines.launch
 fun DataScreen(vm: MainViewModel, nav: Nav) {
     val context = LocalContext.current
     val data by vm.data.collectAsStateWithLifecycle()
-    val scope = rememberCoroutineScope()
+    val scope = vm.viewModelScope
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
     var summary by remember { mutableStateOf<ImportResult?>(null) }
@@ -300,15 +300,15 @@ fun DataScreen(vm: MainViewModel, nav: Nav) {
                     // The span the restored records cover, which is what tells someone their own
                     // history came back rather than some other file's.
                     val rangeFmt = rememberFmt()
-                    val from = s.earliestDate
-                    val to = s.latestDate
+                    val from = s.earliestDate?.let { runCatching { java.time.LocalDate.parse(it) }.getOrNull() }
+                    val to = s.latestDate?.let { runCatching { java.time.LocalDate.parse(it) }.getOrNull() }
                     if (from != null && to != null) {
                         Spacer(Modifier.height(8.dp))
                         Text(
                             stringResource(
                                 R.string.data_import_range,
-                                rangeFmt.date(java.time.LocalDate.parse(from)),
-                                rangeFmt.date(java.time.LocalDate.parse(to)),
+                                rangeFmt.date(from),
+                                rangeFmt.date(to),
                             ),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -393,11 +393,18 @@ internal fun importResultText(context: android.content.Context, result: ImportRe
         R.string.medication_doses to s.dosages,
         R.string.settings_sites to s.sites,
         R.string.settings_side_effects to s.sideEffects,
+        R.string.settings_vials to s.vials,
         R.string.nav_shots to s.shots,
         R.string.data_days to s.days,
     ).map { (label, c) -> context.getString(R.string.data_import_counts, context.getString(label), c.imported, c.skipped, c.failed) }
+    val from = s.earliestDate?.let { runCatching { java.time.LocalDate.parse(it) }.getOrNull() }
+    val to = s.latestDate?.let { runCatching { java.time.LocalDate.parse(it) }.getOrNull() }
+    val range = if (from != null && to != null) {
+        val fmt = app.jections.ui.Fmt(context)
+        context.getString(R.string.data_import_range, fmt.date(from), fmt.date(to))
+    } else null
     val warnings = (result as? ImportResult.Legacy)?.report?.unmappedFields.orEmpty()
         .takeIf { it.isNotEmpty() }
         ?.let { context.getString(R.string.data_import_unmapped, it.entries.joinToString(", ") { e -> "${e.key} (${e.value})" }) }
-    return (lines + listOfNotNull(warnings)).joinToString("\n")
+    return (lines + listOfNotNull(range, warnings)).joinToString("\n")
 }

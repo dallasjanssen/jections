@@ -46,6 +46,9 @@ data class ShotForm(
     val originalTypeId: String? = null,
     val originalColor: String? = null,
     val originalSiteName: String? = null,
+    val originalVialId: Long? = null,
+    val originalConcentrationMgPerMl: Double? = null,
+    val originalZoneId: String? = null,
     val errors: Map<String, ValidationError> = emptyMap(),
     /** Counts refused saves, so the screen can bring the first error into view each time. */
     val failedSaves: Int = 0,
@@ -75,7 +78,8 @@ class ShotEditViewModel(private val c: AppContainer) : ViewModel() {
             val existing = (shotId ?: copyFrom)?.let { c.shots.byId(it) }
             _form.value = when {
                 existing != null && shotId != null -> {
-                    val zdt = Instant.ofEpochMilli(existing.occurredAtEpochMs).atZone(zone)
+                    val shotZone = runCatching { ZoneId.of(existing.zoneId) }.getOrDefault(zone)
+                    val zdt = Instant.ofEpochMilli(existing.occurredAtEpochMs).atZone(shotZone)
                     val preset = existing.medicationId?.let { mid ->
                         d.dosesFor(mid).firstOrNull { kotlin.math.abs(it.strengthMg - existing.dosageStrengthMg) < 0.0005 }?.strengthMg
                     }
@@ -87,6 +91,8 @@ class ShotEditViewModel(private val c: AppContainer) : ViewModel() {
                         notes = existing.notes, createdAt = existing.createdAtEpochMs,
                         originalMedicationName = existing.medicationName, originalTypeId = existing.typeId,
                         originalColor = existing.dosageColorHex, originalSiteName = existing.siteName.takeIf { existing.injectionSiteId == null },
+                        originalVialId = existing.vialId, originalConcentrationMgPerMl = existing.concentrationMgPerMl,
+                        originalZoneId = shotZone.id,
                         vialId = existing.vialId,
                     )
                 }
@@ -123,10 +129,11 @@ class ShotEditViewModel(private val c: AppContainer) : ViewModel() {
      * its date and time move to now, matching "Mark taken" elsewhere in the app.
      */
     fun setTaken(taken: Boolean, nowMs: Long = System.currentTimeMillis(), zone: ZoneId = ZoneId.systemDefault()) = update { f ->
-        val atMs = f.date.atTime(f.time).atZone(zone).toInstant().toEpochMilli()
+        val shotZone = f.originalZoneId?.let { runCatching { ZoneId.of(it) }.getOrNull() } ?: zone
+        val atMs = f.date.atTime(f.time).atZone(shotZone).toInstant().toEpochMilli()
         if (taken && !f.wasTaken && atMs > nowMs) {
             val z = Instant.ofEpochMilli(nowMs).atZone(zone)
-            f.copy(wasTaken = true, date = z.toLocalDate(), time = z.toLocalTime().truncatedTo(ChronoUnit.MINUTES))
+            f.copy(wasTaken = true, date = z.toLocalDate(), time = z.toLocalTime().truncatedTo(ChronoUnit.MINUTES), originalZoneId = zone.id)
         } else f.copy(wasTaken = taken)
     }
 
@@ -134,7 +141,13 @@ class ShotEditViewModel(private val c: AppContainer) : ViewModel() {
         val doses = data?.dosesFor(id).orEmpty()
         update { f ->
             val keep = doses.firstOrNull { d -> f.doseMg?.let { kotlin.math.abs(d.strengthMg - it) < 0.0005 } == true }
-            f.copy(medicationId = id, presetMg = keep?.strengthMg ?: doses.firstOrNull()?.strengthMg, customMg = if (keep == null && doses.isEmpty()) f.customMg else "")
+            val nextVialId = if (f.wasTaken) data?.suggestedVial(id)?.vial?.id else null
+            f.copy(
+                medicationId = id,
+                presetMg = keep?.strengthMg ?: doses.firstOrNull()?.strengthMg,
+                customMg = if (keep == null && doses.isEmpty()) f.customMg else "",
+                vialId = nextVialId,
+            )
         }
     }
 
@@ -144,7 +157,8 @@ class ShotEditViewModel(private val c: AppContainer) : ViewModel() {
         val f = _form.value
         if (f.saving || f.saved) return
         val d = data ?: return
-        val zone = ZoneId.systemDefault()
+        val zone = f.originalZoneId?.takeIf { f.id != 0L }?.let { runCatching { ZoneId.of(it) }.getOrNull() }
+            ?: ZoneId.systemDefault()
         val atMs = f.date.atTime(f.time).atZone(zone).toInstant().toEpochMilli()
         val errors = buildMap {
             Validators.dose(f.doseMg)?.let { put("dose", it) }
@@ -163,30 +177,38 @@ class ShotEditViewModel(private val c: AppContainer) : ViewModel() {
             ?: f.originalColor?.takeIf { med == null }
             ?: Catalog.colorForIndex(med?.let { d.dosesFor(it.id).size } ?: 0)
         val site = f.siteId?.let { d.sitesById[it] }
-        // Resolved rather than trusted: a vial deleted while the form was open must not leave a
-        // dangling id on the shot.
-        val vial = f.vialId?.let { id -> d.vialStatuses.firstOrNull { it.vial.id == id } }
-        val now = System.currentTimeMillis()
-        val shot = ShotEntity(
-            id = f.id, occurredAtEpochMs = atMs, zoneId = zone.id, wasTaken = f.wasTaken,
-            medicationId = med?.id, medicationName = med?.name ?: f.originalMedicationName ?: "",
-            typeId = med?.typeId ?: f.originalTypeId ?: Catalog.CUSTOM,
-            dosageStrengthMg = mg, dosageColorHex = color,
-            injectionSiteId = site?.id, siteName = site?.name ?: f.originalSiteName.takeIf { f.siteId == null && f.id != 0L },
-            painLevel = if (f.wasTaken) f.painLevel else null, notes = f.notes.trim(),
-            vialId = vial?.vial?.id,
-            // Snapshotted like the dose, the colour and the site name above. Correcting a vial's
-            // concentration later must not restate how much every past shot drew from it.
-            concentrationMgPerMl = vial?.vial?.concentrationMgPerMl,
-            createdAtEpochMs = if (f.id == 0L) now else f.createdAt, updatedAtEpochMs = now,
-        )
-        if (shot.medicationName.isBlank()) {
+        val medName = med?.name ?: f.originalMedicationName ?: ""
+        if (medName.isBlank()) {
             _form.update { it.copy(errors = mapOf("medication" to ValidationError.NAME_BLANK), failedSaves = it.failedSaves + 1, saving = false) }
             return
         }
         _form.update { it.copy(saving = true) }
         viewModelScope.launch {
             try {
+                // Re-resolve foreign keys against live DB so a vial, medication or site deleted
+                // while the form was open cannot leave a dangling reference.
+                val liveMed = med?.id?.let { c.catalog.medication(it) }
+                val liveSite = site?.id?.let { id -> c.catalog.sites().firstOrNull { it.id == id } }
+                val liveVial = f.vialId?.let { c.vials.byId(it) }
+                // Preserve the snapshotted concentration when editing an existing shot whose vial
+                // selection did not change; only re-snapshot when a different vial is chosen.
+                val concentration = if (f.id != 0L && f.vialId == f.originalVialId) {
+                    f.originalConcentrationMgPerMl ?: liveVial?.concentrationMgPerMl
+                } else {
+                    liveVial?.concentrationMgPerMl
+                }
+                val now = System.currentTimeMillis()
+                val shot = ShotEntity(
+                    id = f.id, occurredAtEpochMs = atMs, zoneId = zone.id, wasTaken = f.wasTaken,
+                    medicationId = liveMed?.id, medicationName = liveMed?.name ?: medName,
+                    typeId = liveMed?.typeId ?: med?.typeId ?: f.originalTypeId ?: Catalog.CUSTOM,
+                    dosageStrengthMg = mg, dosageColorHex = color,
+                    injectionSiteId = liveSite?.id, siteName = liveSite?.name ?: site?.name ?: f.originalSiteName.takeIf { f.siteId == null && f.id != 0L },
+                    painLevel = if (f.wasTaken) f.painLevel else null, notes = f.notes.trim(),
+                    vialId = liveVial?.id,
+                    concentrationMgPerMl = concentration,
+                    createdAtEpochMs = if (f.id == 0L) now else f.createdAt, updatedAtEpochMs = now,
+                )
                 c.shots.save(shot)
                 _form.update { it.copy(saved = true) }
             } catch (t: Throwable) {

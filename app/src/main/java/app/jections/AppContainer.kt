@@ -25,7 +25,7 @@ class AppContainer(context: Context) {
     val vials = VialRepository(db)
     val days = DayRepository(db)
     val backup = BackupService(db, settings, BuildConfig.VERSION_NAME)
-    val legacyImport = LegacyImportService(db, catalog, shots, days, SeedStrings.names(appContext))
+    val legacyImport = LegacyImportService(db, catalog, shots, days, SeedStrings.names(appContext), settings)
     val reminders = ReminderScheduler(appContext, shots, settings)
     val health = HealthImporter(appContext, days, shots, settings)
 

@@ -223,11 +223,12 @@ class PdfReport internal constructor(
                 val summary = data.engine.summary(data.events(typeId), nowMs)
                 text(context.getString(R.string.report_levels_current,
                     fmt.levelShare(summary.currentMg, data.steadyStateMgFor(typeId)) ?: fmt.levelApprox(summary.currentMg),
-                    type?.name.orEmpty()))
+                    data.displayNameFor(typeId)))
                 if (y + chartHeight > pageHeight - margin - 24) newPage()
                 canvas.withTranslation(margin, y) {
                     ChartRenderer.draw(this, LevelCharts.spec(data, typeId, startMs, endMs, nowMs, 0xFF2B66B8.toInt(),
-                        formatX = { fmt.shortDate(fmt.localDate(it)) }, formatY = { fmt.number(it, 1) }), chartWidth, chartHeight, style)
+                        formatX = { fmt.shortDate(fmt.localDate(it)) }, formatY = { fmt.number(it, 1) },
+                        yUnit = context.getString(R.string.unit_mg)), chartWidth, chartHeight, style)
                 }
                 y += chartHeight
                 space(6f)

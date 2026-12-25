@@ -111,8 +111,6 @@ fun OnboardingScreen(vm: MainViewModel, onDone: () -> Unit) {
                         disclaimerAcceptedAtMs = if (accepted) System.currentTimeMillis() else s.disclaimerAcceptedAtMs,
                         preferredMedicationId = medicationId ?: s.preferredMedicationId,
                         preferredDoseMg = if (medicationId != null) doseMg else s.preferredDoseMg,
-                        weightStartKg = currentWeight.takeIf { !weightInvalid }?.let { s.weightStartKg ?: it } ?: s.weightStartKg,
-                        weightStartDate = currentWeight.takeIf { !weightInvalid }?.let { s.weightStartDate ?: today.toString() } ?: s.weightStartDate,
                     )
                 }
                 onDone()

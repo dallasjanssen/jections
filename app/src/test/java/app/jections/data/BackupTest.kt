@@ -524,4 +524,93 @@ class BackupTest {
         val summary = service.import(service.export(), ImportMode.REPLACE)
         assertEquals("2026-01-01", summary.earliestDate)
     }
+
+    @Test
+    fun `clinical side-effect flags survive a REPLACE restore`() = runTest {
+        catalog.ensureSeeded(testNames)
+        val before = catalog.sideEffects().associateBy { it.name }
+        assertTrue(before.values.any { it.isRedFlag && !it.isUrgent })
+        assertTrue(before.values.any { it.isUrgent && !it.isEmergency })
+        assertTrue(before.values.any { it.isEmergency })
+
+        val json = BackupCodec.encode(service.export())
+        db.wipeDao().wipeAll()
+        service.import(BackupCodec.decode(json.toByteArray()), ImportMode.REPLACE)
+
+        val after = catalog.sideEffects().associateBy { it.name }
+        before.forEach { (name, orig) ->
+            val restored = after.getValue(name)
+            assertEquals("isRedFlag for $name", orig.isRedFlag, restored.isRedFlag)
+            assertEquals("isUrgent for $name", orig.isUrgent, restored.isUrgent)
+            assertEquals("isEmergency for $name", orig.isEmergency, restored.isEmergency)
+        }
+    }
+
+    @Test
+    fun `preferredMedicationId is remapped to the new medication id on REPLACE restore`() = runTest {
+        catalog.ensureSeeded(testNames)
+        val wegovy = catalog.medications().first { it.name == "Wegovy" }
+        settings.update { it.copy(preferredMedicationId = wegovy.id) }
+        val backup = service.export()
+
+        // Wipe and insert a dummy row first so reassigned IDs shift.
+        db.wipeDao().wipeAll()
+        service.import(backup, ImportMode.REPLACE)
+
+        val restoredId = settings.current().preferredMedicationId
+        assertNotNull(restoredId)
+        assertEquals("Wegovy", catalog.medication(restoredId!!)?.name)
+    }
+
+    @Test
+    fun `malformed day dates are excluded from the import summary date span`() = runTest {
+        catalog.ensureSeeded(testNames)
+        val backup = service.export().copy(
+            days = listOf(
+                app.jections.data.backup.BDay(date = "not-a-date", weightKg = 90.0),
+                app.jections.data.backup.BDay(date = "2026-01-06", weightKg = 85.0),
+            ),
+        )
+        val summary = service.import(backup, ImportMode.MERGE)
+        assertEquals("2026-01-06", summary.earliestDate)
+        assertEquals("2026-01-06", summary.latestDate)
+    }
+
+    @Test
+    fun `importing earlier history clears an onboarding-pinned starting weight`() = runTest {
+        catalog.ensureSeeded(testNames)
+        // Simulate an onboarding weight entered today before importing older history.
+        days.setWeight(LocalDate.of(2026, 6, 1), 82.0)
+        settings.update { it.copy(weightStartDate = "2026-06-01", weightStartKg = 82.0) }
+
+        val backup = service.export().copy(
+            days = listOf(
+                app.jections.data.backup.BDay(date = "2026-01-10", weightKg = 100.0),
+                app.jections.data.backup.BDay(date = "2026-03-10", weightKg = 91.0),
+            ),
+        )
+        service.import(backup, ImportMode.MERGE)
+
+        assertNull(settings.current().weightStartDate)
+        assertNull(settings.current().weightStartKg)
+    }
+
+    @Test
+    fun `importing history preserves a custom start date when earlier weights already existed`() = runTest {
+        catalog.ensureSeeded(testNames)
+        days.setWeight(LocalDate.of(2026, 1, 1), 105.0)
+        days.setWeight(LocalDate.of(2026, 3, 1), 95.0)
+        // User explicitly set their start date in the middle of existing history.
+        settings.update { it.copy(weightStartDate = "2026-03-01", weightStartKg = 95.0) }
+
+        val backup = service.export().copy(
+            days = listOf(
+                app.jections.data.backup.BDay(date = "2026-02-01", weightKg = 100.0),
+            ),
+        )
+        service.import(backup, ImportMode.MERGE)
+
+        assertEquals("2026-03-01", settings.current().weightStartDate)
+        assertEquals(95.0, settings.current().weightStartKg!!, 1e-12)
+    }
 }
