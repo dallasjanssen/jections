@@ -255,11 +255,11 @@ fun ShotEditScreen(shotId: Long?, planned: Boolean, copyFrom: Long?, initialDate
                             colors = if (unset) SliderDefaults.colors(
                                 thumbColor = MaterialTheme.colorScheme.outline,
                                 activeTrackColor = MaterialTheme.colorScheme.outlineVariant,
-                                inactiveTrackColor = MaterialTheme.colorScheme.outlineVariant,
+                                inactiveTrackColor = MaterialTheme.colorScheme.outline,
                                 activeTickColor = MaterialTheme.colorScheme.outline,
                                 inactiveTickColor = MaterialTheme.colorScheme.outline,
                             ) else SliderDefaults.colors(
-                                inactiveTrackColor = MaterialTheme.colorScheme.outlineVariant,
+                                inactiveTrackColor = MaterialTheme.colorScheme.outline,
                             ),
                         )
                         errorText(f.errors["pain"])?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }

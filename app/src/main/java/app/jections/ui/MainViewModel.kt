@@ -110,6 +110,16 @@ class MainViewModel(val container: AppContainer) : ViewModel() {
             val prev = container.settings.current()
             container.db.wipeDao().wipeAll()
             runCatching { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { container.db.compact() } }
+            // The shared PDF too. It is built into cacheDir/reports and was only ever cleared
+            // when the NEXT report was built, so a report carrying name, date of birth and the
+            // full shot history outlived "delete everything" -- the one action whose entire
+            // promise is that nothing is left. The database was wiped and the record on disk
+            // beside it was not.
+            runCatching {
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    java.io.File(context.cacheDir, "reports").deleteRecursively()
+                }
+            }
             container.catalog.ensureSeeded(app.jections.SeedStrings.names(context))
             container.settings.replaceAll(
                 UserSettings(

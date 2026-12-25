@@ -26,6 +26,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -330,6 +331,16 @@ fun DayEditScreen(date: LocalDate, vm: MainViewModel, nav: Nav) {
                             value = sev.toFloat(),
                             onValueChange = { effects = effects + (name to it.toInt().coerceIn(1, 10)) },
                             valueRange = 1f..10f, steps = 8,
+                            // Measured at 1.35:1 against the page on Material's default pale
+                            // tint -- the unfilled half of the track was invisible, so nothing
+                            // showed how much scale was left to the right of the thumb. The
+                            // matching fix went to the shot form's pain slider earlier and
+                            // stopped there; this one carries the severity a user may show a
+                            // prescriber. outline, not outlineVariant: outlineVariant measures
+                            // 2.70:1, still under the 3:1 a control needs.
+                            colors = SliderDefaults.colors(
+                                inactiveTrackColor = MaterialTheme.colorScheme.outline,
+                            ),
                         )
                     }
                 }
