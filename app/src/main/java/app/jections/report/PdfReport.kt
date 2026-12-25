@@ -222,7 +222,7 @@ class PdfReport internal constructor(
                 val type = data.typesById[typeId]
                 val summary = data.engine.summary(data.events(typeId), nowMs)
                 text(context.getString(R.string.report_levels_current,
-                    fmt.levelShare(summary.currentMg, data.steadyStateMg) ?: fmt.levelApprox(summary.currentMg),
+                    fmt.levelShare(summary.currentMg, data.steadyStateMgFor(typeId)) ?: fmt.levelApprox(summary.currentMg),
                     type?.name.orEmpty()))
                 if (y + chartHeight > pageHeight - margin - 24) newPage()
                 canvas.withTranslation(margin, y) {

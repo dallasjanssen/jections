@@ -98,13 +98,13 @@ fun LevelsScreen(vm: MainViewModel, nav: Nav) {
                         Column(Modifier.weight(1f)) {
                             // A share of where this regimen settles, not milligrams. See
                             // Fmt.levelShare for why the unit was changed.
-                            Text(fmt.levelShare(summary.currentMg, d.steadyStateMg) ?: fmt.levelApprox(summary.currentMg),
+                            Text(fmt.levelShare(summary.currentMg, d.steadyStateMgFor(selectedType)) ?: fmt.levelApprox(summary.currentMg),
                                 style = MaterialTheme.typography.headlineMedium)
                             Text(stringResource(R.string.levels_current), style = MaterialTheme.typography.bodySmall)
                         }
                         summary.peakMg?.let { peak ->
                             Column(Modifier.weight(1f)) {
-                                Text(fmt.levelShare(peak, d.steadyStateMg) ?: fmt.levelApprox(peak),
+                                Text(fmt.levelShare(peak, d.steadyStateMgFor(selectedType)) ?: fmt.levelApprox(peak),
                                     style = MaterialTheme.typography.headlineMedium)
                                 Text(
                                     summary.peakAtEpochMs?.let {
@@ -119,7 +119,7 @@ fun LevelsScreen(vm: MainViewModel, nav: Nav) {
                     // still below, but a reviewer found a user could take the headline and leave
                     // before reaching it.
                     Spacer(Modifier.height(6.dp))
-                    if (d.steadyStateMg != null) {
+                    if (d.steadyStateMgFor(selectedType) != null) {
                         Text(stringResource(R.string.levels_in_body, fmt.levelApprox(summary.currentMg)),
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }

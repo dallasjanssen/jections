@@ -55,11 +55,19 @@ data class TrackerData(
      * Levels are shown as a share of this rather than as a bare milligram figure, so that the
      * number on the screen cannot be read as a dose. See [LevelEngine.steadyStateMeanPerMg].
      */
-    val steadyStateMg: Double? by lazy {
-        val latest = taken.maxByOrNull { it.occurredAtEpochMs } ?: return@lazy null
-        val perMg = engine.steadyStateMeanPerMg(latest.typeId, settings.daysBetweenShots * 24.0)
-            ?: return@lazy null
-        (latest.dosageStrengthMg * perMg).takeIf { it > 0.0 }
+    val steadyStateMg: Double? by lazy { steadyStateMgFor(defaultTypeId) }
+
+    /**
+     * The same reference for one particular medication. The levels screen lets the user switch
+     * between medications, and a share computed against a different molecule's steady state is a
+     * number with no meaning at all -- so the reference is taken from the latest dose *of this
+     * type*, not simply the latest dose.
+     */
+    fun steadyStateMgFor(typeId: String?): Double? {
+        if (typeId == null) return null
+        val latest = taken.lastOrNull { it.typeId == typeId } ?: return null
+        val perMg = engine.steadyStateMeanPerMg(typeId, settings.daysBetweenShots * 24.0) ?: return null
+        return (latest.dosageStrengthMg * perMg).takeIf { it > 0.0 }
     }
 
     /** Most recent recorded weight in kg, or null if none has been entered. */

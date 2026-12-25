@@ -67,6 +67,17 @@ class SteadyStateTest {
     }
 
     @Test
+    fun `each medication has its own reference, so two are never mixed`() {
+        val engine = engine()
+        val tirz = engine.steadyStateMeanPerMg(Catalog.TIRZEPATIDE, 168.0)!!
+        val sema = engine.steadyStateMeanPerMg(Catalog.SEMAGLUTIDE, 168.0)!!
+        // Different molecules settle at different exposures per mg. The levels screen lets the
+        // user switch between them, and dividing one drug's level by another's reference would
+        // produce a percentage of nothing.
+        assertTrue("the two references were indistinguishable", abs(tirz - sema) > tirz * 0.05)
+    }
+
+    @Test
     fun `a nonsensical interval has no reference rather than a wrong one`() {
         val engine = engine()
         assertNull(engine.steadyStateMeanPerMg(Catalog.TIRZEPATIDE, 0.0))

@@ -217,7 +217,7 @@ private fun LevelsCard(d: TrackerData, nav: Nav) {
         // shares a unit with the dose, and a clinician traced the consequence: "11 mg on board,
         // 10 mg dose, so I already have more than a dose in me and I will skip this week." The
         // milligrams stay below, labelled as an amount and marked as not comparable to a dose.
-        Text(fmt.levelShare(summary.currentMg, d.steadyStateMg) ?: fmt.levelApprox(summary.currentMg),
+        Text(fmt.levelShare(summary.currentMg, d.steadyStateMgFor(typeId)) ?: fmt.levelApprox(summary.currentMg),
             style = MaterialTheme.typography.displaySmall, maxLines = 1)
         Text(stringResource(R.string.levels_estimated_now, d.typesById[typeId]?.name.orEmpty()),
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -225,7 +225,7 @@ private fun LevelsCard(d: TrackerData, nav: Nav) {
         // The caveat belongs beside the figure, not under the chart. A clinical reviewer found the
         // number travelled without it: the general disclaimer sat below the fold, so the largest
         // text on the home screen read as a blood measurement.
-        if (d.steadyStateMg != null) {
+        if (d.steadyStateMgFor(typeId) != null) {
             Text(stringResource(R.string.levels_in_body, fmt.levelApprox(summary.currentMg)),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }

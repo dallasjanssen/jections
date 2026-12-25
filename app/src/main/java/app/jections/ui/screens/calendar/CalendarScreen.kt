@@ -308,7 +308,7 @@ private fun DayPanel(date: LocalDate, d: TrackerData, nav: Nav) {
                 val noon = d.engine.levelAt(d.events(typeId), minOf(now, start + 12 * 3_600_000L))
                 Spacer(Modifier.height(8.dp))
                 Text(stringResource(R.string.calendar_level,
-                    fmt.levelShare(noon, d.steadyStateMg) ?: fmt.levelApprox(noon)),
+                    fmt.levelShare(noon, d.steadyStateMgFor(typeId)) ?: fmt.levelApprox(noon)),
                     style = MaterialTheme.typography.bodyMedium)
                 ChartView(spec, stringResource(R.string.levels_chart_description, fmt.levelApprox(noon)), height = 110.dp,
                     describe = { x, y -> fmt.time(x) + " · " + fmt.levelApprox(y) })
