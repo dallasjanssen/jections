@@ -26,7 +26,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Set up JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "17"
@@ -36,8 +36,14 @@ jobs:
 
       # Before anything is signed. A release that ships a failing test is worse than
       # no release, and these are cheap next to the APK build.
+      # Tests on debug, lint on release. The Compose UI tests need the ComponentActivity
+      # that androidx.compose.ui:ui-test-manifest registers, and that is a
+      # debugImplementation dependency -- so testReleaseUnitTest cannot launch an
+      # activity and ten tests fail for a reason that has nothing to do with the code.
+      # lintRelease still runs against the release configuration, which is where the
+      # variant-specific problems actually live.
       - name: Tests and lint
-        run: ./gradlew --no-daemon :app:testReleaseUnitTest :app:lintRelease
+        run: ./gradlew --no-daemon :app:testDebugUnitTest :app:lintRelease
 
       # The keystore never exists as a file in the repo. It is written here, used, and
       # removed in a step that runs even if the build fails.
