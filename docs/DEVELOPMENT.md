@@ -80,5 +80,4 @@ app/src/main/java/app/jections/
 - [`IMPROVEMENTS.md`](IMPROVEMENTS.md): what was improved over the original brief, and why
 - [`BRIEF.md`](BRIEF.md): the original build brief
 - [`LEGACY_IMPORT.md`](LEGACY_IMPORT.md): reading exports from other tracker apps
-- [`PERSONA_REVIEW.md`](PERSONA_REVIEW.md): findings from the persona review
 - [`USER_GUIDE.md`](USER_GUIDE.md): how to use the app

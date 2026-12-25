@@ -19,3 +19,4 @@ app/src/test/resources/legacy-sample.json
 # Internal design notes: kept locally, not published
 docs/DECISIONS.md
 docs/UI_REVIEW.md
+docs/PERSONA_REVIEW.md
