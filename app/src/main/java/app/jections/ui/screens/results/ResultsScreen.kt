@@ -42,6 +42,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -169,8 +170,26 @@ private fun ChartsTab(d: TrackerData, period: Period, nav: Nav) {
                             .map { app.jections.ui.chart.ChartMarker(it.occurredAtEpochMs, parseColor(it.dosageColorHex).toArgb()) } else emptyList(),
                     )
                 }
-                ChartView(spec, stringResource(R.string.results_weight_description, fmt.weight(m.currentKg, s.weightUnit)),
-                    describe = { x, y -> fmt.date(fmt.localDate(x)) + " · " + fmt.number(y, 1) + " " + fmt.weightUnitLabel(s.weightUnit) })
+                // The shape of the line, not just its last value.
+                //
+                // "Weight over time. Currently 222.6 lb." is what the chart's own neighbours
+                // already say; a sighted reader gets the direction, the spread and how much data
+                // there is from the picture, and that was the whole of what the description
+                // omitted. Where it rose from, where it sits now, and how many weigh-ins drew it.
+                ChartView(
+                    spec,
+                    stringResource(
+                        R.string.results_weight_description_full,
+                        fmt.weight(m.startKg, s.weightUnit),
+                        fmt.weight(m.currentKg, s.weightUnit),
+                        fmt.weight(kotlin.math.abs(m.changeKg), s.weightUnit),
+                        stringResource(
+                            if (m.changeKg <= 0) R.string.results_trend_down else R.string.results_trend_up,
+                        ),
+                        weightsInPeriod.size,
+                    ),
+                    describe = { x, y -> fmt.date(fmt.localDate(x)) + " · " + fmt.number(y, 1) + " " + fmt.weightUnitLabel(s.weightUnit) },
+                )
                 Spacer(Modifier.height(12.dp))
                 WeightMetricsGrid(m, d, fmt, period, nav)
             }
@@ -386,19 +405,31 @@ private fun WeightMetricsGrid(m: app.jections.domain.WeightMetrics, d: TrackerDa
                 onClick = { nav.go(Routes.BODY) }))
         }
         if (ResultsMetric.REMAINING !in hidden && m.goalKg != null) {
-            add(Metric(stringResource(R.string.results_remaining), fmt.weightChange(m.remainingKg ?: 0.0, s.weightUnit)))
+            // Unsigned. weightChange prints a sign, which is right for a change and wrong for a
+            // distance still to cover: "+41.8 lb / To goal" reads as having gained 41.8, the
+            // opposite of what it means, on a screen where every other signed figure is a loss.
+            add(Metric(
+                stringResource(R.string.results_remaining),
+                fmt.weight(kotlin.math.abs(m.remainingKg ?: 0.0), s.weightUnit),
+            ))
         }
     }
     // The cell width follows the font setting. Fixed at 140dp, a 200% setting left "Total
     // change / 3M" no room and it was cut to "Total change / 3..." -- the window the figure
     // belongs to, gone from the label that exists to name it. Capped so it still tiles in two
     // columns at ordinary sizes.
-    val cellWidth = 140.dp * LocalDensity.current.fontScale.coerceIn(1f, 1.8f)
+    // The cap was 1.8 while the largest Android setting is 2.0, so the cell under-provisioned by
+    // a tenth at exactly the size it was written for, against maxLines = 1 values.
+    val cellWidth = 140.dp * LocalDensity.current.fontScale.coerceIn(1f, 2f)
     FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         items.forEach { metric ->
             Column(
                 Modifier.width(cellWidth)
-                    .then(if (metric.onClick != null) Modifier.clickable(onClick = metric.onClick) else Modifier),
+                    .then(if (metric.onClick != null) Modifier.clickable(onClick = metric.onClick) else Modifier)
+                    // Read as "222.6 lb, Current" rather than as two stops a swipe apart. A
+                    // clickable cell merged already and the rest did not, so one cell in six
+                    // behaved unlike its neighbours -- worse than either choice on its own.
+                    .semantics(mergeDescendants = true) {},
             ) {
                 Text(metric.value, style = MaterialTheme.typography.titleLarge, maxLines = 1,
                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
@@ -410,8 +441,21 @@ private fun WeightMetricsGrid(m: app.jections.domain.WeightMetrics, d: TrackerDa
     m.goalProgress?.let { p ->
         Spacer(Modifier.height(12.dp))
         LinearProgressIndicator(progress = { p.toFloat() }, modifier = Modifier.fillMaxWidth())
-        Text(stringResource(R.string.results_goal_progress, fmt.percent(p * 100), fmt.weight(m.goalKg!!, s.weightUnit)),
-            style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp))
+        // The period is named, because this figure is measured from the window's first weigh-in
+        // and not from the user's own starting weight. The same goal read 8% on 1M and 36.7% on
+        // All, both of them worded "of the way to 101 kg", with nothing on the line to say which
+        // question was being answered -- and the smaller number is the one shown by default.
+        Text(
+            if (period == Period.ALL) {
+                stringResource(R.string.results_goal_progress, fmt.percent(p * 100), fmt.weight(m.goalKg!!, s.weightUnit))
+            } else {
+                stringResource(
+                    R.string.results_goal_progress_period, fmt.percent(p * 100),
+                    fmt.weight(m.goalKg!!, s.weightUnit), stringResource(period.labelRes),
+                )
+            },
+            style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp),
+        )
     }
     // Named for what it is. Over a window this is the first weigh-in inside the window, which
     // is only the user's actual start when the window is All.
@@ -560,7 +604,7 @@ private fun StatsTable(stats: List<GroupStats>, d: TrackerData, showSeverity: Bo
             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(20.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 cells.forEach { cell ->
-                    Column {
+                    Column(Modifier.semantics(mergeDescendants = true) {}) {
                         Text(cell.label, style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                         // A note is set in the label's weight and colour, so a row of figures is

@@ -38,7 +38,10 @@ import androidx.glance.layout.padding
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
+import android.content.Intent
 import app.jections.MainActivity
+import app.jections.domain.ShotSchedule
+import java.time.ZoneId
 import app.jections.R
 import app.jections.container
 import app.jections.core.LevelCharts
@@ -232,12 +235,41 @@ private fun renderChart(
 val shotIdKey = ActionParameters.Key<Long>("shotId")
 val destinationKey = ActionParameters.Key<String>("destination")
 
-/** Marks the planned shot taken straight from the widget. */
+/**
+ * Marks the planned shot taken straight from the widget -- unless a dose is already recorded for
+ * today, in which case it opens the shot instead of writing one.
+ *
+ * A widget button is the only logging path with no screen in front of it: a tap through a pocket
+ * writes a dose with nothing shown and nothing to confirm. Everywhere else the app can state what
+ * is already on the record and let the person decide; here it cannot, so when there is something
+ * worth saying it declines to act silently and hands over to the screen that can say it.
+ */
 class MarkTakenAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
         val shotId = parameters[shotIdKey] ?: return
-        context.container.shots.markTaken(shotId)
-        context.container.reminders.reschedule()
+        val container = context.container
+        val shot = container.shots.byId(shotId)
+        val clash = shot?.let {
+            ShotSchedule.sameDayDose(
+                shots = container.shots.all(),
+                occurredAtMs = System.currentTimeMillis(),
+                zone = ZoneId.systemDefault(),
+                medicationId = it.medicationId,
+                excludingShotId = shotId,
+            )
+        }
+        if (clash != null) {
+            context.startActivity(
+                Intent(context, MainActivity::class.java).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    putExtra(MainActivity.EXTRA_DESTINATION, MainActivity.DEST_LOG_SHOT)
+                    putExtra(MainActivity.EXTRA_SHOT_ID, shotId)
+                },
+            )
+            return
+        }
+        container.shots.markTaken(shotId)
+        container.reminders.reschedule()
         WidgetUpdater.updateAll(context)
     }
 }

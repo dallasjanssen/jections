@@ -70,6 +70,14 @@ data class UserSettings(
     val preferredDoseMg: Double? = null,
     /** When the last restore/import finished, and a plain-text copy of its result for the Data screen. */
     val lastImportAtMs: Long? = null,
+    /**
+     * When a full backup was last written.
+     *
+     * The app tracked when data last came in and not when it last went out, while telling people
+     * on the same screen to export regularly. Nothing here reminds or schedules -- the point is
+     * only that the screen asking for the habit can say how long it has been.
+     */
+    val lastExportAtMs: Long? = null,
     val lastImportText: String = "",
 ) {
     /** Summary sections in display order, including sections added in later versions. */

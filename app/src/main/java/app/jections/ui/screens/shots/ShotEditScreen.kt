@@ -53,6 +53,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -63,6 +66,7 @@ import app.jections.ui.components.ColorDot
 import app.jections.ui.components.ConfirmDialog
 import app.jections.ui.components.ContentColumn
 import app.jections.domain.Reconstitution
+import app.jections.domain.ShotSchedule
 import app.jections.domain.Vials
 import app.jections.domain.Validators
 import app.jections.ui.components.InfoNote
@@ -143,7 +147,37 @@ fun ShotEditScreen(shotId: Long?, planned: Boolean, copyFrom: Long?, initialDate
                     // best sentence in the app and said they would never have seen it. A guard
                     // that fires after the decision it guards is decoration. It is also the
                     // control it asks you to change, so this is where it belongs.
-                    if (f.wasTaken && f.id == 0L) {
+                    // A dose already on this day comes first, and outranks the schedule note.
+                    //
+                    // A carer reading this screen put it exactly: the app had the morning's shot on
+                    // record, and on the form five hours later it chose to talk about the calendar.
+                    // Giving a second dose because nobody could tell whether the first had been
+                    // given is the commonest way a weekly injection goes wrong in a house where
+                    // more than one person helps, and it is the one error the app can answer from
+                    // what it already holds.
+                    //
+                    // Stated, not refused. Two doses in a day are sometimes right, and the app is
+                    // in no position to know which day this is.
+                    val sameDay = remember(d, f.date, f.time, f.medicationId, f.id, f.wasTaken) {
+                        if (!f.wasTaken) null else ShotSchedule.sameDayDose(
+                            shots = d.shots,
+                            occurredAtMs = f.date.atTime(f.time).atZone(ZoneId.systemDefault())
+                                .toInstant().toEpochMilli(),
+                            zone = ZoneId.systemDefault(),
+                            medicationId = f.medicationId,
+                            excludingShotId = f.id.takeIf { it != 0L },
+                        )
+                    }
+                    if (sameDay != null) {
+                        Spacer(Modifier.height(8.dp))
+                        WarnNote(stringResource(
+                            R.string.shot_same_day,
+                            fmt.dose(sameDay.dosageStrengthMg),
+                            sameDay.medicationName,
+                            fmt.time(sameDay.occurredAtEpochMs),
+                        ))
+                    }
+                    if (f.wasTaken && f.id == 0L && sameDay == null) {
                         val dueDate = remember(d) {
                             d.nextShot(System.currentTimeMillis())?.dueAtEpochMs
                                 ?.let { Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()).toLocalDate() }
@@ -406,7 +440,19 @@ fun ShotEditScreen(shotId: Long?, planned: Boolean, copyFrom: Long?, initialDate
                         // The label said which, but the control is what is looked at. Muted
                         // until a value exists, it reads as not yet answered.
                         val unset = f.painLevel == null
+                        // The same distinction, for a screen reader. The visual fix above stops at
+                        // the pixel layer: the slider's value is 0 whether or not a nought was
+                        // recorded, so TalkBack announced the two states identically and the one
+                        // ambiguity the muted colours exist to resolve stayed unresolved for
+                        // anyone not looking at them.
+                        val painName = stringResource(R.string.field_pain)
+                        val painState = if (unset) stringResource(R.string.shot_pain_unset)
+                        else stringResource(R.string.shot_pain_state, f.painLevel ?: 0)
                         Slider(
+                            modifier = Modifier.semantics {
+                                contentDescription = painName
+                                stateDescription = painState
+                            },
                             value = (f.painLevel ?: 0).toFloat(),
                             onValueChange = { v -> vm.update { it.copy(painLevel = v.toInt()) } },
                             valueRange = 0f..10f, steps = 9,

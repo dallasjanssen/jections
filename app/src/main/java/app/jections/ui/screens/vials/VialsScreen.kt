@@ -120,13 +120,15 @@ private fun VialRow(status: Vials.Status, onClick: () -> Unit) {
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
-                // Clamped at zero here only: an over-drawn vial says so in its own banner below,
-                // and "-0.5 ml left" is not a sentence about the world.
+                // Clamped at zero here only. A vial holds no negative volume, so "-0.5 ml left"
+                // is not a sentence about the world -- but the size of the discrepancy is the one
+                // figure that says whether this is a rounding artefact or a missed entry, so the
+                // banner below carries it rather than the domain's sign being thrown away.
                 stringResource(R.string.vial_remaining, fmt.number(status.remainingMl.coerceAtLeast(0.0), 2)),
                 style = MaterialTheme.typography.bodyMedium,
             )
             Text(
-                stringResource(R.string.vial_remaining_units, fmt.number((status.remainingUnits).coerceAtLeast(0.0), 0)),
+                stringResource(R.string.vial_remaining_units, fmt.number(status.remainingUnits.coerceAtLeast(0.0), 0)),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -139,8 +141,14 @@ private fun VialRow(status: Vials.Status, onClick: () -> Unit) {
             )
         }
 
+        // The countdown is about medication going off, so an empty vial has nothing to count.
+        //
+        // A vial drawn down to nothing was still being given a red "Discard today", which attaches
+        // urgency to an act nobody needs reminding of: the thing is empty, it goes in the bin, and
+        // "Empty" is already on the row saying so. Red is the app's strongest signal and it was
+        // spending it on the one case where no dose is at stake.
         val days = status.daysUntilDiscard
-        if (days != null && !v.archived) {
+        if (days != null && !v.archived && status.remainingMl > 0.0) {
             Spacer(Modifier.height(4.dp))
             when {
                 days < 0 -> {
@@ -164,9 +172,15 @@ private fun VialRow(status: Vials.Status, onClick: () -> Unit) {
             }
         }
 
-        if (status.isOverdrawn) {
+        // Not shown on a vial already put away: a finished vial is in the bin, the figure cannot
+        // be acted on, and a red block on a record nobody can change reads as an accusation.
+        if (status.isOverdrawn && !status.vial.archived) {
             Spacer(Modifier.height(8.dp))
-            WarnNote(stringResource(R.string.vial_overdrawn))
+            WarnNote(stringResource(
+                R.string.vial_overdrawn,
+                fmt.number(-status.remainingMl, 2),
+                fmt.number(-status.remainingUnits, 0),
+            ))
         }
     }
 }

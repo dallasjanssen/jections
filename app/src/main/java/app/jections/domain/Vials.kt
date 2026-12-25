@@ -196,9 +196,35 @@ object Vials {
         val usable = vials.filter { !it.archived && it.concentrationMgPerMl > 0.0 }
         if (usable.isEmpty()) return null
         // An exact match anywhere means the typed figure is one the user already keeps, so there
-        // is nothing to query even if their other vials differ.
+        // is nothing to query even if their other vials differ. Someone holding two strengths who
+        // picks up the wrong one types a strength they genuinely keep, and no check on a typed
+        // number can see that -- see [strengthsOnHand], which states the choice instead.
         if (usable.any { closeEnough(it.concentrationMgPerMl, typedMgPerMl) }) return null
         return usable.maxByOrNull { it.openedAtEpochMs ?: it.createdAtEpochMs }
+    }
+
+    /**
+     * The distinct concentrations the user has unarchived vials at, when there is more than one.
+     *
+     * [concentrationMismatch] catches a strength unlike anything on hand. It cannot catch the
+     * likelier accident in the same household: two strengths in the fridge and the wrong one in
+     * your hand. The typed figure is then a strength they really do keep, so every check on that
+     * number passes, and the calculator returns a correct answer to the wrong question.
+     *
+     * Nothing here can tell which vial someone is holding. What the app can do is stop presenting
+     * one strength as though it were the only one, so the figure is read as the answer for a
+     * particular vial rather than the answer.
+     *
+     * Empty when they keep a single strength, which is the ordinary case and needs no remark.
+     */
+    fun strengthsOnHand(vials: List<VialEntity>): List<Double> {
+        val distinct = vials.asSequence()
+            .filter { !it.archived && it.concentrationMgPerMl > 0.0 }
+            .map { it.concentrationMgPerMl }
+            .distinct()
+            .sorted()
+            .toList()
+        return if (distinct.size > 1) distinct else emptyList()
     }
 
     /** Within a tenth of a per cent, which is far tighter than anyone types. */

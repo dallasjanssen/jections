@@ -71,7 +71,10 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
@@ -172,7 +175,12 @@ fun SectionCard(
         Column(Modifier.padding(12.dp)) {
             if (title != null || trailing != null) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (title != null) Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                    if (title != null) {
+                        Text(
+                            title, style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.weight(1f).semantics { heading() },
+                        )
+                    }
                     trailing?.invoke()
                 }
                 Spacer(Modifier.padding(top = 6.dp))
@@ -317,7 +325,12 @@ fun SectionHeader(text: String, horizontalPadding: Dp = 16.dp) {
         text,
         style = MaterialTheme.typography.labelLarge,
         color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(start = horizontalPadding, end = horizontalPadding, top = 20.dp, bottom = 4.dp),
+        modifier = Modifier
+            .padding(start = horizontalPadding, end = horizontalPadding, top = 20.dp, bottom = 4.dp)
+            // Marked as a heading so a screen reader can jump between sections. Without it the
+            // Summary and Results screens are a single linear swipe through sixty-odd nodes, and
+            // TalkBack's heading control does nothing at all.
+            .semantics { heading() },
     )
 }
 
@@ -336,11 +349,17 @@ fun SelectableChip(
     leadingIcon: @Composable (() -> Unit)? = null,
     label: @Composable () -> Unit,
 ) {
+    // Material fixes a chip at 32dp whatever the text setting, so at 200% the label is clipped
+    // through the middle of the glyphs rather than being shortened: the site chips on the shot
+    // form read "Abdome", "Left thi". The height follows the font scale, which keeps the chip a
+    // chip at ordinary sizes and lets the word finish at large ones. Capped at 2.0, the largest
+    // setting Android offers.
+    val scale = LocalDensity.current.fontScale.coerceIn(1f, 2f)
     FilterChip(
         selected = selected,
         onClick = onClick,
         label = label,
-        modifier = modifier,
+        modifier = modifier.height(FilterChipDefaults.Height * scale),
         enabled = enabled,
         colors = colors,
         leadingIcon = leadingIcon,
@@ -475,11 +494,21 @@ fun WarnNote(text: String, modifier: Modifier = Modifier) {
     Row(
         modifier.fillMaxWidth()
             .background(MaterialTheme.colorScheme.errorContainer, RoundedCornerShape(12.dp))
-            .padding(12.dp),
+            .padding(12.dp)
+            // Announced when it appears or changes, rather than waiting to be swiped onto.
+            //
+            // These banners carry the safety content: a draw that will not fit a syringe, a vial
+            // that disagrees with what was typed, a dose already given today. They appear and
+            // disappear as fields are edited, and a sighted reader catches that in peripheral
+            // vision. Without a live region a screen-reader user editing a field is told nothing
+            // at all, and reaches the warning only by swiping past the number it contradicts.
+            .semantics { liveRegion = LiveRegionMode.Polite },
     ) {
         Icon(Icons.Outlined.Warning, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onErrorContainer)
         Spacer(Modifier.width(10.dp))
-        Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onErrorContainer)
+        // bodyMedium, not bodySmall: the sentence saying a figure may be wrong was the smallest
+        // text in a card whose headline figure is 24sp.
+        Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onErrorContainer)
     }
 }
 

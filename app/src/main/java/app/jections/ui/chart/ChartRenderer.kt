@@ -106,7 +106,14 @@ object ChartRenderer {
             maxOf(textPaint.measureText(spec.formatY(yMin)), textPaint.measureText(spec.formatY(yMax))) + 8 * d
         } else 2 * d
         val bottom = if (spec.showAxes) height - (style.textSizeSp + 10) * d else height - 4 * d
-        return Layout(RectF(labelWidth, 8 * d, width - 6 * d, bottom), yMin, yMax, spec.xStart, spec.xEnd)
+        // Room above the top gridline for the y-axis unit, when there is one.
+        //
+        // The unit is drawn in the gutter at a baseline one text-height from the top of the
+        // canvas, while the topmost tick label sits at the top gridline. At a fixed 8dp inset the
+        // two were superimposed -- "mg" printed over "15" on the Summary chart, both unreadable,
+        // at the default font size and worse at every step up from it.
+        val top = if (spec.showAxes && spec.yUnit != null) textPaint.textSize + 6 * d else 8 * d
+        return Layout(RectF(labelWidth, top, width - 6 * d, bottom), yMin, yMax, spec.xStart, spec.xEnd)
     }
 
     fun draw(canvas: Canvas, spec: ChartSpec, width: Float, height: Float, style: ChartStyle, highlightX: Long? = null): Layout {

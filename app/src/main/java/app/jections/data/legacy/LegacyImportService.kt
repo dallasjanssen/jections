@@ -224,6 +224,17 @@ class LegacyImportService(
                 val proteinG = LegacyUnits.grams(day.protein)?.takeIf { it.isFinite() && it >= 0 }
                 val waterMl = LegacyUnits.millilitres(day.water)?.takeIf { it.isFinite() && it >= 0 }
 
+                // A measure present in the file but unreadable -- a unit this app does not know,
+                // or none stated -- is dropped rather than guessed at, which is right, and until
+                // now was dropped in silence, which was not. The documentation said these were
+                // "skipped and counted" and nothing counted them, so a file using a unit outside
+                // the known set would lose every weight in it and report a clean import. The
+                // counter is what makes the refusal to guess honest instead of merely safe.
+                countDropped(unmapped, DROPPED_WEIGHT, day.weight, weightKg)
+                countDropped(unmapped, DROPPED_CALORIES, day.calories, caloriesKcal)
+                countDropped(unmapped, DROPPED_PROTEIN, day.protein, proteinG)
+                countDropped(unmapped, DROPPED_WATER, day.water, waterMl)
+
                 // Carbs and fibre are plain numbers with no unit stated, unlike the measures above.
                 // Grams is the only reading consistent with the calorie and protein figures beside
                 // them, and with their range; see docs/LEGACY_IMPORT.md.
@@ -301,4 +312,28 @@ class LegacyImportService(
     private companion object {
         val HEX = Regex("^#[0-9A-Fa-f]{6}$")
     }
+}
+
+/** Names the dropped-measure counters appear under in the import report. */
+private const val DROPPED_WEIGHT = "Weight (unit not recognised)"
+private const val DROPPED_CALORIES = "Calories (unit not recognised)"
+private const val DROPPED_PROTEIN = "Protein (unit not recognised)"
+private const val DROPPED_WATER = "Water (unit not recognised)"
+
+/**
+ * Counts a measure that the file supplied and this app could not read.
+ *
+ * Present-but-unreadable is the case worth reporting: a measure simply absent from the file is not
+ * a loss, and a measure converted is not either. Only the middle case -- there in the export,
+ * refused here because its unit could not be trusted -- leaves a hole the user would otherwise
+ * find months later in a chart.
+ */
+private fun countDropped(
+    into: MutableMap<String, Int>,
+    name: String,
+    source: LegacyMeasure?,
+    converted: Double?,
+) {
+    if (source?.value == null || converted != null) return
+    into[name] = (into[name] ?: 0) + 1
 }

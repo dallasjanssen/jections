@@ -85,7 +85,16 @@ fun SettingsScreen(vm: MainViewModel, nav: Nav) {
                 SettingsRow(stringResource(R.string.settings_summary), null, Icons.Outlined.Dashboard) { nav.go(Routes.SUMMARY_SETTINGS) }
                 SettingsRow(stringResource(R.string.settings_results), null, Icons.Outlined.Insights) { nav.go(Routes.RESULTS_SETTINGS) }
                 SettingsRow(stringResource(R.string.settings_widgets), null, Icons.Outlined.Widgets) { nav.go(Routes.WIDGETS) }
-                SettingsRow(stringResource(R.string.settings_health), null, Icons.Outlined.FavoriteBorder) { nav.go(Routes.HEALTH) }
+                // The only row on this screen with no subtitle, and the one whose name says
+                // least: "Health Connect" is Android's term for the thing, not a description of
+                // what tapping it does, and a reader who has not met it cannot tell whether it
+                // sends their data somewhere. It reads weights in, one direction, and nothing
+                // leaves -- which is worth saying before the tap rather than after it.
+                SettingsRow(
+                    stringResource(R.string.settings_health),
+                    stringResource(R.string.settings_health_help),
+                    Icons.Outlined.FavoriteBorder,
+                ) { nav.go(Routes.HEALTH) }
 
                 SectionHeader(stringResource(R.string.settings_group_data))
                 SettingsRow(stringResource(R.string.settings_data), stringResource(R.string.settings_data_summary), Icons.Outlined.Storage) { nav.go(Routes.DATA) }

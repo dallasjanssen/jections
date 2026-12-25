@@ -27,6 +27,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import app.jections.data.db.ShotEntity
+import app.jections.domain.ShotSchedule
+import app.jections.ui.components.ConfirmDialog
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -56,7 +59,9 @@ import app.jections.ui.nav.Nav
 import app.jections.ui.nav.Routes
 import app.jections.ui.rememberFmt
 import app.jections.ui.screens.shots.ShotRow
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
 
 @Composable
 fun SummaryScreen(vm: MainViewModel, nav: Nav) {
@@ -135,6 +140,35 @@ private fun TodayCard(d: TrackerData, vm: MainViewModel, nav: Nav) {
     val rec = d.recordsByDate[today.toString()]
     val effects = d.effectsByDate[today.toString()].orEmpty()
     SectionCard(stringResource(R.string.summary_today), onClick = { nav.go(Routes.day(today)) }) {
+        // Whether today's shot has been given, first, above the weight.
+        //
+        // A carer managing someone else's injections read this card and said the one thing it
+        // omitted was the only thing he opens the app for. The card is headed "Today" and the
+        // answer was four screens down under Recent shots, in the same grey as every other row,
+        // with nothing marking it as today's. "Next shot, in 3 days" is not the same question and
+        // reads forward past the hours that matter.
+        val givenToday = remember(d) {
+            d.shots.filter {
+                it.wasTaken &&
+                    Instant.ofEpochMilli(it.occurredAtEpochMs).atZone(ZoneId.systemDefault())
+                        .toLocalDate() == today
+            }.sortedBy { it.occurredAtEpochMs }
+        }
+        Text(
+            when (givenToday.size) {
+                0 -> stringResource(R.string.summary_today_no_shot)
+                1 -> stringResource(
+                    R.string.summary_today_shot,
+                    fmt.dose(givenToday[0].dosageStrengthMg), givenToday[0].medicationName,
+                    fmt.time(givenToday[0].occurredAtEpochMs),
+                )
+                else -> stringResource(R.string.summary_today_shots, givenToday.size)
+            },
+            style = MaterialTheme.typography.bodyLarge,
+            color = if (givenToday.isEmpty()) MaterialTheme.colorScheme.onSurfaceVariant
+            else MaterialTheme.colorScheme.onSurface,
+        )
+        Spacer(Modifier.height(8.dp))
         if (rec?.weightKg != null) {
             Text(stringResource(R.string.summary_today_weight, fmt.weight(rec.weightKg, d.settings.weightUnit)),
                 style = MaterialTheme.typography.bodyLarge)
@@ -173,6 +207,23 @@ private fun NextShotCard(d: TrackerData, vm: MainViewModel, nav: Nav) {
         DueState.SHOT_DAY -> MaterialTheme.colorScheme.primary
         DueState.UPCOMING -> MaterialTheme.colorScheme.onSurface
     }
+    // The most prominent of the one-tap logging paths, and the one most likely to be tapped
+    // twice: it is a filled button on the home screen, and its label does not change once the
+    // dose is recorded.
+    var pendingTake by remember { mutableStateOf<ShotEntity?>(null) }
+    pendingTake?.let { clash ->
+        ConfirmDialog(
+            title = stringResource(R.string.shot_same_day_confirm_title),
+            text = stringResource(
+                R.string.shot_same_day_confirm_body,
+                fmt.dose(clash.dosageStrengthMg), clash.medicationName, fmt.time(clash.occurredAtEpochMs),
+            ),
+            confirmLabel = stringResource(R.string.action_mark_taken),
+            onConfirm = { planned?.let { vm.markTaken(it.id) }; pendingTake = null },
+            onDismiss = { pendingTake = null },
+            destructive = false,
+        )
+    }
     SectionCard(null) {
         Text(fmt.dueHeadline(next), style = MaterialTheme.typography.headlineSmall, color = color)
         Text(fmt.dueDetail(next, now), style = MaterialTheme.typography.bodyLarge)
@@ -184,8 +235,19 @@ private fun NextShotCard(d: TrackerData, vm: MainViewModel, nav: Nav) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (planned != null) {
                 Button(onClick = {
-                    if (d.settings.haptics) haptics.performHapticFeedback(HapticFeedbackType.Confirm)
-                    vm.markTaken(planned.id)
+                    val clash = ShotSchedule.sameDayDose(
+                        shots = d.shots,
+                        occurredAtMs = System.currentTimeMillis(),
+                        zone = ZoneId.systemDefault(),
+                        medicationId = planned.medicationId,
+                        excludingShotId = planned.id,
+                    )
+                    if (clash != null) {
+                        pendingTake = clash
+                    } else {
+                        if (d.settings.haptics) haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+                        vm.markTaken(planned.id)
+                    }
                 }) { Text(stringResource(R.string.action_mark_taken)) }
                 OutlinedButton(onClick = { nav.go(Routes.editShot(planned.id)) }) { Text(stringResource(R.string.action_edit)) }
             } else {

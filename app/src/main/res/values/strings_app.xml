@@ -148,6 +148,9 @@
     <string name="results_details">Details</string>
     <string name="results_weight">Weight</string>
     <string name="results_weight_description">Weight over time. Currently %1$s.</string>
+    <string name="results_weight_description_full">Weight over time, from %1$s to %2$s: %4$s by %3$s across %5$d weigh-ins.</string>
+    <string name="results_trend_down">down</string>
+    <string name="results_trend_up">up</string>
     <string name="results_current">Current</string>
     <string name="results_total_change">Total change</string>
     <string name="results_total_change_scoped">Total change · %1$s</string>
@@ -158,6 +161,7 @@
     <string name="results_bmi">BMI</string>
     <string name="results_remaining">To goal</string>
     <string name="results_goal_progress">%1$s of the way to %2$s</string>
+    <string name="results_goal_progress_period">%1$s of the way to %2$s, measured over %3$s</string>
     <string name="results_start">Start: %1$s on %2$s</string>
     <string name="results_start_scoped">First in this period: %1$s on %2$s</string>
     <string name="results_calories">Calories</string>
@@ -452,7 +456,7 @@
     <string name="data_import_replace_confirm_body">This deletes every shot, day entry, setting and custom item currently on this device before restoring the backup. It can\'t be undone.</string>
     <string name="data_import_summary_title">Restore finished</string>
     <string name="data_last_import">Last import: %1$s</string>
-    <string name="data_import_counts">%1$s: %2$d added, %3$d already there, %4$d skipped</string>
+    <string name="data_import_counts">%1$s: %2$d added, %3$d already there, %4$d couldn\'t be imported</string>
     <string name="data_days">Day entries</string>
     <string name="data_counts">On this device: %1$d shots, %2$d day entries, %3$d side-effect records</string>
     <string name="data_import_empty">That file is empty.</string>
@@ -634,7 +638,7 @@
          prescription states milligrams, and the syringe is marked in insulin units. -->
     <string name="syringe_title">Syringe units</string>
     <string name="syringe_short_title">Syringe</string>
-    <string name="syringe_intro">Converts a dose you have already been prescribed into the units marked on an insulin syringe. It does not decide a dose.</string>
+    <string name="syringe_intro">Converts a dose you have already been prescribed into the units marked on an insulin syringe. It does not decide a dose. You only need it if you draw from a vial — a pen is already marked in milligrams.</string>
     <string name="syringe_strength_section">Vial strength</string>
     <string name="syringe_mode_label">Label says mg/ml</string>
     <string name="syringe_mode_reconstitute">Work it out from the vial</string>
@@ -661,6 +665,18 @@
     <string name="syringe_adv_rounding_wide">Rounding to the nearest mark changes this dose by %s. Ask your prescriber how to give it rather than deciding the rounding yourself.</string>
     <string name="syringe_mg_per_ml">mg/ml</string>
     <string name="syringe_check_label">Always check the figure against the vial label and your prescription. If the two disagree, do not draw.</string>
+    <string name="data_last_export_never">No backup exported yet.</string>
+    <string name="data_last_export_today">Last backup exported today.</string>
+    <string name="syringe_multiple_strengths">You keep vials at %1$s mg/ml. This answer is for %2$s mg/ml — check the label on the vial in your hand.</string>
+    <string name="shot_pain_unset">Not recorded</string>
+    <string name="shot_pain_state">%1$d out of 10</string>
+    <string name="summary_today_shot">%1$s %2$s given at %3$s</string>
+    <string name="summary_today_shots">%1$d shots recorded today</string>
+    <string name="summary_today_no_shot">No shot recorded today</string>
+    <string name="shot_same_day">A %1$s %2$s shot is already recorded today at %3$s. Two doses in one day can be right — a split dose, or one being re-entered — so check before you save.</string>
+    <string name="shot_same_day_confirm_title">Log a second dose today?</string>
+    <string name="shot_same_day_confirm_body">%1$s %2$s is already recorded today at %3$s. Logging this adds a second dose to the same day.</string>
+    <string name="shot_log_again_desc">Log again: %1$s %2$s from %3$s</string>
     <string name="shot_dose_change">Your last recorded dose was %1$s. This one is %2$s, a bigger change than a usual titration step. If your prescriber made that change, carry on; if not, check the dose before you draw.</string>
     <string name="syringe_conc_mismatch">A vial you have saved (%1$s) is %2$s mg/ml. You have typed %3$s mg/ml. If the vial in your hand is the saved one, check which figure is right before you draw.</string>
     <string name="settings_syringe">Syringe units</string>
@@ -678,6 +694,10 @@
     <string name="vial_new_title">New vial</string>
     <string name="vial_edit_title">Edit vial</string>
     <string name="vial_label">Name</string>
+    <string name="settings_health_help">Bring weights in from your scale or another app. Nothing is sent out.</string>
+    <string name="vial_label_optional">Name (optional)</string>
+    <string name="vial_label_generated">%1$s mg/ml, opened %2$s</string>
+    <string name="vial_label_will_be">Leave this empty and it will be called \"%1$s\".</string>
     <string name="vial_label_hint">Something you will recognise, like \"10 mg, opened 3 Dec\".</string>
     <string name="vial_medication">Medication</string>
     <string name="vial_medication_none">Not linked to a medication</string>
@@ -714,7 +734,7 @@
     </plurals>
     <string name="vial_badge_empty">Empty</string>
     <string name="vial_badge_archived">Finished</string>
-    <string name="vial_overdrawn">More has been drawn from this vial than it held. Check the shots assigned to it, or the volume recorded above.</string>
+    <string name="vial_overdrawn">The shots assigned to this vial come to %1$s ml more than it held — about %2$s units. Check those shots, or the volume recorded above.</string>
     <string name="vial_archive">Mark as finished</string>
     <string name="vial_unarchive">Back in use</string>
     <string name="vial_delete_title">Delete this vial?</string>
@@ -731,4 +751,8 @@
     <string name="shot_vial_add">Add a vial</string>
     <string name="shot_vial_not_enough">This vial has about %1$s ml left, less than this dose needs.</string>
     <string name="shot_vial_expired">This vial is past its discard date.</string>
+    <plurals name="data_last_export">
+        <item quantity="one">Last backup exported %1$d day ago.</item>
+        <item quantity="other">Last backup exported %1$d days ago.</item>
+    </plurals>
 </resources>

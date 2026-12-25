@@ -115,7 +115,7 @@ reschedules the alarm and refreshes widgets — so an import of 200 shots causes
 
 ## File formats
 
-### JSON backup (`schemaVersion` 1)
+### JSON backup (`schemaVersion` 2)
 
 `data/backup/BackupModels.kt` defines DTOs that are intentionally **not** the Room entities, so the
 database can evolve without silently changing the file format. Units are the storage units; dates
@@ -124,7 +124,7 @@ are ISO local dates; timestamps are epoch milliseconds UTC.
 ```jsonc
 {
   "format": "jections-backup",
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "exportedAt": "2026-12-23T18:00:00Z",
   "appVersion": "1.0.0",
   "settings": { … }, "reminder": { … },
@@ -136,9 +136,14 @@ are ISO local dates; timestamps are epoch milliseconds UTC.
 }
 ```
 
-Fields added after `schemaVersion` 1 shipped all carry defaults, so an older file still parses and a
-newer file still opens in an older build. A shot restored from a pre-vial file has no vial and no
-concentration rather than a fabricated zero.
+Fields added since shipping all carry defaults, so a version 1 file still restores here in full: a
+file written before vials existed is missing nothing, and a shot restored from one has no vial and
+no concentration rather than a fabricated zero.
+
+The version was raised to 2 when vials were added, for the other direction. At version 1 a build
+predating vials would have read a file containing them as its own format, ignored the array it did
+not know, and reported a complete restore with every vial gone. It now refuses the file and names
+the version. A refusal is the worse experience and the better outcome.
 
 Import has two modes. **Merge** keeps everything local and adds what is missing: medications, sites
 and side effects match on name (case-insensitive); vials match on label + open date; shots match on
@@ -153,7 +158,7 @@ transaction; settings are written only after it commits, since DataStore cannot 
 Two files, RFC 4180 quoting, CRLF, UTF-8, values in storage units.
 
 - `shots`: `id, occurred_at_utc, occurred_at_local, time_zone, status, medication, medication_type, dose_mg, injection_site, pain_0_10, notes`
-- `daily`: `date, weight_kg, calories_kcal, protein_g, carbs_g, fiber_g, water_ml, side_effects,
+- `daily`: `date, weight_kg, calories_kcal, protein_g, fat_g, carbs_g, fiber_g, water_ml, side_effects,
   notes` where side effects are `Name:severity` pairs joined with `"; "`.
 
 Fields beginning `=`, `+`, `-` or `@` that are not numbers are prefixed with an apostrophe, so a note

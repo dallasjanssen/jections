@@ -16,7 +16,10 @@ object CsvExporter {
         "dose_mg", "injection_site", "pain_0_10", "notes",
     )
     val DAY_HEADER = listOf(
-        "date", "weight_kg", "calories_kcal", "protein_g", "carbs_g", "fiber_g", "water_ml",
+        // fat_g sits between protein and carbs, matching the order the day form collects them.
+        // It was missing here while present in the entity and in the JSON backup, so anyone who
+        // logged fat and exported CSV lost that column with nothing said.
+        "date", "weight_kg", "calories_kcal", "protein_g", "fat_g", "carbs_g", "fiber_g", "water_ml",
         "side_effects", "notes",
     )
 
@@ -40,7 +43,8 @@ object CsvExporter {
         records.sortedBy { it.date }.forEach { r ->
             appendRow(listOf(
                 r.date, r.weightKg?.let(::num).orEmpty(), r.caloriesKcal?.let(::num).orEmpty(),
-                r.proteinG?.let(::num).orEmpty(), r.carbsG?.let(::num).orEmpty(), r.fiberG?.let(::num).orEmpty(), r.waterMl?.let(::num).orEmpty(),
+                r.proteinG?.let(::num).orEmpty(), r.fatG?.let(::num).orEmpty(),
+                r.carbsG?.let(::num).orEmpty(), r.fiberG?.let(::num).orEmpty(), r.waterMl?.let(::num).orEmpty(),
                 byDate[r.date].orEmpty().joinToString("; ") { "${it.name}:${it.severity}" }, r.notes,
             ))
         }

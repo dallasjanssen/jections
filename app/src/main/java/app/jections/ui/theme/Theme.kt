@@ -89,7 +89,12 @@ fun schemeFor(seed: Color, dark: Boolean): ColorScheme = if (!dark) {
         // Chip borders are drawn in this, and at #BEC9C7 they measured about 1.5:1 -- the only
         // thing marking an unselected chip as a control at all. Text-field outlines on the same
         // screen were 6-8:1, so the app was already inconsistent with itself.
-        outlineVariant = Color(0xFF8E9B99),
+        //
+        // Raised again, from #8E9B99: that measured 2.70:1 on this surface, which is better than
+        // 1.5 and still under the 3:1 that WCAG asks of a control's boundary. The border is the
+        // whole of what marks an unselected chip, and these cards are clickable, so it is a
+        // control boundary rather than decoration. #7E8B89 measures 3.32:1.
+        outlineVariant = Color(0xFF7E8B89),
         error = Color(0xFFB3261E),
         errorContainer = Color(0xFFF9DEDC),
         onErrorContainer = Color(0xFF410E0B),
@@ -180,9 +185,63 @@ fun JectionsTheme(mode: ThemeMode, accent: Accent, content: @Composable () -> Un
     }
     val context = LocalContext.current
     val scheme = if (accent == Accent.SYSTEM && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+        // The contrast floor is re-applied over the wallpaper palette.
+        //
+        // Every outlineVariant fix in this file lands on the hand-built schemes and on nothing
+        // else: picking System hands the whole palette to Android, including the token that draws
+        // an unselected chip's only boundary. The wallpaper decides it, and the wallpaper has not
+        // been asked to clear 3:1. A user who leaves the default accent alone -- which is the
+        // default -- therefore gets none of the work done here.
+        val base = if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+        base.copy(outlineVariant = withMinContrast(base.outlineVariant, base.surface, 3.0))
     } else {
         schemeFor(accent.seed(), dark)
     }
     MaterialTheme(colorScheme = scheme, typography = AppTypography, content = content)
+}
+
+/**
+ * Darkens or lightens [color] against [against] until it reaches [ratio], or runs out of room.
+ *
+ * Used on tokens that draw a control's boundary rather than its text, where WCAG asks for 3:1 and
+ * a generated palette makes no such promise. The hue is kept and only the lightness moves, so a
+ * wallpaper-derived scheme still looks like itself.
+ */
+@androidx.annotation.VisibleForTesting
+internal fun withMinContrast(color: Color, against: Color, ratio: Double): Color {
+    if (contrastRatio(color, against) >= ratio) return color
+    // Toward whichever end is further from the surface, so the adjustment can only increase the
+    // separation: darkening a dark token against a dark surface would make it worse.
+    val target = if (relativeLuminance(against) > 0.5) 0f else 1f
+    var best = color
+    for (step in 1..20) {
+        val t = step / 20f
+        val candidate = Color(
+            red = color.red + (target - color.red) * t,
+            green = color.green + (target - color.green) * t,
+            blue = color.blue + (target - color.blue) * t,
+            alpha = color.alpha,
+        )
+        best = candidate
+        if (contrastRatio(candidate, against) >= ratio) return candidate
+    }
+    return best
+}
+
+/** WCAG relative luminance. */
+@androidx.annotation.VisibleForTesting
+internal fun relativeLuminance(c: Color): Double {
+    fun channel(v: Float): Double {
+        val d = v.toDouble()
+        return if (d <= 0.03928) d / 12.92 else Math.pow((d + 0.055) / 1.055, 2.4)
+    }
+    return 0.2126 * channel(c.red) + 0.7152 * channel(c.green) + 0.0722 * channel(c.blue)
+}
+
+/** WCAG contrast ratio, always at least 1.0. */
+@androidx.annotation.VisibleForTesting
+internal fun contrastRatio(a: Color, b: Color): Double {
+    val la = relativeLuminance(a)
+    val lb = relativeLuminance(b)
+    return (maxOf(la, lb) + 0.05) / (minOf(la, lb) + 0.05)
 }

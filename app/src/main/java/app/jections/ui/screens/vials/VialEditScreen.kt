@@ -131,18 +131,28 @@ fun VialEditScreen(vialId: Long, vm: MainViewModel, nav: Nav) {
     }?.takeIf { it.isFinite() && it > 0 }
     val volume = Validators.parseDecimal(volumeText)?.takeIf { it.isFinite() && it > 0 }
 
-    val labelError = if (showErrors && label.isBlank()) stringResource(R.string.vial_error_label) else null
+    val generatedLabel = stringResource(
+        R.string.vial_label_generated,
+        fmt.number(concentration ?: 0.0, 3),
+        fmt.date(fmt.localDate(openedAt ?: System.currentTimeMillis())),
+    )
     val strengthError = if (showErrors && concentration == null) stringResource(R.string.vial_error_strength) else null
     val volumeError = if (showErrors && volume == null) stringResource(R.string.vial_error_volume) else null
 
     fun save() {
         showErrors = true
-        if (label.isBlank() || concentration == null || volume == null) return
+        if (concentration == null || volume == null) return
         val now = System.currentTimeMillis()
         vm.saveVial(
             VialEntity(
                 id = vialId,
-                label = label.trim().take(60),
+                // Named from what it is when nobody typed a name.
+                //
+                // The field was required and empty, so opening a vial meant inventing a word for
+                // an object whose only distinguishing features the form already holds. People
+                // type "Vial 4", which says less than the strength and the date, and then cannot
+                // tell two of them apart a month later. Anything typed still wins.
+                label = label.trim().take(60).ifBlank { generatedLabel },
                 medicationId = medicationId,
                 medicationName = medicationId?.let { data?.medicationsById?.get(it)?.name }
                     ?: existing?.medicationName.orEmpty(),
@@ -178,9 +188,19 @@ fun VialEditScreen(vialId: Long, vm: MainViewModel, nav: Nav) {
                 OutlinedTextField(
                     value = label,
                     onValueChange = { if (it.length <= 60) label = it },
-                    label = { Text(stringResource(R.string.vial_label)) },
-                    supportingText = { Text(labelError ?: stringResource(R.string.vial_label_hint)) },
-                    isError = labelError != null,
+                    label = { Text(stringResource(R.string.vial_label_optional)) },
+                    // The hint now shows the name the vial will actually be given, rather than an
+                    // example of one. It is the same string that gets saved, so there is nothing
+                    // to find out by leaving the field empty and looking afterwards.
+                    supportingText = {
+                        Text(
+                            if (label.isBlank() && concentration != null) {
+                                stringResource(R.string.vial_label_will_be, generatedLabel)
+                            } else {
+                                stringResource(R.string.vial_label_hint)
+                            },
+                        )
+                    },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )

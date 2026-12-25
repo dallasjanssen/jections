@@ -18,7 +18,18 @@ object BackupCodec {
 
     /** Written by builds made before the rename; still restored. */
     private const val PREVIOUS_FORMAT = "tidemark-backup"
-    const val SCHEMA_VERSION = 1
+    /**
+     * Backup file schema version.
+     *
+     * 2 since vials were added. The addition is backward-compatible in one direction only: this
+     * build restores a version 1 file in full, because a file written before vials existed is
+     * missing nothing. A file written here and restored on a build that predates vials is the
+     * case that needed the bump -- at version 1 that build would have read the file as its own
+     * format, ignored the array it did not know, and reported a complete restore with every vial
+     * gone. A refusal naming the version is a worse experience and a better outcome than the
+     * silent loss of a medication record.
+     */
+    const val SCHEMA_VERSION = 2
     const val MAX_BYTES = 25L * 1024 * 1024
 
     val json = Json {

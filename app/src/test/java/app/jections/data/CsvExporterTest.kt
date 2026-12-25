@@ -11,25 +11,29 @@ import org.junit.Test
 class CsvExporterTest {
 
     @Test
-    fun `daily export carries carbs and fibre in their own columns`() {
+    fun `daily export carries every macro in its own column`() {
         val csv = CsvExporter.days(
             listOf(
                 DayRecordEntity(date = "2026-01-02", notes = "ok", caloriesKcal = 1750.0, proteinG = 118.0,
-                    carbsG = 204.5, fiberG = 22.0, waterMl = 2100.0, weightKg = 93.4, updatedAtEpochMs = 1),
+                    fatG = 61.5, carbsG = 204.5, fiberG = 22.0, waterMl = 2100.0, weightKg = 93.4,
+                    updatedAtEpochMs = 1),
             ),
             emptyList(),
         )
         val lines = csv.trim().split("\r\n")
         val header = lines[0].split(",")
         assertEquals(
-            listOf("date", "weight_kg", "calories_kcal", "protein_g", "carbs_g", "fiber_g", "water_ml",
-                "side_effects", "notes"),
+            listOf("date", "weight_kg", "calories_kcal", "protein_g", "fat_g", "carbs_g", "fiber_g",
+                "water_ml", "side_effects", "notes"),
             header,
         )
         val row = lines[1].split(",")
         assertEquals(header.size, row.size)
         assertEquals("204.5", row[header.indexOf("carbs_g")])
         assertEquals("22", row[header.indexOf("fiber_g")])
+        // fat_g was absent from the header while the field existed on the record, so a day with
+        // fat logged exported silently without it.
+        assertEquals("61.5", row[header.indexOf("fat_g")])
     }
 
     private fun shot(notes: String = "", site: String? = "Left thigh") = ShotEntity(

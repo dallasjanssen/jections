@@ -32,6 +32,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -97,6 +98,7 @@ fun DataScreen(vm: MainViewModel, nav: Nav) {
             busy = true
             message = try {
                 exports.writeBackup(vm.container, uri)
+                vm.container.settings.update { it.copy(lastExportAtMs = System.currentTimeMillis()) }
                 savedMessage
             } catch (e: CancellationException) {
                 throw e
@@ -150,6 +152,23 @@ fun DataScreen(vm: MainViewModel, nav: Nav) {
                 SectionHeader(stringResource(R.string.data_backup))
                 SettingsRow(stringResource(R.string.data_export_json), stringResource(R.string.data_export_json_help),
                     Icons.Outlined.FileDownload, onClick = { saveBackup.launch(exports.backupFileName()) })
+                // How long since the last export, stated plainly. The banner above asks for a
+                // habit the app cannot perform on anyone's behalf -- there is no cloud to put a
+                // copy in -- so the least it can do is keep the count rather than leave the
+                // question to memory.
+                Text(
+                    appSettings.lastExportAtMs?.let { at ->
+                        val days = java.time.temporal.ChronoUnit.DAYS.between(
+                            java.time.Instant.ofEpochMilli(at).atZone(java.time.ZoneId.systemDefault()).toLocalDate(),
+                            java.time.LocalDate.now(),
+                        ).toInt()
+                        if (days <= 0) stringResource(R.string.data_last_export_today)
+                        else pluralStringResource(R.plurals.data_last_export, days, days)
+                    } ?: stringResource(R.string.data_last_export_never),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                )
                 InfoNote(stringResource(R.string.data_import_other_apps), Modifier.padding(horizontal = 16.dp))
                 Spacer(Modifier.height(8.dp))
                 SettingsRow(stringResource(R.string.data_import_json), stringResource(R.string.data_import_json_help),

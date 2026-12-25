@@ -221,7 +221,7 @@ fun SyringeScreen(onBack: () -> Unit, vials: List<VialEntity> = emptyList()) {
                     // compared it never -- which is what lets one physical vial give two different
                     // answers. The app cannot know which is right, so it asks.
                     val mismatch = concentration?.let { Vials.concentrationMismatch(it, vials) }
-                    if (mismatch != null && concentration != null) {
+                    if (mismatch != null) {
                         Spacer(Modifier.height(8.dp))
                         WarnNote(
                             stringResource(
@@ -231,6 +231,23 @@ fun SyringeScreen(onBack: () -> Unit, vials: List<VialEntity> = emptyList()) {
                                 fmt.number(concentration, 3),
                             ),
                         )
+                    }
+
+                    // More than one strength in the fridge, stated plainly.
+                    //
+                    // The mismatch check above cannot see this case: the typed figure is one of
+                    // the strengths they keep, so it passes, and the screen then answers for that
+                    // strength as though it were the only one. Naming both turns the result from
+                    // "draw 25 units" into "draw 25 units from the 20 mg/ml vial", which is the
+                    // claim the arithmetic actually supports.
+                    val strengths = remember(vials) { Vials.strengthsOnHand(vials) }
+                    if (strengths.isNotEmpty() && concentration != null) {
+                        Spacer(Modifier.height(8.dp))
+                        InfoNote(stringResource(
+                            R.string.syringe_multiple_strengths,
+                            strengths.joinToString(", ") { fmt.number(it, 3) },
+                            fmt.number(concentration, 3),
+                        ))
                     }
                 }
 

@@ -28,6 +28,11 @@ class Fmt(private val context: Context) {
     fun number(v: Double, maxDecimals: Int = 1, minDecimals: Int = 0): String =
         NumberFormat.getNumberInstance().apply {
             maximumFractionDigits = maxDecimals; minimumFractionDigits = minDecimals
+            // HALF_UP, not Java's default HALF_EVEN. A volume of 0.0125 ml printed as "0.012",
+            // because banker's rounding takes a tie to the even digit -- correct for summing a
+            // ledger and wrong on a screen beside a syringe, where the figure is checked against
+            // a hand calculator that rounds a half away from zero.
+            roundingMode = java.math.RoundingMode.HALF_UP
         }.format(v)
 
     fun dose(mg: Double): String = context.getString(R.string.fmt_mg, number(mg, 3))

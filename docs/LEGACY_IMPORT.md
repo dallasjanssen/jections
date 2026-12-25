@@ -68,7 +68,12 @@ and sometimes a lowercase twin carrying the same figure in whatever units the us
 **Only the capitalised SI form is read.** The display form states no unit, and a bare `306.1` could
 be pounds or kilograms; guessing would silently corrupt a weight history. In every export examined
 the SI form is present whenever the display form is, so nothing is lost. A day that carries only the
-lowercase form has its weight skipped and counted.
+lowercase form, or whose unit this app does not recognise, has that measure skipped and reported
+in the import summary under a name like "Weight (unit not recognised)".
+
+This counting was documented before it existed. Until it was added, such a measure was dropped in
+silence, so a file using an unfamiliar unit could lose every weight in it and still report a clean
+import.
 
 Conversions, all exact:
 

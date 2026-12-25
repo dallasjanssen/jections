@@ -1,5 +1,6 @@
 package app.jections.domain
 
+import app.jections.data.db.ShotEntity
 import java.time.Instant
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
@@ -50,5 +51,34 @@ object ShotSchedule {
             else -> DueState.PAST_DUE
         }
         return NextShot(due, plannedId, state, days)
+    }
+
+    /**
+     * A dose already recorded on the same local day as one being entered.
+     *
+     * The accident this exists for is giving a second dose because nobody could tell whether the
+     * first had been given -- the commonest way a weekly injection goes wrong in a household where
+     * more than one person helps. The app holds the answer and, until this, spent that screen
+     * talking about the schedule instead.
+     *
+     * Deliberately not a validation error. Two doses on one day can be legitimate: a split dose, a
+     * correction being re-entered, a missed week being caught up. The app states what it already
+     * knows and leaves the judgement where it belongs.
+     *
+     * [excludingShotId] keeps a shot being edited from matching itself.
+     */
+    fun sameDayDose(
+        shots: List<ShotEntity>,
+        occurredAtMs: Long,
+        zone: ZoneId,
+        medicationId: Long?,
+        excludingShotId: Long? = null,
+    ): ShotEntity? {
+        val day = Instant.ofEpochMilli(occurredAtMs).atZone(zone).toLocalDate()
+        return shots.asSequence()
+            .filter { it.wasTaken && it.id != excludingShotId }
+            .filter { medicationId == null || it.medicationId == medicationId }
+            .filter { Instant.ofEpochMilli(it.occurredAtEpochMs).atZone(zone).toLocalDate() == day }
+            .maxByOrNull { it.occurredAtEpochMs }
     }
 }
