@@ -147,7 +147,7 @@ otherwise none of that work would reach the people who never change the setting.
 ### Supported medications
 
 Built-in dose ladders and level models for **Zepbound**, **Mounjaro**, **Wegovy**, **Ozempic**,
-**Saxenda**, **Victoza** and **Trulicity**, plus a **Custom** type for anything else, including
+**Glemway**, **Saxenda**, **Victoza** and **Trulicity**, plus a **Custom** type for anything else, including
 compounded vials.
 
 <p align="center">
@@ -213,7 +213,7 @@ language, with its citation.
 | Medication | Model | Parameter source |
 |---|---|---|
 | Tirzepatide, semaglutide | Two-compartment population PK | Published popPK analyses — absorption rate **measured** from concentration-time data, and exposure scales with your body weight |
-| Liraglutide, dulaglutide, retatrutide, Custom | One-compartment Bateman | Label tmax, half-life and bioavailability — absorption rate **inferred** |
+| Glemway, liraglutide, dulaglutide, retatrutide, Custom | One-compartment Bateman | Label tmax, half-life and bioavailability — absorption rate **inferred** |
 
 **Tirzepatide** — Schneck K, Urva S. *Population pharmacokinetics of the GIP/GLP receptor
 agonist tirzepatide.* CPT Pharmacometrics Syst Pharmacol. 2024;13(3):494–503.

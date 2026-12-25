@@ -43,6 +43,23 @@ class PkModelTest {
     }
 
     @Test
+    fun `glemway follows the label and its two components agree with the curve`() {
+        val glemway = Catalog.types.first { it.id == Catalog.GLEMWAY }.toProfile()
+        assertEquals(PkStructure.BATEMAN, glemway.structure)
+        // Label 12.3: half-life about 1 week, peak 1 to 3 days after the dose.
+        assertEquals(168.0, glemway.halfLifeHours, 1e-12)
+        assertTrue(glemway.tmaxHours in 24.0..72.0)
+        // Bioavailability sits between the two components' stated 82% and 89%.
+        assertTrue(glemway.bioavailability in 0.82..0.89)
+        // CL/V from the label gives a half-life within 25% of "about 1 week" for both components,
+        // which is why a single curve can stand for the pair.
+        for ((cl, v) in listOf(0.039 to 11.3, 0.038 to 11.5)) {
+            val t12 = kotlin.math.ln(2.0) * v / cl
+            assertEquals(168.0, t12, 168.0 * 0.25)
+        }
+    }
+
+    @Test
     fun `ka is fitted so the curve peaks at the published tmax`() {
         for (profile in Catalog.types.map { it.toProfile() }) {
             val curve = BatemanCurve(profile)

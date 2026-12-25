@@ -291,7 +291,7 @@ class LegacyImportTest {
         val report = service.import(LegacyCodec.decode(json.toByteArray()), ImportMode.REPLACE)
 
         assertEquals(1, report.summary.shots.imported)
-        assertEquals(10, catalog.medications().size)
+        assertEquals(11, catalog.medications().size)
         assertEquals(15, catalog.sites().size)
         assertEquals(32, catalog.sideEffects().size)
         assertTrue("expected no created meds: ${report.createdMedications}", report.createdMedications.isEmpty())

@@ -108,6 +108,8 @@ Two kinds of model are used, and the screen tells you which applies to your medi
 - **Tirzepatide and semaglutide** use published population pharmacokinetic models — built by fitting
   measured blood concentrations from thousands of trial participants. These also take your body
   weight into account, so recording a weight makes the estimate more specific to you.
+- **Glemway** is estimated from its label. The pen holds semaglutide and cagrilintide in equal amounts and
+  the label gives them almost the same profile, so one curve stands for both.
 - **Everything else** is estimated from the medication label's stated time to peak, half-life and
   bioavailability. That is a reasonable approximation but less precise.
 

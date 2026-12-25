@@ -12,7 +12,7 @@ Tests with hand-checkable golden values: `app/src/test/java/app/jections/domain/
 | Model | Used for | Source of parameters |
 |---|---|---|
 | **Two-compartment population PK** | Tirzepatide, semaglutide | Published popPK analyses — absorption rate *estimated* from measured concentrations |
-| **One-compartment Bateman** | Retatrutide, liraglutide, dulaglutide, Custom | Label tmax, half-life and bioavailability — absorption rate *inferred* |
+| **One-compartment Bateman** | Glemway, retatrutide, liraglutide, dulaglutide, Custom | Label tmax, half-life and bioavailability — absorption rate *inferred* |
 
 The app says which model backs each medication on the Estimated levels screen, in plain language,
 along with the citation. The two-compartment model is preferred wherever a population analysis
@@ -136,6 +136,7 @@ app labels it as the weaker estimate.
 
 | Type | F | tmax (h) | t½ (h) | Source |
 |---|---|---|---|---|
+| Glemway | 0.85 | 48 | 168 | FDA prescribing information, Glemway (2026), §12.3 |
 | Retatrutide | 0.80 | 24 | 144 | Jastreboff AM et al., *NEJM* 2023;389:514–526 (half-life ≈ 6 days); absorption and bioavailability assumed as tirzepatide |
 | Liraglutide | 0.55 | 11 | 13 | FDA prescribing information, Victoza (rev. 2023), §12.3 |
 | Dulaglutide | 0.65 | 48 | 120 | FDA prescribing information, Trulicity (rev. 2019), §12.3 |
@@ -149,6 +150,25 @@ published liraglutide model **fixes** ka rather than estimating it, because spar
 identify it, and the fixed values disagree by a factor of 2.5 (0.0806 vs 0.202 /h); one uses
 sequential zero- plus first-order absorption. For dulaglutide only secondary reports of the
 parameter table were reachable. Neither would be an improvement on the label-derived curve.
+
+**Glemway** holds two medicines in one pen, semaglutide and cagrilintide, in equal amounts (2.4 mg/2.4 mg
+at the top dose). The label's §12.3 gives them almost the same profile, so the app draws one curve for the pair
+rather than two:
+
+| | Semaglutide | Cagrilintide |
+|---|---|---|
+| Time to peak | 1 to 3 days | 1 to 3 days |
+| Half-life | about 1 week | about 1 week |
+| Bioavailability | 89% | 82% |
+| Apparent clearance | 0.039 L/h | 0.038 L/h |
+| Apparent volume | 11.3 L | 11.5 L |
+
+The curve uses the label's midpoints: 48 h to peak, a 168 h half-life, and 0.85 for bioavailability, between the
+two stated values. The headline figure is a percentage of your usual level, so the exact bioavailability
+cancels out of it. The label found no effect of body weight (54 to 246 kg) on either component, so the curve
+does not scale with weight. No population analysis of the combination is public, which is why it uses this
+simpler model. Because the two curves are this close, a separate one for cagrilintide would look the same; if
+a later publication shows them diverging, that is the point to split them.
 
 Retatrutide is the least reliable estimate in the app: it is not an approved medicine, only its
 half-life is published, and absorption and bioavailability are assumed from tirzepatide on the
