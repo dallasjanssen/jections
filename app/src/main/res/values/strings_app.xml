@@ -115,7 +115,7 @@
     <string name="levels_peak_future">Peaks %1$s</string>
     <string name="levels_estimated_now">%1$s, estimated now</string>
     <string name="levels_estimate_caveat">A population estimate, not a measurement of your blood.</string>
-    <string name="levels_usual_meaning">&#8220;Usual&#8221; is the average level this dose settles at. It runs above and below 100%% every week, which is expected and is not a reason to skip, delay or change a dose.</string>
+    <string name="levels_usual_meaning">&#8220;Usual&#8221; is the average level this dose settles at. Running above or below 100% during the week is expected, and is not a reason to skip, delay or change a dose.</string>
     <string name="levels_ordinary">Steady &#8212; within the usual weekly swing.</string>
     <string name="levels_in_body">About %1$s in your body. That is an amount, not a dose &#8212; do not compare it with the dose you take.</string>
     <string name="levels_chart_description">Estimated medication level over time. Currently %1$s.</string>

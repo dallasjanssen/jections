@@ -230,8 +230,13 @@ private fun LevelsCard(d: TrackerData, nav: Nav) {
         // would make her delay her shot. The number cannot be made to stop implying a threshold,
         // so the screen states outright that this one is normal.
         if (d.levelIsOrdinary(typeId, summary.currentMg) == true) {
-            Text(stringResource(R.string.levels_ordinary), style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            // Given its own weight and the full text colour. It is the only line on the card a
+            // reader can act on, and set in the same muted body style as the caveats beneath it
+            // the whole block read as one undifferentiated paragraph -- so the answer to "is this
+            // number a problem?" was buried in the explanation of why the number is uncertain.
+            Spacer(Modifier.height(2.dp))
+            Text(stringResource(R.string.levels_ordinary), style = MaterialTheme.typography.titleSmall)
+            Spacer(Modifier.height(4.dp))
         }
         // The caveat belongs beside the figure, not under the chart. A clinical reviewer found the
         // number travelled without it: the general disclaimer sat below the fold, so the largest

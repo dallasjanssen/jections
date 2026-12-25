@@ -37,6 +37,7 @@ import app.jections.R
 import app.jections.core.LevelCharts
 import app.jections.ui.MainViewModel
 import app.jections.ui.components.ChartView
+import app.jections.ui.components.LevelCaveat
 import app.jections.ui.components.ContentColumn
 import app.jections.ui.components.EmptyState
 import app.jections.ui.components.InfoNote
@@ -94,37 +95,38 @@ fun LevelsScreen(vm: MainViewModel, nav: Nav) {
                 Spacer(Modifier.height(16.dp))
 
                 SectionCard(null) {
-                    Row {
-                        Column(Modifier.weight(1f)) {
-                            // A share of where this regimen settles, not milligrams. See
-                            // Fmt.levelShare for why the unit was changed.
-                            Text(fmt.levelShare(summary.currentMg, d.steadyStateMgFor(selectedType)) ?: fmt.levelApprox(summary.currentMg),
-                                style = MaterialTheme.typography.headlineMedium)
-                            Text(stringResource(R.string.levels_current), style = MaterialTheme.typography.bodySmall)
-                        }
+                    // Stacked, not two half-width columns. The columns were sized for "≈11 mg";
+                    // "≈107% of usual" does not fit half of a 384dp screen at this type size and
+                    // was not clipped, so the two figures ran straight into each other and the
+                    // card read "≈107% of usual≈116% of usual". This screen sits behind a
+                    // Details button, so no review screenshot had ever covered it.
+                    Column {
+                        // A share of where this regimen settles, not milligrams. See
+                        // Fmt.levelShare for why the unit was changed.
+                        Text(fmt.levelShare(summary.currentMg, d.steadyStateMgFor(selectedType)) ?: fmt.levelApprox(summary.currentMg),
+                            style = MaterialTheme.typography.headlineMedium, maxLines = 1)
+                        Text(stringResource(R.string.levels_current), style = MaterialTheme.typography.bodySmall)
                         summary.peakMg?.let { peak ->
-                            Column(Modifier.weight(1f)) {
-                                Text(fmt.levelShare(peak, d.steadyStateMgFor(selectedType)) ?: fmt.levelApprox(peak),
-                                    style = MaterialTheme.typography.headlineMedium)
-                                Text(
-                                    summary.peakAtEpochMs?.let {
-                                        stringResource(if (it > now) R.string.levels_peak_future else R.string.levels_peak_past, fmt.dateTimeKeepingTime(it))
-                                    } ?: stringResource(R.string.levels_peak),
-                                    style = MaterialTheme.typography.bodySmall,
-                                )
-                            }
+                            Spacer(Modifier.height(12.dp))
+                            Text(fmt.levelShare(peak, d.steadyStateMgFor(selectedType)) ?: fmt.levelApprox(peak),
+                                style = MaterialTheme.typography.headlineMedium, maxLines = 1)
+                            Text(
+                                summary.peakAtEpochMs?.let {
+                                    stringResource(if (it > now) R.string.levels_peak_future else R.string.levels_peak_past, fmt.dateTimeKeepingTime(it))
+                                } ?: stringResource(R.string.levels_peak),
+                                style = MaterialTheme.typography.bodySmall,
+                            )
                         }
+                    }
+                    if (d.levelIsOrdinary(selectedType, summary.currentMg) == true) {
+                        Spacer(Modifier.height(8.dp))
+                        Text(stringResource(R.string.levels_ordinary), style = MaterialTheme.typography.titleSmall)
                     }
                     // Next to the figures, where the number is read. The fuller explanation is
                     // still below, but a reviewer found a user could take the headline and leave
                     // before reaching it.
                     Spacer(Modifier.height(6.dp))
-                    if (d.steadyStateMgFor(selectedType) != null) {
-                        Text(stringResource(R.string.levels_in_body, fmt.levelRounded(summary.currentMg)),
-                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    Text(stringResource(R.string.levels_estimate_caveat), style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    LevelCaveat(summary.currentMg, d.steadyStateMgFor(selectedType), fmt)
                     Spacer(Modifier.height(12.dp))
                     ChartView(spec, stringResource(R.string.levels_chart_description, fmt.levelApprox(summary.currentMg)), height = 230.dp,
                         describe = { x, y -> fmt.dateTime(x) + " · " + fmt.levelApprox(y) })
