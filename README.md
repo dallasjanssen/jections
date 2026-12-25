@@ -11,9 +11,12 @@ Jections keeps track of your injections, how you feel and how your weight change
 your own phone. There is no account and no server, and the app cannot send your health data
 anywhere, because it has no permission to use the network.
 
-| Summary | Estimated levels | Daily log |
-|---|---|---|
-| <img src="docs/screenshots/01-summary.png" width="250" alt="The summary screen, showing whether today's shot was given, the next shot countdown and the estimated level"> | <img src="docs/screenshots/06-levels.png" width="250" alt="The estimated levels screen, showing a steady-state curve on a weekly dose"> | <img src="docs/screenshots/08-day-edit.png" width="250" alt="The day entry screen, with food and fluid fields and tiered symptom chips"> |
+<p align="center">
+  <img src="docs/screenshots/01-summary.png" width="250" alt="The summary screen, showing whether today's shot was given, the next shot countdown and the estimated level">
+  <img src="docs/screenshots/06-levels.png" width="250" alt="The estimated levels screen, showing a steady-state curve on a weekly dose">
+  <img src="docs/screenshots/08-day-edit.png" width="250" alt="The day entry screen, with food and fluid fields and tiered symptom chips">
+</p>
+<p align="center"><sub>Summary · Estimated levels · Daily log</sub></p>
 
 <sub>Every screenshot in this repository uses generated sample data.</sub>
 
@@ -61,9 +64,11 @@ it was given. It is a note rather than a rule, because two doses in one day can 
 dose, a correction being re-entered, a missed week being caught up. The app states what it knows
 and leaves the decision to you.
 
-| Shot history | Injection site rotation |
-|---|---|
-| <img src="docs/screenshots/02-shots.png" width="250" alt="Shot history grouped by date, each row showing dose, site, vial and pain"> | <img src="docs/screenshots/11-sites.png" width="250" alt="The injection site rotation list, showing which site comes next"> |
+<p align="center">
+  <img src="docs/screenshots/02-shots.png" width="250" alt="Shot history grouped by date, each row showing dose, site, vial and pain">
+  <img src="docs/screenshots/11-sites.png" width="250" alt="The injection site rotation list, showing which site comes next">
+</p>
+<p align="center"><sub>Shot history · Injection site rotation</sub></p>
 
 Sites rotate either **in order** through your list or by **longest unused**, and any site can be
 switched off without losing its history.
@@ -73,9 +78,11 @@ switched off without losing its history.
 If your medication comes in a vial rather than a pen, your prescription is in milligrams and your
 syringe is marked in units. Two things bridge that.
 
-| Vials | Syringe units |
-|---|---|
-| <img src="docs/screenshots/16-vials.png" width="250" alt="The vials screen, showing each vial's strength, how much is left and its discard countdown"> | <img src="docs/screenshots/17-syringe.png" width="250" alt="The syringe units calculator, converting 10 mg at 20 mg per ml into 50 units"> |
+<p align="center">
+  <img src="docs/screenshots/16-vials.png" width="250" alt="The vials screen, showing each vial's strength, how much is left and its discard countdown">
+  <img src="docs/screenshots/17-syringe.png" width="250" alt="The syringe units calculator, converting 10 mg at 20 mg per ml into 50 units">
+</p>
+<p align="center"><sub>Vials · Syringe units</sub></p>
 
 **Syringe units** converts a dose into units and millilitres — either from the mg/ml on the label,
 or from the vial's contents and the water you added. It assumes a U-100 insulin syringe and says
@@ -102,9 +109,11 @@ Weight, calories, protein, carbohydrate, fibre, water and symptoms. Symptoms car
 and the tier changes what the app shows you — see
 [safety](#safety-and-what-this-app-will-not-do) below.
 
-| Calendar | Results |
-|---|---|
-| <img src="docs/screenshots/03-calendar.png" width="250" alt="A month grid with distinct marks for logged shots, predicted shots and day entries"> | <img src="docs/screenshots/04-results.png" width="250" alt="Weight chart with shot markers, plus summary statistics"> |
+<p align="center">
+  <img src="docs/screenshots/03-calendar.png" width="250" alt="A month grid with distinct marks for logged shots, predicted shots and day entries">
+  <img src="docs/screenshots/04-results.png" width="250" alt="Weight chart with shot markers, plus summary statistics">
+</p>
+<p align="center"><sub>Calendar · Results</sub></p>
 
 The calendar distinguishes three marks — a **shot** you logged, a **predicted** upcoming shot
 and a **day entry** — so a prediction is never mistaken for something that happened.
@@ -127,6 +136,7 @@ from a backup — including from another tracker's export.
   <img src="docs/screenshots/14-summary-dark.png" width="250" alt="The summary screen in the dark theme">
   <img src="docs/screenshots/15-calendar-dark.png" width="250" alt="The calendar screen in the dark theme">
 </p>
+<p align="center"><sub>Summary · Calendar</sub></p>
 
 Light, dark, or follow the system. Contrast is measured against the rendered pixels rather than
 assumed: one accent was darkened after it failed that check, and so was the token that draws an
@@ -247,19 +257,46 @@ injection. The level screen says so too, because a number that moves invites act
 
 ## Screenshots
 
-| | | |
-|---|---|---|
-| <img src="docs/screenshots/01-summary.png" width="250" alt="Summary"> | <img src="docs/screenshots/02-shots.png" width="250" alt="Shots"> | <img src="docs/screenshots/03-calendar.png" width="250" alt="Calendar"> |
-| **Summary** | **Shots** | **Calendar** |
-| <img src="docs/screenshots/04-results.png" width="250" alt="Results"> | <img src="docs/screenshots/05-settings.png" width="250" alt="Settings"> | <img src="docs/screenshots/06-levels.png" width="250" alt="Estimated levels"> |
-| **Results** | **Settings** | **Estimated levels** |
-| <img src="docs/screenshots/07-levels-sources.png" width="250" alt="Model sources"> | <img src="docs/screenshots/08-day-edit.png" width="250" alt="Day entry"> | <img src="docs/screenshots/09-data.png" width="250" alt="Manage my data"> |
-| **Model sources** | **Day entry** | **Manage my data** |
-| <img src="docs/screenshots/10-import.png" width="250" alt="Restore summary"> | <img src="docs/screenshots/11-sites.png" width="250" alt="Injection sites"> | <img src="docs/screenshots/12-medications.png" width="250" alt="Medications"> |
-| **Restore summary** | **Injection sites** | **Medications** |
-| <img src="docs/screenshots/16-vials.png" width="250" alt="Vials"> | <img src="docs/screenshots/17-syringe.png" width="250" alt="Syringe units"> | <img src="docs/screenshots/13-report.png" width="250" alt="PDF report"> |
-| **Vials** | **Syringe units** | **PDF report** |
+<p align="center">
+  <img src="docs/screenshots/01-summary.png" width="250" alt="Summary">
+  <img src="docs/screenshots/02-shots.png" width="250" alt="Shots">
+  <img src="docs/screenshots/03-calendar.png" width="250" alt="Calendar">
+</p>
+<p align="center"><sub>Summary · Shots · Calendar</sub></p>
 
+<p align="center">
+  <img src="docs/screenshots/04-results.png" width="250" alt="Results">
+  <img src="docs/screenshots/05-settings.png" width="250" alt="Settings">
+  <img src="docs/screenshots/06-levels.png" width="250" alt="Estimated levels">
+</p>
+<p align="center"><sub>Results · Settings · Estimated levels</sub></p>
+
+<p align="center">
+  <img src="docs/screenshots/07-levels-sources.png" width="250" alt="Model sources">
+  <img src="docs/screenshots/08-day-edit.png" width="250" alt="Day entry">
+  <img src="docs/screenshots/09-data.png" width="250" alt="Manage my data">
+</p>
+<p align="center"><sub>Model sources · Day entry · Manage my data</sub></p>
+
+<p align="center">
+  <img src="docs/screenshots/10-import.png" width="250" alt="Restore summary">
+  <img src="docs/screenshots/11-sites.png" width="250" alt="Injection sites">
+  <img src="docs/screenshots/12-medications.png" width="250" alt="Medications">
+</p>
+<p align="center"><sub>Restore summary · Injection sites · Medications</sub></p>
+
+<p align="center">
+  <img src="docs/screenshots/16-vials.png" width="250" alt="Vials">
+  <img src="docs/screenshots/17-syringe.png" width="250" alt="Syringe units">
+  <img src="docs/screenshots/13-report.png" width="250" alt="PDF report">
+</p>
+<p align="center"><sub>Vials · Syringe units · PDF report</sub></p>
+
+<p align="center">
+  <img src="docs/screenshots/14-summary-dark.png" width="250" alt="Summary, dark">
+  <img src="docs/screenshots/15-calendar-dark.png" width="250" alt="Calendar, dark">
+</p>
+<p align="center"><sub>Summary, dark · Calendar, dark</sub></p>
 More detail in [`docs/screenshots/README.md`](docs/screenshots/README.md).
 
 ## Install
