@@ -25,6 +25,35 @@ as taken** button that records the actual time.
 **Repeating a shot:** open any shot and use the copy button in the top bar to start a new one with
 the same details.
 
+## Vials and syringe units
+
+If your medication comes in a vial rather than a pen, your prescription is in milligrams and your
+syringe is marked in units. Two things here bridge that.
+
+**Settings → Syringe units** converts one into the other. Enter the strength — either the mg/ml from
+the label, or the vial's contents and the water you added, which the app divides for you — then the
+dose, and it tells you the units and the millilitres to draw. It assumes a U‑100 insulin syringe,
+which is what insulin syringes sold for human use are; the figure says so, and it is worth checking
+against your own barrel. Nothing is saved, so it works for any vial, including one you have not set
+up in the app.
+
+It will tell you when a figure is worth a second look: a draw that will not fit a 1 ml syringe, one
+too small to measure accurately, a strength outside the range these vials come in, or an amount that
+does not land on a whole unit. It never changes the number — it is your dose, and only your
+prescriber can change that.
+
+**Settings → Vials** records a vial once. Give it a name, its strength, how much liquid is in it and
+the date you opened it. You can set a discard date — compounded vials carry a beyond-use date
+counted from the first time the stopper is pierced, and 28 days is common, but your pharmacy sets
+yours.
+
+After that, the shot form gains a **Drawn from** row. Pick the vial and it shows exactly what to
+draw for the dose you chose, and warns you if the vial does not have enough left or is past its
+discard date.
+
+How much is left is worked out from the shots you log against the vial — it is not a counter the app
+keeps separately. Correct a dose, or delete a shot, and the remaining volume corrects itself.
+
 ## Daily tracking
 
 The **Calendar** tab shows your month. Tap any day — past, present or future — then **Add entry** to

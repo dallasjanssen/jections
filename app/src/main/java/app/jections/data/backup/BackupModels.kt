@@ -24,6 +24,17 @@ data class BackupFile(
     val sideEffectDefinitions: List<BSideEffectDef> = emptyList(),
     val shots: List<BShot> = emptyList(),
     val days: List<BDay> = emptyList(),
+    // Added after schemaVersion 1 shipped; absent in older files, which still parse.
+    val vials: List<BVial> = emptyList(),
+)
+
+@Serializable
+data class BVial(
+    val id: Long, val label: String, val medicationId: Long?, val medicationName: String,
+    val concentrationMgPerMl: Double, val totalVolumeMl: Double, val openedAtEpochMs: Long?,
+    val createdAtEpochMs: Long, val updatedAtEpochMs: Long,
+    val powderMg: Double? = null, val diluentMl: Double? = null,
+    val discardAfterDays: Int? = null, val archived: Boolean = false, val note: String = "",
 )
 
 @Serializable
@@ -58,6 +69,9 @@ data class BShot(
     val dosageStrengthMg: Double, val dosageColorHex: String, val injectionSiteId: Long?,
     val siteName: String?, val painLevel: Int?, val notes: String,
     val createdAtEpochMs: Long, val updatedAtEpochMs: Long,
+    // Added after schemaVersion 1 shipped; absent in older files, which still parse. A shot from
+    // such a file belonged to no vial, which is the truth about it rather than a guess.
+    val vialId: Long? = null, val concentrationMgPerMl: Double? = null,
 )
 
 @Serializable

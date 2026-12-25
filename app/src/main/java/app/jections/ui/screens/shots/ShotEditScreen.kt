@@ -62,11 +62,13 @@ import app.jections.data.db.InjectionSiteEntity
 import app.jections.ui.components.ColorDot
 import app.jections.ui.components.ConfirmDialog
 import app.jections.ui.components.ContentColumn
+import app.jections.domain.Reconstitution
 import app.jections.domain.Validators
 import app.jections.ui.components.InfoNote
 import app.jections.ui.components.NumberField
 import app.jections.ui.components.ScreenScaffold
 import app.jections.ui.components.SectionHeader
+import app.jections.ui.components.WarnNote
 import app.jections.ui.components.SegmentedSelector
 import app.jections.ui.components.errorText
 import app.jections.ui.nav.Nav
@@ -90,7 +92,7 @@ fun ShotEditScreen(shotId: Long?, planned: Boolean, copyFrom: Long?, initialDate
     var showTime by remember { mutableStateOf(false) }
     var disabledSite by remember { mutableStateOf<InjectionSiteEntity?>(null) }
     // Listed in the order the sections appear, so the first match is the topmost error.
-    val anchors = remember { listOf("time", "medication", "dose", "site", "pain", "notes").associateWith { BringIntoViewRequester() } }
+    val anchors = remember { listOf("time", "medication", "dose", "vial", "site", "pain", "notes").associateWith { BringIntoViewRequester() } }
     val focus = LocalFocusManager.current
     // Save sits at the bottom of a long form, so bring the first offending field back on screen.
     LaunchedEffect(f.failedSaves) {
@@ -229,6 +231,84 @@ fun ShotEditScreen(shotId: Long?, planned: Boolean, copyFrom: Long?, initialDate
                         Icon(Icons.Outlined.Calculate, null, Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
                         Text(stringResource(R.string.shot_syringe_link))
+                    }
+                }
+
+                // Which vial this came out of, and what to draw from it. Shown only once a vial
+                // exists: on a device where vials are not used this section would be an empty
+                // question, and the shot form is already long.
+                if (d.vials.isNotEmpty()) {
+                    Column(anchor("vial")) {
+                        SectionHeader(stringResource(R.string.shot_vial_section), horizontalPadding = 0.dp)
+                        val offered = remember(d, f.medicationId, f.vialId) {
+                            d.vialStatuses.filter {
+                                !it.vial.archived &&
+                                    (it.vial.id == f.vialId || (!it.isEmpty && !it.isPastDiscardDate)) &&
+                                    (f.medicationId == null || it.vial.medicationId == null || it.vial.medicationId == f.medicationId)
+                            }
+                        }
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            SelectableChip(
+                                selected = f.vialId == null,
+                                onClick = { vm.setVial(null) },
+                                label = { Text(stringResource(R.string.shot_vial_none)) },
+                            )
+                            offered.forEach { status ->
+                                SelectableChip(
+                                    selected = f.vialId == status.vial.id,
+                                    onClick = { vm.setVial(status.vial.id) },
+                                    label = { Text(status.vial.label) },
+                                )
+                            }
+                        }
+
+                        val chosenVial = f.vialId?.let { id -> d.vialStatuses.firstOrNull { it.vial.id == id } }
+                        if (chosenVial != null) {
+                            val draw = Reconstitution.draw(f.doseMg, chosenVial.vial.concentrationMgPerMl)
+                            if (draw != null) {
+                                Spacer(Modifier.height(8.dp))
+                                Text(
+                                    stringResource(
+                                        R.string.shot_vial_draw,
+                                        fmt.number(draw.units, 2), fmt.number(draw.volumeMl, 3),
+                                    ),
+                                    style = MaterialTheme.typography.titleMedium,
+                                )
+                                Text(
+                                    stringResource(R.string.syringe_result_caption),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                // The advisories that bear on drawing this dose from this vial.
+                                // CONCENTRATION_IMPLAUSIBLE is left to the vial editor, where the
+                                // figure is entered and can be corrected; the other two are about
+                                // the draw itself and belong next to it.
+                                //
+                                // EXCEEDS_SYRINGE was briefly omitted here as clutter, which left
+                                // the form stating "Draw 200 units" with nothing saying that no
+                                // insulin syringe holds that. A figure that cannot be carried out
+                                // is worth more interruption than a tidy screen.
+                                if (Reconstitution.Advisory.EXCEEDS_SYRINGE in draw.advisories) {
+                                    Spacer(Modifier.height(8.dp))
+                                    WarnNote(stringResource(R.string.syringe_adv_exceeds))
+                                }
+                                if (Reconstitution.Advisory.NOT_A_WHOLE_UNIT in draw.advisories) {
+                                    Spacer(Modifier.height(8.dp))
+                                    WarnNote(stringResource(R.string.syringe_adv_fraction))
+                                }
+                                if (draw.volumeMl > chosenVial.remainingMl + 1e-9) {
+                                    Spacer(Modifier.height(8.dp))
+                                    WarnNote(stringResource(
+                                        R.string.shot_vial_not_enough,
+                                        fmt.number(chosenVial.remainingMl.coerceAtLeast(0.0), 2),
+                                    ))
+                                }
+                            }
+                            if (chosenVial.isPastDiscardDate) {
+                                Spacer(Modifier.height(8.dp))
+                                WarnNote(stringResource(R.string.shot_vial_expired))
+                            }
+                        }
                     }
                 }
 

@@ -659,4 +659,69 @@
     <string name="settings_syringe">Syringe units</string>
     <string name="settings_syringe_summary">Convert a dose to units</string>
     <string name="shot_syringe_link">Work out syringe units</string>
+    <!-- Vials. How much is left is always derived from the shots drawn from a vial, never stored,
+         so the wording never promises a figure the app is "keeping track of" independently. -->
+    <string name="settings_vials">Vials</string>
+    <string name="vials_title">Vials</string>
+    <string name="vials_add">Add a vial</string>
+    <string name="vials_intro">Record a vial once and the app works out how much is left from the shots you log against it.</string>
+    <string name="vials_empty">No vials yet. Add one and its remaining volume is worked out from the shots you draw from it.</string>
+    <string name="vials_in_use">In use</string>
+    <string name="vials_finished">Finished</string>
+    <string name="vial_new_title">New vial</string>
+    <string name="vial_edit_title">Edit vial</string>
+    <string name="vial_label">Name</string>
+    <string name="vial_label_hint">Something you will recognise, like \"10 mg, opened 3 Dec\".</string>
+    <string name="vial_medication">Medication</string>
+    <string name="vial_medication_none">Not linked to a medication</string>
+    <string name="vial_total_volume">Liquid in the vial</string>
+    <string name="vial_opened_section">Opened</string>
+    <string name="vial_opened_on">Opened %1$s</string>
+    <string name="vial_opened_unset">Not marked as opened</string>
+    <string name="vial_opened_set">Set the date it was opened</string>
+    <string name="vial_opened_clear">Not opened yet</string>
+    <string name="vial_discard_section">Discard after</string>
+    <string name="vial_discard_hint">Compounded vials usually carry a beyond\u2011use date counted from the first time the stopper is pierced. Your pharmacy or prescriber sets it; 28 days is common.</string>
+    <string name="vial_discard_none">Do not track</string>
+    <string name="vial_discard_days">%1$d days</string>
+    <string name="vial_note">Note</string>
+    <string name="vial_remaining">%1$s ml left</string>
+    <string name="vial_remaining_units">about %1$s units</string>
+    <string name="vial_used_of">%1$s of %2$s ml used</string>
+    <plurals name="vial_doses_left">
+        <item quantity="one">about %1$d more %2$s dose</item>
+        <item quantity="other">about %1$d more %2$s doses</item>
+    </plurals>
+    <plurals name="vial_shots_drawn">
+        <item quantity="one">%d shot drawn</item>
+        <item quantity="other">%d shots drawn</item>
+    </plurals>
+    <plurals name="vial_discard_in">
+        <item quantity="one">Discard in %d day</item>
+        <item quantity="other">Discard in %d days</item>
+    </plurals>
+    <string name="vial_discard_today">Discard today</string>
+    <plurals name="vial_discard_past">
+        <item quantity="one">Past its discard date by %d day</item>
+        <item quantity="other">Past its discard date by %d days</item>
+    </plurals>
+    <string name="vial_badge_empty">Empty</string>
+    <string name="vial_badge_archived">Finished</string>
+    <string name="vial_overdrawn">More has been drawn from this vial than it held. Check the shots assigned to it, or the volume recorded above.</string>
+    <string name="vial_archive">Mark as finished</string>
+    <string name="vial_unarchive">Back in use</string>
+    <string name="vial_delete_title">Delete this vial?</string>
+    <string name="vial_delete_body">Shots drawn from it are kept, along with how much each one took. They simply stop belonging to a vial.</string>
+    <string name="vial_error_label">Give the vial a name.</string>
+    <string name="vial_error_strength">Enter the strength, as mg/ml or as the vial contents and the water added.</string>
+    <string name="vial_error_volume">Enter how much liquid is in the vial.</string>
+    <string name="vial_summary_line">%1$s mg/ml \u00b7 %2$s ml</string>
+
+    <!-- Vial on the shot form -->
+    <string name="shot_vial_section">Drawn from</string>
+    <string name="shot_vial_none">No vial</string>
+    <string name="shot_vial_draw">Draw %1$s units (%2$s ml)</string>
+    <string name="shot_vial_add">Add a vial</string>
+    <string name="shot_vial_not_enough">This vial has about %1$s ml left, less than this dose needs.</string>
+    <string name="shot_vial_expired">This vial is past its discard date.</string>
 </resources>

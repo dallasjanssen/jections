@@ -73,6 +73,8 @@ import app.jections.ui.screens.settings.WidgetsScreen
 import app.jections.ui.screens.shots.ShotEditScreen
 import app.jections.ui.screens.shots.ShotsScreen
 import app.jections.ui.screens.shots.SyringeScreen
+import app.jections.ui.screens.vials.VialEditScreen
+import app.jections.ui.screens.vials.VialsScreen
 import app.jections.ui.screens.summary.SummaryScreen
 
 object Routes {
@@ -84,6 +86,8 @@ object Routes {
     const val SETTINGS = "settings"
     const val LEVELS = "levels"
     const val SYRINGE = "syringe"
+    const val VIALS = "settings/vials"
+    const val VIAL_EDIT = "settings/vial?id={id}"
     const val SHOT_EDIT = "shot?id={id}&planned={planned}&copy={copy}&date={date}"
     const val DAY = "day/{date}"
     const val MEDICATIONS = "settings/medications"
@@ -113,6 +117,7 @@ object Routes {
     fun copyShot(id: Long) = "shot?id=0&planned=false&copy=$id&date="
     fun day(date: java.time.LocalDate) = "day/$date"
     fun editMedication(id: Long) = "settings/medication?id=$id"
+    fun editVial(id: Long) = "settings/vial?id=$id"
 }
 
 /**
@@ -251,6 +256,11 @@ fun JectionsNavHost(vm: MainViewModel) {
                 }
                 composable(Routes.SITES) { SitesScreen(vm, nav) }
                 composable(Routes.SYRINGE) { SyringeScreen(onBack = nav::back) }
+                composable(Routes.VIALS) { VialsScreen(vm, nav) }
+                composable(
+                    Routes.VIAL_EDIT,
+                    arguments = listOf(navArgument("id") { type = NavType.LongType; defaultValue = 0L }),
+                ) { entry -> VialEditScreen(entry.arguments?.getLong("id") ?: 0L, vm, nav) }
                 composable(Routes.SIDE_EFFECTS) { SideEffectsScreen(vm, nav) }
                 composable(Routes.SCHEDULE) { ScheduleScreen(vm, nav) }
                 composable(Routes.NOTIFICATIONS) { NotificationsScreen(vm, nav) }

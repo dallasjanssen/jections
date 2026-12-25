@@ -41,4 +41,30 @@ class SecureDeleteTest {
             context.deleteDatabase("secure-delete-test.db")
         }
     }
+
+    /**
+     * Vials carry a label the user typed and a medication name, so "delete all my data" has to
+     * take them with everything else. The table was added after wipeAll was written, and was
+     * missed: a REPLACE import left the old vials sitting behind the restored ones.
+     */
+    @Test
+    fun `wiping all data clears vials too`() = runBlocking {
+        val context: Context = ApplicationProvider.getApplicationContext()
+        val db = androidx.room.Room.inMemoryDatabaseBuilder(context, JectionsDatabase::class.java)
+            .allowMainThreadQueries().build()
+        try {
+            db.vialDao().insert(app.jections.data.db.VialEntity(
+                label = "A vial the user named", medicationId = null, medicationName = "Zepbound",
+                concentrationMgPerMl = 5.0, totalVolumeMl = 2.0, openedAtEpochMs = 1,
+                createdAtEpochMs = 1, updatedAtEpochMs = 1,
+            ))
+            assertEquals(1, db.vialDao().all().size)
+
+            db.wipeDao().wipeAll()
+
+            assertTrue(db.vialDao().all().isEmpty())
+        } finally {
+            db.close()
+        }
+    }
 }

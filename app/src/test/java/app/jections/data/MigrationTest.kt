@@ -92,7 +92,8 @@ class MigrationTest {
         Room.databaseBuilder(context, JectionsDatabase::class.java, dbFile.path)
             .addMigrations(JectionsDatabase.MIGRATION_1_2, JectionsDatabase.MIGRATION_2_3,
                 JectionsDatabase.MIGRATION_3_4, JectionsDatabase.MIGRATION_4_5,
-                JectionsDatabase.MIGRATION_5_6, JectionsDatabase.MIGRATION_6_7)
+                JectionsDatabase.MIGRATION_5_6, JectionsDatabase.MIGRATION_6_7,
+                JectionsDatabase.MIGRATION_7_8)
             .build()
             .also { room = it }
 
@@ -297,6 +298,61 @@ class MigrationTest {
         assertNull(row.carbsG)
         // The population PK columns from 1 -> 2 are there too.
         db.catalogDao().types().firstOrNull()?.let { assertEquals("BATEMAN", it.pkStructure) }
+    }
+
+    @Test
+    fun `upgrading from version 7 adds vials and leaves existing shots untouched`() = runTest {
+        createVersion(7) { db ->
+            db.execSQL(
+                """
+                INSERT INTO shot
+                  (id, occurredAtEpochMs, zoneId, wasTaken, medicationId, medicationName, typeId,
+                   dosageStrengthMg, dosageColorHex, injectionSiteId, siteName, painLevel, notes,
+                   createdAtEpochMs, updatedAtEpochMs)
+                VALUES (1, 1764000000000, 'America/Chicago', 1, null, 'Zepbound', 'tirzepatide',
+                        10.0, '#8E52C9', null, 'Stomach left', 3, 'easy one', 5, 6)
+                """.trimIndent(),
+            )
+        }
+
+        val db = openWithRoom()
+        val shot = db.shotDao().all().single()
+
+        // Everything the user had is unchanged.
+        assertEquals(1764000000000L, shot.occurredAtEpochMs)
+        assertEquals("Zepbound", shot.medicationName)
+        assertEquals(10.0, shot.dosageStrengthMg, 1e-12)
+        assertEquals("Stomach left", shot.siteName)
+        assertEquals(3, shot.painLevel)
+        assertEquals("easy one", shot.notes)
+
+        // A shot taken before vials existed records no vial and no concentration. Null rather
+        // than zero: it is not known what strength it was drawn from, and a zero would read as a
+        // concentration and divide into an infinite volume.
+        assertNull(shot.vialId)
+        assertNull(shot.concentrationMgPerMl)
+
+        // The new table is there and usable straight away.
+        assertTrue(db.vialDao().all().isEmpty())
+        val id = db.vialDao().insert(
+            app.jections.data.db.VialEntity(
+                label = "Tirzepatide 10 mg", medicationId = null, medicationName = "Zepbound",
+                concentrationMgPerMl = 5.0, powderMg = 10.0, diluentMl = 2.0, totalVolumeMl = 2.0,
+                openedAtEpochMs = 1764000000000L, discardAfterDays = 28,
+                createdAtEpochMs = 7, updatedAtEpochMs = 7,
+            ),
+        )
+        val vial = db.vialDao().all().single()
+        assertEquals("Tirzepatide 10 mg", vial.label)
+        assertEquals(5.0, vial.concentrationMgPerMl, 1e-12)
+        assertEquals(28, vial.discardAfterDays)
+        assertFalse(vial.archived)
+
+        // And a shot can be attached to it, with the strength snapshotted alongside.
+        db.shotDao().update(shot.copy(vialId = id, concentrationMgPerMl = 5.0))
+        val linked = db.shotDao().all().single()
+        assertEquals(id, linked.vialId)
+        assertEquals(5.0, linked.concentrationMgPerMl!!, 1e-12)
     }
 
     private companion object {

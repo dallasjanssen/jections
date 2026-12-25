@@ -10,6 +10,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material.icons.outlined.MonitorHeart
 import androidx.compose.material.icons.outlined.Calculate
+import androidx.compose.material.icons.outlined.Science
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Dashboard
 import androidx.compose.material.icons.outlined.FavoriteBorder
@@ -61,6 +62,9 @@ fun SettingsScreen(vm: MainViewModel, nav: Nav) {
                     data?.let { d -> d.sites.count { it.visible && !it.isUnknown }.toString() + " " + stringResource(R.string.settings_sites_enabled) },
                     Icons.Outlined.TouchApp) { nav.go(Routes.SITES) }
                 SettingsRow(stringResource(R.string.settings_side_effects), null, Icons.Outlined.MonitorHeart) { nav.go(Routes.SIDE_EFFECTS) }
+                SettingsRow(stringResource(R.string.settings_vials),
+                    data?.let { d -> d.usableVials.size.toString() + " " + stringResource(R.string.vials_in_use).lowercase() },
+                    Icons.Outlined.Science) { nav.go(Routes.VIALS) }
                 SettingsRow(stringResource(R.string.settings_syringe), stringResource(R.string.settings_syringe_summary),
                     Icons.Outlined.Calculate) { nav.go(Routes.SYRINGE) }
                 SettingsRow(stringResource(R.string.settings_schedule),

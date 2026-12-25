@@ -11,14 +11,15 @@ import androidx.sqlite.db.SupportSQLiteDatabase
     entities = [
         MedicationTypeEntity::class, MedicationEntity::class, DosageEntity::class,
         InjectionSiteEntity::class, SideEffectDefinitionEntity::class, ShotEntity::class,
-        DayRecordEntity::class, DaySideEffectEntity::class,
+        DayRecordEntity::class, DaySideEffectEntity::class, VialEntity::class,
     ],
-    version = 7,
+    version = 8,
     exportSchema = true,
 )
 abstract class JectionsDatabase : RoomDatabase() {
     abstract fun catalogDao(): CatalogDao
     abstract fun shotDao(): ShotDao
+    abstract fun vialDao(): VialDao
     abstract fun dayDao(): DayDao
     abstract fun wipeDao(): WipeDao
 
@@ -95,11 +96,45 @@ abstract class JectionsDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * Adds the `vial` table and links shots to it.
+         *
+         * The two new columns on `shot` are nullable with no default, so every shot already logged
+         * stays exactly as it was: a shot taken before vials existed records no vial and no
+         * concentration, which is the truth about it rather than a fabricated zero.
+         *
+         * The DDL is copied verbatim from Room's own exported schema (8.json). Room validates the
+         * result against that schema when it opens the file, and a mismatch down to a column's
+         * declared type would leave the database unopenable, taking the user's history with it.
+         */
+        val MIGRATION_7_8 = object : Migration(7, 8) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `vial` (" +
+                        "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `label` TEXT NOT NULL, " +
+                        "`medicationId` INTEGER, `medicationName` TEXT NOT NULL, " +
+                        "`concentrationMgPerMl` REAL NOT NULL, `powderMg` REAL, `diluentMl` REAL, " +
+                        "`totalVolumeMl` REAL NOT NULL, `openedAtEpochMs` INTEGER, " +
+                        "`discardAfterDays` INTEGER, `archived` INTEGER NOT NULL, `note` TEXT NOT NULL, " +
+                        "`createdAtEpochMs` INTEGER NOT NULL, `updatedAtEpochMs` INTEGER NOT NULL, " +
+                        "FOREIGN KEY(`medicationId`) REFERENCES `medication`(`id`) " +
+                        "ON UPDATE NO ACTION ON DELETE SET NULL )",
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_vial_medicationId` ON `vial` (`medicationId`)")
+                db.execSQL(
+                    "ALTER TABLE `shot` ADD COLUMN `vialId` INTEGER REFERENCES `vial`(`id`) " +
+                        "ON UPDATE NO ACTION ON DELETE SET NULL",
+                )
+                db.execSQL("ALTER TABLE `shot` ADD COLUMN `concentrationMgPerMl` REAL")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_shot_vialId` ON `shot` (`vialId`)")
+            }
+        }
+
         fun build(context: Context): JectionsDatabase =
             Room.databaseBuilder(context, JectionsDatabase::class.java, NAME)
                 // Future schema changes must ship explicit Migrations; never destructive fallback.
                 .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6,
-                    MIGRATION_6_7)
+                    MIGRATION_6_7, MIGRATION_7_8)
                 .addCallback(SecureDeleteCallback)
                 .build()
 

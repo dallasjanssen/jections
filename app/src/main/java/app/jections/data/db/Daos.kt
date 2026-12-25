@@ -109,6 +109,22 @@ interface ShotDao {
 }
 
 @Dao
+interface VialDao {
+    @Query("SELECT * FROM vial ORDER BY archived, COALESCE(openedAtEpochMs, createdAtEpochMs) DESC, id DESC")
+    fun observeAll(): Flow<List<VialEntity>>
+
+    @Query("SELECT * FROM vial ORDER BY archived, COALESCE(openedAtEpochMs, createdAtEpochMs) DESC, id DESC")
+    suspend fun all(): List<VialEntity>
+
+    @Query("SELECT * FROM vial WHERE id = :id")
+    suspend fun byId(id: Long): VialEntity?
+
+    @Insert suspend fun insert(vial: VialEntity): Long
+    @androidx.room.Update suspend fun update(vial: VialEntity)
+    @Delete suspend fun delete(vial: VialEntity)
+}
+
+@Dao
 interface DayDao {
     @Query("SELECT * FROM day_record ORDER BY date")
     fun observeRecords(): Flow<List<DayRecordEntity>>
@@ -157,6 +173,7 @@ interface WipeDao {
     @Query("DELETE FROM day_side_effect") suspend fun daySideEffects()
     @Query("DELETE FROM day_record") suspend fun dayRecords()
     @Query("DELETE FROM shot") suspend fun shots()
+    @Query("DELETE FROM vial") suspend fun vials()
     @Query("DELETE FROM dosage") suspend fun dosages()
     @Query("DELETE FROM medication") suspend fun medications()
     @Query("DELETE FROM injection_site") suspend fun sites()
@@ -165,6 +182,9 @@ interface WipeDao {
 
     @Transaction
     suspend fun wipeAll() {
-        daySideEffects(); dayRecords(); shots(); dosages(); medications(); sites(); sideEffectDefinitions(); customTypes()
+        // Vials after shots: a shot references a vial, so clearing them the other way round
+        // would either be refused or silently null out the links on rows about to be deleted.
+        daySideEffects(); dayRecords(); shots(); vials(); dosages(); medications(); sites()
+        sideEffectDefinitions(); customTypes()
     }
 }

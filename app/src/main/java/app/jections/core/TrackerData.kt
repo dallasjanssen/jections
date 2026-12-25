@@ -10,6 +10,8 @@ import app.jections.data.db.InjectionSiteEntity
 import app.jections.data.db.MedicationEntity
 import app.jections.data.db.MedicationTypeEntity
 import app.jections.data.db.ShotEntity
+import app.jections.data.db.VialEntity
+import app.jections.domain.Vials
 import app.jections.data.db.SideEffectDefinitionEntity
 import app.jections.data.toProfile
 import app.jections.domain.DaySideEffects
@@ -39,6 +41,7 @@ data class TrackerData(
     val daySideEffects: List<DaySideEffectEntity>,
     val settings: UserSettings,
     val reminder: ReminderSettings,
+    val vials: List<VialEntity> = emptyList(),
 ) {
     /**
      * Population PK models are scaled to the user's most recently recorded weight, so the estimate
@@ -92,6 +95,30 @@ data class TrackerData(
     val sitesById by lazy { sites.associateBy { it.id } }
     val recordsByDate by lazy { records.associateBy { it.date } }
     val effectsByDate by lazy { daySideEffects.groupBy { it.date } }
+    val vialsById by lazy { vials.associateBy { it.id } }
+
+    /**
+     * Each vial with how much is left in it, derived from the shot history rather than stored.
+     *
+     * Computed once per snapshot rather than per screen, since the vials list, the shot form and
+     * the summary all want the same figures and recomputing them independently would let three
+     * places disagree about how full a vial is.
+     *
+     * Note that this is evaluated against the clock at the moment the snapshot is read, so the
+     * days-until-discard counts are as fresh as the data around them.
+     */
+    val vialStatuses: List<Vials.Status> by lazy {
+        Vials.statuses(vials, shots, System.currentTimeMillis())
+    }
+
+    /** Vials still worth offering: not archived, not empty, not past their discard date. */
+    val usableVials: List<Vials.Status> by lazy {
+        vialStatuses.filter { !it.vial.archived && !it.isEmpty && !it.isPastDiscardDate }
+    }
+
+    /** The vial to preselect for a shot of [medicationId], or null when none fits. */
+    fun suggestedVial(medicationId: Long?): Vials.Status? =
+        Vials.suggested(vialStatuses, medicationId, System.currentTimeMillis())
 
     val weights: List<WeightPoint> by lazy {
         records.mapNotNull { r -> r.weightKg?.let { WeightPoint(LocalDate.parse(r.date), it) } }.sortedBy { it.date }

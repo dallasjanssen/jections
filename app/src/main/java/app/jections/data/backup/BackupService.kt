@@ -10,6 +10,7 @@ import app.jections.data.db.InjectionSiteEntity
 import app.jections.data.db.MedicationEntity
 import app.jections.data.db.MedicationTypeEntity
 import app.jections.data.db.ShotEntity
+import app.jections.data.db.VialEntity
 import app.jections.data.db.SideEffectDefinitionEntity
 import app.jections.data.db.JectionsDatabase
 import java.time.Instant
@@ -32,6 +33,7 @@ data class ImportSummary(
     val sideEffects: ImportCounts = ImportCounts(),
     val shots: ImportCounts = ImportCounts(),
     val days: ImportCounts = ImportCounts(),
+    val vials: ImportCounts = ImportCounts(),
 )
 
 /** Builds backups from the database and restores them inside a single transaction. */
@@ -43,6 +45,7 @@ class BackupService(
     private val catalog = db.catalogDao()
     private val shots = db.shotDao()
     private val days = db.dayDao()
+    private val vials = db.vialDao()
 
     suspend fun export(nowMs: Long = System.currentTimeMillis()): BackupFile {
         val effects = days.sideEffects().groupBy { it.date }
@@ -56,10 +59,17 @@ class BackupService(
             dosages = catalog.dosages().map { BDosage(it.id, it.medicationId, it.strengthMg, it.colorHex, it.sortOrder) },
             injectionSites = catalog.sites().map { BSite(it.id, it.name, it.colorHex, it.region, it.visible, it.isBuiltIn, it.isUnknown, it.sortOrder) },
             sideEffectDefinitions = catalog.sideEffects().map { BSideEffectDef(it.id, it.name, it.visible, it.isBuiltIn, it.sortOrder) },
+            vials = vials.all().map {
+                BVial(it.id, it.label, it.medicationId, it.medicationName, it.concentrationMgPerMl,
+                    it.totalVolumeMl, it.openedAtEpochMs, it.createdAtEpochMs, it.updatedAtEpochMs,
+                    powderMg = it.powderMg, diluentMl = it.diluentMl,
+                    discardAfterDays = it.discardAfterDays, archived = it.archived, note = it.note)
+            },
             shots = shots.all().sortedBy { it.occurredAtEpochMs }.map {
                 BShot(it.id, it.occurredAtEpochMs, it.zoneId, it.wasTaken, it.medicationId, it.medicationName, it.typeId,
                     it.dosageStrengthMg, it.dosageColorHex, it.injectionSiteId, it.siteName, it.painLevel, it.notes,
-                    it.createdAtEpochMs, it.updatedAtEpochMs)
+                    it.createdAtEpochMs, it.updatedAtEpochMs,
+                    vialId = it.vialId, concentrationMgPerMl = it.concentrationMgPerMl)
             },
             days = days.records().map { r ->
                 BDay(r.date, r.notes, r.caloriesKcal, r.proteinG, r.waterMl, r.weightKg, r.updatedAtEpochMs,
@@ -92,7 +102,8 @@ class BackupService(
             importDosages(file, medMap, summary.dosages)
             val siteMap = importSites(file, summary.sites)
             val effectMap = importSideEffectDefs(file, summary.sideEffects)
-            importShots(file, mode, typeIds, medMap, siteMap, summary.shots)
+            val vialMap = importVials(file, medMap, summary.vials)
+            importShots(file, mode, typeIds, medMap, siteMap, vialMap, summary.shots)
             importDays(file, mode, effectMap, summary.days)
 
             if (catalog.medications().none { it.visible }) {
@@ -186,7 +197,7 @@ class BackupService(
 
     private suspend fun importShots(
         file: BackupFile, mode: ImportMode, typeIds: Set<String>,
-        medMap: Map<Long, Long>, siteMap: Map<Long, Long>, c: ImportCounts,
+        medMap: Map<Long, Long>, siteMap: Map<Long, Long>, vialMap: Map<Long, Long>, c: ImportCounts,
     ) {
         fun key(at: Long, name: String, mg: Double, taken: Boolean) =
             "$at|${name.lowercase()}|${(mg * 1000).toLong()}|$taken"
@@ -204,10 +215,57 @@ class BackupService(
                 dosageStrengthMg = s.dosageStrengthMg, dosageColorHex = s.dosageColorHex,
                 injectionSiteId = s.injectionSiteId?.let { siteMap[it] }, siteName = s.siteName,
                 painLevel = s.painLevel, notes = s.notes,
+                // The vial link survives only if that vial came across too. The concentration is
+                // kept either way: it records how much liquid the shot took, which stays true
+                // whether or not the vial it came from is in this file.
+                vialId = s.vialId?.let { vialMap[it] },
+                concentrationMgPerMl = s.concentrationMgPerMl?.takeIf { it.isFinite() && it > 0 },
                 createdAtEpochMs = s.createdAtEpochMs, updatedAtEpochMs = s.updatedAtEpochMs,
             ))
             c.imported++
         }
+    }
+
+    /**
+     * Restores vials, returning old id -> new id so shots can be relinked.
+     *
+     * Matched on label and open date rather than id, since ids are reassigned on insert. A vial
+     * whose concentration or volume cannot give an answer is refused rather than imported as a
+     * divide-by-zero waiting to happen.
+     */
+    private suspend fun importVials(file: BackupFile, medMap: Map<Long, Long>, c: ImportCounts): Map<Long, Long> {
+        val map = mutableMapOf<Long, Long>()
+        fun key(label: String, openedAt: Long?) = "${label.trim().lowercase()}|${openedAt ?: 0}"
+        val existing = vials.all().associateBy { key(it.label, it.openedAtEpochMs) }.toMutableMap()
+        file.vials.forEach { v ->
+            val label = v.label.trim()
+            if (label.isEmpty() ||
+                !v.concentrationMgPerMl.isFinite() || v.concentrationMgPerMl <= 0 ||
+                !v.totalVolumeMl.isFinite() || v.totalVolumeMl <= 0
+            ) { c.failed++; return@forEach }
+            val k = key(label, v.openedAtEpochMs)
+            val match = existing[k]
+            if (match != null) { map[v.id] = match.id; c.skipped++; return@forEach }
+            val id = vials.insert(VialEntity(
+                label = label.take(60), medicationId = v.medicationId?.let { medMap[it] },
+                medicationName = v.medicationName, concentrationMgPerMl = v.concentrationMgPerMl,
+                powderMg = v.powderMg?.takeIf { it.isFinite() && it > 0 },
+                diluentMl = v.diluentMl?.takeIf { it.isFinite() && it > 0 },
+                totalVolumeMl = v.totalVolumeMl, openedAtEpochMs = v.openedAtEpochMs,
+                discardAfterDays = v.discardAfterDays?.takeIf { it in 1..365 },
+                archived = v.archived, note = v.note.take(300),
+                createdAtEpochMs = v.createdAtEpochMs, updatedAtEpochMs = v.updatedAtEpochMs,
+            ))
+            map[v.id] = id
+            existing[k] = VialEntity(
+                id = id, label = label, medicationId = null, medicationName = v.medicationName,
+                concentrationMgPerMl = v.concentrationMgPerMl, totalVolumeMl = v.totalVolumeMl,
+                openedAtEpochMs = v.openedAtEpochMs, createdAtEpochMs = v.createdAtEpochMs,
+                updatedAtEpochMs = v.updatedAtEpochMs,
+            )
+            c.imported++
+        }
+        return map
     }
 
     private suspend fun importDays(file: BackupFile, mode: ImportMode, effectMap: Map<Long, Long>, c: ImportCounts) {

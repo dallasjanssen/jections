@@ -51,12 +51,15 @@ invalid intermediate states, which a snapshot of the database cannot represent.
 
 ## Storage
 
-**Room** (`data/db/`) is the source of truth. Version 3; `exportSchema = true` writes JSON schemas to
+**Room** (`data/db/`) is the source of truth. Version 8; `exportSchema = true` writes JSON schemas to
 `app/schemas/`, and `MigrationTest` reads them from the unit-test resource path to rebuild a real
 database at any past version and have Room perform the upgrade. Version 2 added the population PK
-columns; version 3 added carbohydrate and fibre. There is deliberately no `fallbackToDestructiveMigration`
-— losing a user's health history to a schema change is not acceptable, so every future version must
-ship a `Migration`.
+columns; 3 carbohydrate and fibre; 4 fat; 5 and 6 the urgent and emergency side-effect tiers; 7 the
+emergency flag; 8 the `vial` table and the shot's link to it. There is deliberately no
+`fallbackToDestructiveMigration` — losing a user's health history to a schema change is not
+acceptable, so every future version must ship a `Migration`. Migration DDL is copied verbatim from
+the exported schema JSON, because Room validates the upgraded file against it on open and a
+mismatch down to a declared column type leaves the database unopenable.
 
 Design points:
 
@@ -64,6 +67,16 @@ Design points:
   `dosageColorHex` and `siteName` alongside nullable foreign keys. Deleting a medication or site sets
   the key to null (`ON DELETE SET NULL`) and history reads identically afterwards. This is why the
   app can offer a real delete rather than a soft "archived" flag.
+- **Vials carry the concentration, not medications.** Compounded medication is supplied as a vial
+  whose strength changes between refills, so a figure stored against the medication would be one
+  refill away from being silently wrong — and wrong here is a dosing error, not a stale label.
+  `ShotEntity` snapshots `concentrationMgPerMl` for the same reason it snapshots the dose: correcting
+  a vial later must not restate how much every past shot drew from it.
+- **Remaining volume is derived, never stored.** `domain/Vials.kt` recomputes it from the shots
+  assigned to a vial every time it is asked. A stored counter would need decrementing on save,
+  crediting on delete and adjusting on every dose edit; the first of those missed would leave the
+  figure wrong for good. Derived, deleting a shot restores the volume with no bookkeeping at all.
+  Only taken shots consume — a plan is a forecast, not a draw.
 - **Day records keyed by local date** (ISO `yyyy-MM-dd`), because "my weight on Tuesday" is a
   calendar fact, not an instant. Shots keep a UTC instant plus the zone they were logged in, because
   "how long ago was that injection" is an elapsed-time fact.
@@ -117,14 +130,19 @@ are ISO local dates; timestamps are epoch milliseconds UTC.
   "settings": { … }, "reminder": { … },
   "medicationTypes": [ … ], "medications": [ … ], "dosages": [ … ],
   "injectionSites": [ … ], "sideEffectDefinitions": [ … ],
+  "vials": [ … ],
   "shots": [ … ],
   "days": [ { "date": "2026-01-02", "weightKg": 93.4, "sideEffects": [ … ] } ]
 }
 ```
 
+Fields added after `schemaVersion` 1 shipped all carry defaults, so an older file still parses and a
+newer file still opens in an older build. A shot restored from a pre-vial file has no vial and no
+concentration rather than a fabricated zero.
+
 Import has two modes. **Merge** keeps everything local and adds what is missing: medications, sites
-and side effects match on name (case-insensitive); shots match on instant + medication + dose +
-taken-state; day fields fill only where the local value is empty. **Replace** wipes user data, then
+and side effects match on name (case-insensitive); vials match on label + open date; shots match on
+instant + medication + dose + taken-state; day fields fill only where the local value is empty. **Replace** wipes user data, then
 restores exactly, including settings. Row ids are remapped on insert, never trusted from the file.
 Invalid rows are skipped and counted — a single bad shot never aborts a restore — and the summary
 dialog reports added / already-present / skipped per record type. The whole restore is one SQLite

@@ -47,6 +47,14 @@ class MainViewModel(val container: AppContainer) : ViewModel() {
         viewModelScope.launch { container.shots.markTaken(shotId) }
     }
 
+    fun saveVial(vial: app.jections.data.db.VialEntity, onDone: (Long) -> Unit = {}) {
+        viewModelScope.launch { onDone(container.vials.save(vial)) }
+    }
+
+    fun deleteVial(vial: app.jections.data.db.VialEntity, onDone: () -> Unit = {}) {
+        viewModelScope.launch { container.vials.delete(vial); onDone() }
+    }
+
     fun deleteShots(ids: List<Long>) {
         viewModelScope.launch { container.shots.delete(ids) }
     }

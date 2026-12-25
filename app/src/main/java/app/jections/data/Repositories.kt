@@ -8,6 +8,7 @@ import app.jections.data.db.InjectionSiteEntity
 import app.jections.data.db.MedicationEntity
 import app.jections.data.db.MedicationTypeEntity
 import app.jections.data.db.ShotEntity
+import app.jections.data.db.VialEntity
 import app.jections.data.db.SideEffectDefinitionEntity
 import app.jections.data.db.JectionsDatabase
 import app.jections.domain.pk.PkProfile
@@ -329,6 +330,27 @@ class ShotRepository(private val db: JectionsDatabase) {
 
     suspend fun markTaken(id: Long, nowMs: Long = System.currentTimeMillis(), zone: ZoneId = ZoneId.systemDefault()) =
         dao.markTaken(id, nowMs, zone.id)
+}
+
+/**
+ * Vials in use and finished. There is no "remaining" to keep here: it is derived from the shots
+ * assigned to each vial, in [app.jections.domain.Vials].
+ */
+class VialRepository(private val db: JectionsDatabase) {
+    private val dao = db.vialDao()
+    val vials: Flow<List<VialEntity>> = dao.observeAll()
+
+    suspend fun all() = dao.all()
+    suspend fun byId(id: Long) = dao.byId(id)
+
+    suspend fun save(vial: VialEntity): Long =
+        if (vial.id == 0L) dao.insert(vial) else { dao.update(vial); vial.id }
+
+    /**
+     * Deletes a vial. Shots drawn from it keep their own snapshotted concentration, so the volume
+     * each one took is still known; they simply stop belonging to a vial.
+     */
+    suspend fun delete(vial: VialEntity) = dao.delete(vial)
 }
 
 /** A day with its side effects, as edited in the day editor. */

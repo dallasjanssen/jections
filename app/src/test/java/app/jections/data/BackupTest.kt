@@ -292,6 +292,101 @@ class BackupTest {
     }
 
     @Test
+    fun `vials and the shots drawn from them survive a round trip`() = runTest {
+        catalog.ensureSeeded(testNames)
+        val med = catalog.medications().first()
+        val vials = VialRepository(db)
+        val vialId = vials.save(app.jections.data.db.VialEntity(
+            label = "Tirzepatide 10 mg", medicationId = med.id, medicationName = med.name,
+            concentrationMgPerMl = 5.0, powderMg = 10.0, diluentMl = 2.0, totalVolumeMl = 2.0,
+            openedAtEpochMs = 1_764_000_000_000L, discardAfterDays = 28, note = "fridge door",
+            createdAtEpochMs = 1, updatedAtEpochMs = 1,
+        ))
+        shots.save(ShotEntity(
+            occurredAtEpochMs = 1_764_100_000_000L, zoneId = "America/Chicago", wasTaken = true,
+            medicationId = med.id, medicationName = med.name, typeId = med.typeId,
+            dosageStrengthMg = 2.5, dosageColorHex = "#2BA59B", injectionSiteId = null,
+            siteName = "Stomach left", painLevel = 2, notes = "", vialId = vialId,
+            concentrationMgPerMl = 5.0, createdAtEpochMs = 2, updatedAtEpochMs = 2,
+        ))
+
+        val json = BackupCodec.encode(service.export())
+        assertTrue(json.contains("\"vials\""))
+        assertTrue(json.contains("Tirzepatide 10 mg"))
+
+        db.wipeDao().wipeAll()
+        val summary = service.import(BackupCodec.decode(json.toByteArray()), ImportMode.REPLACE)
+        assertEquals(1, summary.vials.imported)
+
+        val restored = vials.all().single()
+        assertEquals("Tirzepatide 10 mg", restored.label)
+        assertEquals(5.0, restored.concentrationMgPerMl, 1e-12)
+        assertEquals(2.0, restored.totalVolumeMl, 1e-12)
+        assertEquals(10.0, restored.powderMg!!, 1e-12)
+        assertEquals(28, restored.discardAfterDays)
+        assertEquals("fridge door", restored.note)
+
+        // The shot points at the vial's NEW id, not the one in the file.
+        val shot = shots.all().single()
+        assertEquals(restored.id, shot.vialId)
+        assertEquals(5.0, shot.concentrationMgPerMl!!, 1e-12)
+
+        // And the derived figures come back with it: one 0.5 ml draw out of 2 ml.
+        val status = app.jections.domain.Vials.status(restored, shots.all(), 1_764_200_000_000L)
+        assertEquals(0.5, status.usedMl, 1e-12)
+        assertEquals(1.5, status.remainingMl, 1e-12)
+    }
+
+    @Test
+    fun `a backup written before vials existed still restores its shots`() = runTest {
+        catalog.ensureSeeded(testNames)
+        val med = catalog.medications().first()
+        shots.save(ShotEntity(
+            occurredAtEpochMs = 1_764_100_000_000L, zoneId = "America/Chicago", wasTaken = true,
+            medicationId = med.id, medicationName = med.name, typeId = med.typeId,
+            dosageStrengthMg = 10.0, dosageColorHex = "#8E52C9", injectionSiteId = null,
+            siteName = null, painLevel = null, notes = "", createdAtEpochMs = 2, updatedAtEpochMs = 2,
+        ))
+        val old = BackupCodec.encode(service.export())
+            .lines()
+            .filterNot { val t = it.trim(); t.startsWith("\"vialId\"") || t.startsWith("\"concentrationMgPerMl\"") }
+            .joinToString("\n")
+            .replace(Regex(",(\\s*[}\\]])"), "$1")
+            .replace(Regex("\"vials\": \\[[^\\]]*\\],?"), "")
+            .replace(Regex(",(\\s*[}\\]])"), "$1")
+
+        db.wipeDao().wipeAll()
+        val summary = service.import(BackupCodec.decode(old.toByteArray()), ImportMode.REPLACE)
+
+        assertEquals(1, summary.shots.imported)
+        assertEquals(0, summary.vials.imported)
+        val shot = shots.all().single()
+        assertEquals(10.0, shot.dosageStrengthMg, 1e-12)
+        // No vial and no concentration, rather than a fabricated zero.
+        assertNull(shot.vialId)
+        assertNull(shot.concentrationMgPerMl)
+    }
+
+    @Test
+    fun `a vial with an unusable strength or volume is refused rather than imported`() = runTest {
+        catalog.ensureSeeded(testNames)
+        val vials = VialRepository(db)
+        vials.save(app.jections.data.db.VialEntity(
+            label = "Good", medicationId = null, medicationName = "x", concentrationMgPerMl = 5.0,
+            totalVolumeMl = 2.0, openedAtEpochMs = 1, createdAtEpochMs = 1, updatedAtEpochMs = 1,
+        ))
+        val json = BackupCodec.encode(service.export())
+            .replace("\"label\": \"Good\"", "\"label\": \"Good\"")
+            .replace("\"concentrationMgPerMl\": 5.0", "\"concentrationMgPerMl\": 0.0")
+
+        db.wipeDao().wipeAll()
+        val summary = service.import(BackupCodec.decode(json.toByteArray()), ImportMode.REPLACE)
+        assertEquals(0, summary.vials.imported)
+        assertEquals(1, summary.vials.failed)
+        assertTrue(vials.all().isEmpty())
+    }
+
+    @Test
     fun `exported file records its format version and app version`() = runTest {
         catalog.ensureSeeded(testNames)
         val file = service.export()

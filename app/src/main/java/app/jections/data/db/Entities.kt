@@ -70,6 +70,52 @@ data class DosageEntity(
     val sortOrder: Int = 0,
 )
 
+/**
+ * A vial in use, or one that has been finished.
+ *
+ * Compounded medication is supplied as a vial whose strength changes between refills, so the
+ * concentration belongs here rather than on the medication: a figure stored against the medication
+ * would be one refill away from being silently wrong, and wrong here is a dosing error.
+ *
+ * How much is left is deliberately *not* a column. It is derived from the shots assigned to the
+ * vial, so editing or deleting a shot corrects the remaining volume by itself; a stored counter
+ * would drift apart from the history the moment either happened. See [app.jections.domain.Vials].
+ */
+@Entity(
+    tableName = "vial",
+    foreignKeys = [ForeignKey(
+        entity = MedicationEntity::class, parentColumns = ["id"], childColumns = ["medicationId"],
+        onDelete = ForeignKey.SET_NULL,
+    )],
+    indices = [Index("medicationId")],
+)
+data class VialEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    /** What the user calls it, e.g. "Tirzepatide 10 mg, opened 3 Dec". */
+    val label: String,
+    val medicationId: Long?,
+    /** Snapshot, so a deleted medication does not blank the vial's history. */
+    val medicationName: String,
+    val concentrationMgPerMl: Double,
+    /** Provenance when the strength was worked out rather than read off the label. */
+    val powderMg: Double? = null,
+    val diluentMl: Double? = null,
+    /** Usable liquid in the vial when it was opened. */
+    val totalVolumeMl: Double,
+    val openedAtEpochMs: Long?,
+    /**
+     * Discard this many days after opening. Compounded vials carry a beyond-use date that is
+     * usually far shorter than the medication's shelf life, and it is counted from first puncture,
+     * which is a date only the user knows. Null when they would rather not be told about it.
+     */
+    val discardAfterDays: Int? = null,
+    /** Finished or thrown away: kept for history, offered nowhere. */
+    val archived: Boolean = false,
+    val note: String = "",
+    val createdAtEpochMs: Long,
+    val updatedAtEpochMs: Long,
+)
+
 @Entity(tableName = "injection_site", indices = [Index(value = ["name"], unique = true)])
 data class InjectionSiteEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -120,8 +166,9 @@ data class SideEffectDefinitionEntity(
     foreignKeys = [
         ForeignKey(entity = MedicationEntity::class, parentColumns = ["id"], childColumns = ["medicationId"], onDelete = ForeignKey.SET_NULL),
         ForeignKey(entity = InjectionSiteEntity::class, parentColumns = ["id"], childColumns = ["injectionSiteId"], onDelete = ForeignKey.SET_NULL),
+        ForeignKey(entity = VialEntity::class, parentColumns = ["id"], childColumns = ["vialId"], onDelete = ForeignKey.SET_NULL),
     ],
-    indices = [Index("medicationId"), Index("injectionSiteId"), Index("occurredAtEpochMs")],
+    indices = [Index("medicationId"), Index("injectionSiteId"), Index("occurredAtEpochMs"), Index("vialId")],
 )
 data class ShotEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -139,6 +186,14 @@ data class ShotEntity(
     val siteName: String?,
     val painLevel: Int?,
     val notes: String = "",
+    /** Which vial this was drawn from, when the user said. Null for shots logged without one. */
+    val vialId: Long? = null,
+    /**
+     * The vial's strength at the time of the shot, snapshotted like the dose and site above.
+     * Without it, correcting a vial's concentration later would silently restate how much was
+     * drawn for every shot already taken from it.
+     */
+    val concentrationMgPerMl: Double? = null,
     val createdAtEpochMs: Long,
     val updatedAtEpochMs: Long,
 )

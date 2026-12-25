@@ -36,6 +36,8 @@ data class ShotForm(
     val customMg: String = "",
     val siteId: Long? = null,
     val recommendedSiteId: Long? = null,
+    /** Vial the dose is drawn from, when the user says. */
+    val vialId: Long? = null,
     val painLevel: Int? = null,
     val notes: String = "",
     val createdAt: Long = 0,
@@ -85,6 +87,7 @@ class ShotEditViewModel(private val c: AppContainer) : ViewModel() {
                         notes = existing.notes, createdAt = existing.createdAtEpochMs,
                         originalMedicationName = existing.medicationName, originalTypeId = existing.typeId,
                         originalColor = existing.dosageColorHex, originalSiteName = existing.siteName.takeIf { existing.injectionSiteId == null },
+                        vialId = existing.vialId,
                     )
                 }
                 else -> {
@@ -102,6 +105,11 @@ class ShotEditViewModel(private val c: AppContainer) : ViewModel() {
                         wasTaken = !planned, medicationId = med?.id, presetMg = preset,
                         customMg = if (preset == null && lastDose != null) plain(lastDose) else "",
                         siteId = if (planned) null else recommended, recommendedSiteId = recommended,
+                        // Preselected for a shot being taken now, where the vial is in hand. A
+                        // planned shot is for a future date, by which time the vial suggested
+                        // today may be finished or past its discard date, so it is left unset
+                        // rather than recording a guess as fact.
+                        vialId = if (planned) null else d.suggestedVial(med?.id)?.vial?.id,
                     )
                 }
             }
@@ -130,6 +138,8 @@ class ShotEditViewModel(private val c: AppContainer) : ViewModel() {
         }
     }
 
+    fun setVial(id: Long?) = update { it.copy(vialId = id) }
+
     fun save() {
         val f = _form.value
         if (f.saving || f.saved) return
@@ -153,6 +163,9 @@ class ShotEditViewModel(private val c: AppContainer) : ViewModel() {
             ?: f.originalColor?.takeIf { med == null }
             ?: Catalog.colorForIndex(med?.let { d.dosesFor(it.id).size } ?: 0)
         val site = f.siteId?.let { d.sitesById[it] }
+        // Resolved rather than trusted: a vial deleted while the form was open must not leave a
+        // dangling id on the shot.
+        val vial = f.vialId?.let { id -> d.vialStatuses.firstOrNull { it.vial.id == id } }
         val now = System.currentTimeMillis()
         val shot = ShotEntity(
             id = f.id, occurredAtEpochMs = atMs, zoneId = zone.id, wasTaken = f.wasTaken,
@@ -161,6 +174,10 @@ class ShotEditViewModel(private val c: AppContainer) : ViewModel() {
             dosageStrengthMg = mg, dosageColorHex = color,
             injectionSiteId = site?.id, siteName = site?.name ?: f.originalSiteName.takeIf { f.siteId == null && f.id != 0L },
             painLevel = if (f.wasTaken) f.painLevel else null, notes = f.notes.trim(),
+            vialId = vial?.vial?.id,
+            // Snapshotted like the dose, the colour and the site name above. Correcting a vial's
+            // concentration later must not restate how much every past shot drew from it.
+            concentrationMgPerMl = vial?.vial?.concentrationMgPerMl,
             createdAtEpochMs = if (f.id == 0L) now else f.createdAt, updatedAtEpochMs = now,
         )
         if (shot.medicationName.isBlank()) {
