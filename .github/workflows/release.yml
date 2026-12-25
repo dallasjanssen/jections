@@ -34,16 +34,16 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      # Before anything is signed. A release that ships a failing test is worse than
-      # no release, and these are cheap next to the APK build.
-      # Tests on debug, lint on release. The Compose UI tests need the ComponentActivity
-      # that androidx.compose.ui:ui-test-manifest registers, and that is a
-      # debugImplementation dependency -- so testReleaseUnitTest cannot launch an
-      # activity and ten tests fail for a reason that has nothing to do with the code.
-      # lintRelease still runs against the release configuration, which is where the
-      # variant-specific problems actually live.
-      - name: Tests and lint
-        run: ./gradlew --no-daemon :app:testDebugUnitTest :app:lintRelease
+      # Robolectric fetches an instrumented android-all jar at first use, outside
+      # Gradle's dependency cache, straight into ~/.m2. Uncached that download is a
+      # large slice of the test task, and it is keyed by the Robolectric version, so
+      # the cache only misses when that version actually changes.
+      - name: Cache the Robolectric android-all jars
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
+          restore-keys: robolectric-${{ runner.os }}-
 
       # The keystore never exists as a file in the repo. It is written here, used, and
       # removed in a step that runs even if the build fails.
@@ -60,13 +60,25 @@ jobs:
           # secret decodes without error and yields a keystore Gradle silently skips.
           test -s release.jks || { echo "::error::decoded keystore is empty"; exit 1; }
 
-      - name: Build signed release APK
+      # One invocation, not three. Run separately, each ./gradlew paid a cold JVM start
+      # and a full configuration phase, and assembleRelease recompiled Kotlin the test
+      # task had already compiled. Tasks are listed tests-first and Gradle stops at the
+      # first failure, so a failing test still halts the build before the APK exists --
+      # and even if it did not, the job fails and nothing below publishes anything.
+      #
+      # Tests on debug, lint on release. The Compose UI tests need the ComponentActivity
+      # that androidx.compose.ui:ui-test-manifest registers, and that is a
+      # debugImplementation dependency -- so testReleaseUnitTest cannot launch an
+      # activity and ten tests fail for a reason that has nothing to do with the code.
+      # lintRelease still runs against the release configuration, which is where the
+      # variant-specific problems actually live.
+      - name: Test, lint and build the signed release APK
         env:
           JECTIONS_STOREFILE: release.jks
           JECTIONS_STOREPASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           JECTIONS_KEYALIAS: ${{ secrets.KEY_ALIAS }}
           JECTIONS_KEYPASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: ./gradlew --no-daemon :app:assembleRelease
+        run: ./gradlew :app:testDebugUnitTest :app:lintRelease :app:assembleRelease
 
       # Everything below is the "effective" half: proving the artifact is what it claims.
       - name: Locate the APK
