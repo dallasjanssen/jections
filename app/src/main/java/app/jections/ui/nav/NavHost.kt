@@ -72,6 +72,7 @@ import app.jections.ui.screens.settings.WhatsNewScreen
 import app.jections.ui.screens.settings.WidgetsScreen
 import app.jections.ui.screens.shots.ShotEditScreen
 import app.jections.ui.screens.shots.ShotsScreen
+import app.jections.ui.screens.shots.SyringeScreen
 import app.jections.ui.screens.summary.SummaryScreen
 
 object Routes {
@@ -82,6 +83,7 @@ object Routes {
     const val RESULTS = "results"
     const val SETTINGS = "settings"
     const val LEVELS = "levels"
+    const val SYRINGE = "syringe"
     const val SHOT_EDIT = "shot?id={id}&planned={planned}&copy={copy}&date={date}"
     const val DAY = "day/{date}"
     const val MEDICATIONS = "settings/medications"
@@ -248,6 +250,7 @@ fun JectionsNavHost(vm: MainViewModel) {
                     MedicationEditScreen(e.arguments!!.getLong("id").takeIf { it > 0 }, nav)
                 }
                 composable(Routes.SITES) { SitesScreen(vm, nav) }
+                composable(Routes.SYRINGE) { SyringeScreen(onBack = nav::back) }
                 composable(Routes.SIDE_EFFECTS) { SideEffectsScreen(vm, nav) }
                 composable(Routes.SCHEDULE) { ScheduleScreen(vm, nav) }
                 composable(Routes.NOTIFICATIONS) { NotificationsScreen(vm, nav) }

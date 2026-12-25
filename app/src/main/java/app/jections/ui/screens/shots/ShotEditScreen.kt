@@ -15,6 +15,9 @@ import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.outlined.Calculate
 import androidx.compose.material.icons.outlined.CalendarToday
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Delete
@@ -211,6 +214,21 @@ fun ShotEditScreen(shotId: Long?, planned: Boolean, copyFrom: Long?, initialDate
                     if (lastMg != null && chosenMg != null && chosenMg > lastMg + 1e-9) {
                         Spacer(Modifier.height(8.dp))
                         InfoNote(stringResource(R.string.shot_dose_increase, fmt.dose(lastMg), fmt.dose(chosenMg)))
+                    }
+
+                    // Beside the dose, because that is the moment the question is asked: the dose
+                    // is in milligrams and the syringe is marked in units, and for a compounded
+                    // vial nothing on screen bridges the two. The calculator is a separate screen
+                    // rather than an inline figure because the concentration changes from vial to
+                    // vial, so there is no per-medication number to hold -- and a stale one here
+                    // would be a dosing error rather than a stale label.
+                    //
+                    // Safe to leave the form for: ShotEditViewModel.init guards on `initialized`,
+                    // so coming back does not re-seed a half-entered shot.
+                    TextButton(onClick = { nav.go(Routes.SYRINGE) }, contentPadding = PaddingValues(horizontal = 4.dp)) {
+                        Icon(Icons.Outlined.Calculate, null, Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(R.string.shot_syringe_link))
                     }
                 }
 

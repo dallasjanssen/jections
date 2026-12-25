@@ -629,4 +629,34 @@
     <string name="day_red_flag_key_named">Symptoms marked with an information circle are worth raising with your prescriber.</string>
     <string name="day_emergency_label">%1$s &#8212; needs emergency help now</string>
     <string name="results_report_cta">Summary for your prescriber</string>
+    <!-- Syringe calculator: converting a prescribed dose into what the barrel is marked in.
+         Compounded medication is dispensed as a vial, so the label states a concentration, the
+         prescription states milligrams, and the syringe is marked in insulin units. -->
+    <string name="syringe_title">Syringe units</string>
+    <string name="syringe_short_title">Syringe</string>
+    <string name="syringe_intro">Converts a dose you have already been prescribed into the units marked on an insulin syringe. It does not decide a dose.</string>
+    <string name="syringe_strength_section">Vial strength</string>
+    <string name="syringe_mode_label">Label says mg/ml</string>
+    <string name="syringe_mode_reconstitute">Work it out from the vial</string>
+    <string name="syringe_concentration_label">Concentration</string>
+    <string name="syringe_powder_label">Medication in the vial</string>
+    <string name="syringe_diluent_label">Bacteriostatic water added</string>
+    <string name="syringe_computed_concentration">That makes %1$s mg/ml</string>
+    <string name="syringe_reconstitute_hint">The vial label states what it contains in total, not its concentration. A 10 mg vial made up with 2 ml of water is 5 mg/ml.</string>
+    <string name="syringe_dose_section">Dose to draw</string>
+    <string name="syringe_dose_label">Dose</string>
+    <string name="syringe_result_section">Draw</string>
+    <string name="syringe_result_units">%1$s units</string>
+    <string name="syringe_result_volume">%1$s ml</string>
+    <string name="syringe_result_caption">on a U&#8209;100 insulin syringe, which is marked 100 units to the millilitre. Check that against your barrel before you draw.</string>
+    <string name="syringe_result_empty">Enter a strength and a dose.</string>
+    <string name="syringe_adv_exceeds">That is more than a 1 ml insulin syringe holds. Check the vial strength, or ask your prescriber how to give a dose this size.</string>
+    <string name="syringe_adv_small">Under two units is a sliver against the barrel\'s markings and hard to measure accurately.</string>
+    <string name="syringe_adv_concentration">That concentration is outside the range these vials usually come in. Worth re&#8209;reading the label.</string>
+    <string name="syringe_adv_fraction">No barrel is marked for a part&#8209;unit. Ask your prescriber what to do with the remainder rather than rounding it yourself.</string>
+    <string name="syringe_mg_per_ml">mg/ml</string>
+    <string name="syringe_check_label">Always check the figure against the vial label and your prescription. If the two disagree, do not draw.</string>
+    <string name="settings_syringe">Syringe units</string>
+    <string name="settings_syringe_summary">Convert a dose to units</string>
+    <string name="shot_syringe_link">Work out syringe units</string>
 </resources>
