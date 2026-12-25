@@ -120,7 +120,7 @@ fun LevelsScreen(vm: MainViewModel, nav: Nav) {
                     // before reaching it.
                     Spacer(Modifier.height(6.dp))
                     if (d.steadyStateMgFor(selectedType) != null) {
-                        Text(stringResource(R.string.levels_in_body, fmt.levelApprox(summary.currentMg)),
+                        Text(stringResource(R.string.levels_in_body, fmt.levelRounded(summary.currentMg)),
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     Text(stringResource(R.string.levels_estimate_caveat), style = MaterialTheme.typography.bodySmall,

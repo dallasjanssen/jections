@@ -60,12 +60,21 @@ class Fmt(private val context: Context) {
     /** A 0-10 score with its scale attached. A bare "5" was read as a count of days. */
     fun outOfTen(value: Double): String = context.getString(R.string.fmt_out_of_ten, number(value, 1))
 
+    /**
+     * The same rounding as [levelApprox] without the leading marker, for a sentence that already
+     * says "About". "About ≈11 mg" says it twice.
+     */
+    fun levelRounded(mg: Double): String =
+        context.getString(R.string.fmt_mg, number(mg, levelDecimals(mg), levelDecimals(mg)))
+
+    private fun levelDecimals(mg: Double) = when {
+        mg >= 10 -> 0
+        mg >= 1 -> 1
+        else -> 2
+    }
+
     fun levelApprox(mg: Double): String {
-        val decimals = when {
-            mg >= 10 -> 0
-            mg >= 1 -> 1
-            else -> 2
-        }
+        val decimals = levelDecimals(mg)
         return context.getString(R.string.fmt_mg_approx, number(mg, decimals, decimals))
     }
 

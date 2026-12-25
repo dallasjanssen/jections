@@ -121,22 +121,35 @@ class CatalogRepository(private val db: JectionsDatabase) {
             .forEach { if (dao.shotCountForMedication(it.id) == 0) dao.updateMedication(it.copy(visible = false)) }
     }
 
+    /**
+     * Moves any built-in red flag that is sitting past the end of the ordinary list to its place
+     * beside the symptom it qualifies.
+     *
+     * Only stranded flags are touched. An earlier version bailed as soon as one flag was already
+     * in position, on the theory that the whole list had then been dealt with -- which was true
+     * exactly once. When two more flags were added later, every existing install appended them to
+     * the end, the guard saw the original five sitting correctly and returned, and the new pair
+     * stayed stranded below the fold: the very fault the repair was written to fix, reintroduced
+     * for the symptoms added afterwards.
+     *
+     * A flag the user has deliberately moved is left where they put it, because it is no longer
+     * past the end of the list.
+     */
     private suspend fun placeRedFlags(names: SeedNames) {
         val all = dao.sideEffects().sortedBy { it.sortOrder }
-        val flags = all.filter { it.isRedFlag && it.isBuiltIn }
-        if (flags.isEmpty()) return
         val lastOrdinary = all.filterNot { it.isRedFlag }.maxOfOrNull { it.sortOrder } ?: return
-        if (flags.any { it.sortOrder < lastOrdinary }) return
+        val stranded = all.filter { it.isRedFlag && it.isBuiltIn && it.sortOrder > lastOrdinary }
+        if (stranded.isEmpty()) return
 
-        val placed = all.filterNot { it.isRedFlag && it.isBuiltIn }.toMutableList()
-        val byName = flags.associateBy { it.name.lowercase() }
+        val placed = all.filterNot { e -> stranded.any { it.id == e.id } }.toMutableList()
+        val byName = stranded.associateBy { it.name.lowercase() }
         Catalog.redFlagAfter.forEach { (anchorKey, flagKey) ->
             val flag = byName[names.name("side_effect", flagKey).lowercase()] ?: return@forEach
             val anchorName = names.name("side_effect", anchorKey).lowercase()
             val at = placed.indexOfFirst { it.name.lowercase() == anchorName }
             if (at >= 0) placed.add(at + 1, flag) else placed.add(flag)
         }
-        flags.filterNot { f -> placed.any { it.id == f.id } }.forEach { placed.add(it) }
+        stranded.filterNot { f -> placed.any { it.id == f.id } }.forEach { placed.add(it) }
         dao.updateSideEffects(placed.mapIndexed { i, e -> e.copy(sortOrder = i) })
     }
 

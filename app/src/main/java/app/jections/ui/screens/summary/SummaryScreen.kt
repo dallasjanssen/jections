@@ -226,7 +226,7 @@ private fun LevelsCard(d: TrackerData, nav: Nav) {
         // number travelled without it: the general disclaimer sat below the fold, so the largest
         // text on the home screen read as a blood measurement.
         if (d.steadyStateMgFor(typeId) != null) {
-            Text(stringResource(R.string.levels_in_body, fmt.levelApprox(summary.currentMg)),
+            Text(stringResource(R.string.levels_in_body, fmt.levelRounded(summary.currentMg)),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Text(stringResource(R.string.levels_estimate_caveat), style = MaterialTheme.typography.bodySmall,

@@ -135,7 +135,10 @@ object ChartRenderer {
                 canvas.drawText(label, l.plot.left - 6 * d - text.measureText(label), py + text.textSize / 3, text)
                 y += step
             }
-            spec.yUnit?.let { canvas.drawText(it, l.plot.left + 2 * d, l.plot.top + text.textSize, text) }
+            // In the axis gutter, above the highest number, not inside the plot: drawn inside it
+            // the label sat underneath the series whenever the data ran near the top of the
+            // chart, which on a levels chart at steady state is most of the time.
+            spec.yUnit?.let { canvas.drawText(it, l.plot.left - 6 * d - text.measureText(it), text.textSize, text) }
             val n = spec.xTickCount.coerceAtLeast(2)
             for (i in 0 until n) {
                 val x = spec.xStart + (spec.xEnd - spec.xStart) * i / (n - 1)

@@ -227,7 +227,9 @@ private fun ChartsTab(d: TrackerData, period: Period, nav: Nav) {
                     Text(name, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
                     LinearProgressIndicator(progress = { (sev / 10).toFloat() }, modifier = Modifier.width(120.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text(fmt.number(sev, 1), style = MaterialTheme.typography.bodyMedium)
+                    // With its scale. A bare "5" beside a bar was read as a count of days by
+                    // two reviewers, which is the other thing a number on this card could be.
+                    Text(fmt.outOfTen(sev), style = MaterialTheme.typography.bodyMedium)
                 }
             }
         }

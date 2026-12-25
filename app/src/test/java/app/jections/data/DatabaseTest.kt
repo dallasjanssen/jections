@@ -65,6 +65,30 @@ class DatabaseTest {
     }
 
     @Test
+    fun `a red flag added after the others is still placed beside its anchor`() = runTest {
+        catalog.ensureSeeded(testNames)
+        val all = catalog.sideEffects().sortedBy { it.sortOrder }
+        val neck = all.first { it.name == "Neck lump" }
+        val vision = all.first { it.name == "Vision change" }
+        // Put the database into the state an install upgraded from the five-flag catalog is in:
+        // the new flags appended past the end, the original five already in position.
+        val lastOrder = all.maxOf { it.sortOrder }
+        catalog.updateSideEffects(listOf(
+            neck.copy(sortOrder = lastOrder + 1),
+            vision.copy(sortOrder = lastOrder + 2),
+        ))
+
+        catalog.ensureSeeded(testNames)
+
+        val after = catalog.sideEffects().sortedBy { it.sortOrder }.map { it.name }
+        assertEquals("Neck lump", after[after.indexOf("Hair loss") + 1])
+        assertEquals("Vision change", after[after.indexOf("Migraine") + 1])
+        // And the flags that were already right did not move away from their anchors.
+        assertEquals("Vomiting", after[after.indexOf("Nausea") + 1])
+        assertEquals("Low blood sugar", after[after.indexOf("Fatigue") + 1])
+    }
+
+    @Test
     fun `an investigational medication is seeded switched off`() = runTest {
         catalog.ensureSeeded(testNames)
         val reta = catalog.medications().first { it.name == "Retatrutide" }
