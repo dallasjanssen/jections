@@ -50,8 +50,8 @@ class DatabaseTest {
     fun `seeding creates the catalog once and is idempotent`() = runTest {
         catalog.ensureSeeded(testNames)
         val meds = catalog.medications()
-        assertEquals(10, meds.size)
-        assertEquals(6, catalog.types().size)
+        assertEquals(11, meds.size)
+        assertEquals(7, catalog.types().size)
         assertEquals(15, catalog.sites().size)
         // 15 visible + 4 hidden + the 7 red flags.
         assertEquals(32, catalog.sideEffects().size)
@@ -60,7 +60,7 @@ class DatabaseTest {
         assertEquals(listOf(0.25, 0.5, 1.0, 2.0), catalog.dosagesFor(meds.first { it.name == "Ozempic" }.id).map { it.strengthMg })
 
         catalog.ensureSeeded(testNames)
-        assertEquals(10, catalog.medications().size)
+        assertEquals(11, catalog.medications().size)
         assertEquals(15, catalog.sites().size)
     }
 
@@ -86,6 +86,27 @@ class DatabaseTest {
         // And the flags that were already right did not move away from their anchors.
         assertEquals("Vomiting", after[after.indexOf("Nausea") + 1])
         assertEquals("Low blood sugar", after[after.indexOf("Fatigue") + 1])
+    }
+
+    @Test
+    fun `an install from before Glemway gets it once and a deleted copy stays deleted`() = runTest {
+        catalog.ensureSeeded(testNames)
+        // Put the database back the way a release without Glemway left it.
+        val dao = db.catalogDao()
+        dao.medications().first { it.name == "Glemway" }.let { dao.deleteMedication(it) }
+        db.openHelper.writableDatabase.execSQL("DELETE FROM medication_type WHERE id = 'glemway'")
+        assertEquals(10, catalog.medications().size)
+
+        catalog.ensureSeeded(testNames)
+        val added = catalog.medications().filter { it.name == "Glemway" }
+        assertEquals(1, added.size)
+        assertTrue(added.single().visible)
+        assertEquals(listOf(0.25, 0.5, 1.0, 1.7, 2.4), catalog.dosagesFor(added.single().id).map { it.strengthMg })
+
+        // The user deletes it. The type row is already there, so it is not put back.
+        dao.deleteMedication(added.single())
+        catalog.ensureSeeded(testNames)
+        assertTrue(catalog.medications().none { it.name == "Glemway" })
     }
 
     @Test
@@ -426,11 +447,11 @@ class DatabaseTest {
         assertTrue(shots.all().isEmpty())
         assertTrue(days.records().isEmpty())
         assertTrue(catalog.medications().isEmpty())
-        assertEquals(6, catalog.types().size)
+        assertEquals(7, catalog.types().size)
 
         // Seeding restores a usable catalog afterwards.
         catalog.ensureSeeded(testNames)
-        assertEquals(10, catalog.medications().size)
+        assertEquals(11, catalog.medications().size)
     }
 
     @Test

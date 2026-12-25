@@ -39,6 +39,7 @@ class CatalogRepository(private val db: JectionsDatabase) {
      */
     suspend fun ensureSeeded(names: SeedNames) = db.withTransaction {
         val existing = dao.types().associateBy { it.id }
+        val newTypeIds = Catalog.types.map { it.id }.filter { it !in existing }.toSet()
         Catalog.types.forEach { t ->
             if (t.id != Catalog.CUSTOM || existing[t.id] == null) dao.upsertType(t)
         }
@@ -100,6 +101,33 @@ class CatalogRepository(private val db: JectionsDatabase) {
         placeRedFlags(names)
         markUrgent(names)
         hideUnusedInvestigational()
+        addProductsForNewTypes(newTypeIds)
+    }
+
+    /**
+     * Adds the built-in products of a medication type that this database has not met before, on an
+     * install that already has medications. A fresh install is seeded above and an existing one
+     * would otherwise never see a product added after release.
+     *
+     * It is keyed to the type being new rather than to the product being absent, so a built-in
+     * product the user has since deleted does not come back on every launch: the type row is
+     * written the first time and is there from then on. Matched by name as well, so a restored
+     * backup or a medication the user made by hand with the same name is not duplicated.
+     */
+    private suspend fun addProductsForNewTypes(newTypeIds: Set<String>) {
+        if (newTypeIds.isEmpty()) return
+        val meds = dao.medications()
+        if (meds.isEmpty()) return
+        val have = meds.map { it.name.lowercase() }.toSet()
+        var order = meds.maxOf { it.sortOrder }
+        Catalog.products.filter { it.typeId in newTypeIds && it.name.lowercase() !in have }.forEach { p ->
+            val id = dao.insertMedication(MedicationEntity(name = p.name, typeId = p.typeId,
+                visible = p.typeId !in Catalog.investigationalTypeIds && p.name !in Catalog.genericProductNames,
+                isBuiltIn = true, sortOrder = ++order))
+            p.dosesMg.forEachIndexed { j, mg ->
+                dao.insertDosage(DosageEntity(medicationId = id, strengthMg = mg, colorHex = Catalog.colorForIndex(j), sortOrder = j))
+            }
+        }
     }
 
     /**

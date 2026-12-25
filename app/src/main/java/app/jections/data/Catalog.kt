@@ -10,6 +10,7 @@ object Catalog {
     const val TIRZEPATIDE = "tirzepatide"
     const val SEMAGLUTIDE = "semaglutide"
     const val RETATRUTIDE = "retatrutide"
+    const val GLEMWAY = "glemway"
 
     /**
      * Types with no approved product anywhere. They are kept, because someone taking one is better
@@ -65,6 +66,19 @@ object Catalog {
             isBuiltIn = true,
         ),
         MedicationTypeEntity(
+            id = GLEMWAY, name = "Glemway", bioavailability = 0.85, tmaxHours = 48.0, halfLifeHours = 168.0,
+            timePointsHours = "0,8,24,72,168,400,1000",
+            note = "Estimated from the Glemway label, section 12.3. The pen holds two medicines in equal " +
+                "amounts, semaglutide and cagrilintide, and the label gives them almost the same profile: " +
+                "peak 1 to 3 days after the dose, half-life about 1 week, bioavailability 89% and 82%, " +
+                "clearance 0.039 and 0.038 L/h. One curve therefore stands for both. It uses a simpler " +
+                "model than Wegovy or Zepbound because no population analysis of the combination is public, " +
+                "and it does not change with your weight because the label found no weight effect.",
+            publicationTitle = "FDA prescribing information, Glemway (semaglutide and cagrilintide), 2026, section 12.3",
+            publicationUrl = "https://www.accessdata.fda.gov/drugsatfda_docs/label/2026/220573s000lbl.pdf",
+            isBuiltIn = true,
+        ),
+        MedicationTypeEntity(
             id = RETATRUTIDE, name = "Retatrutide", bioavailability = 0.80, tmaxHours = 24.0, halfLifeHours = 144.0,
             timePointsHours = "0,8,24,86,144,368,920",
             note = "Not FDA approved and the least reliable estimate here. Only the half-life (≈ 6 days) " +
@@ -110,6 +124,8 @@ object Catalog {
         Product("Tirzepatide", TIRZEPATIDE, tirzDoses),
         Product("Wegovy", SEMAGLUTIDE, listOf(0.25, 0.5, 1.0, 1.7, 2.4)),
         Product("Ozempic", SEMAGLUTIDE, listOf(0.25, 0.5, 1.0, 2.0)),
+        // Each strength is the amount of EACH medicine: 2.4 means 2.4 mg semaglutide and 2.4 mg cagrilintide.
+        Product("Glemway", GLEMWAY, listOf(0.25, 0.5, 1.0, 1.7, 2.4)),
         Product("Semaglutide", SEMAGLUTIDE, listOf(0.25, 0.5, 1.0, 1.7, 2.4)),
         Product("Retatrutide", RETATRUTIDE, listOf(1.0, 2.0, 4.0, 8.0, 12.0)),
         Product("Saxenda", LIRAGLUTIDE, listOf(0.6, 1.2, 1.8, 2.4, 3.0)),

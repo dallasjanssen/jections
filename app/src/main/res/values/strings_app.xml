@@ -596,6 +596,7 @@
         <item>Semaglutide: Overgaard RV and colleagues, Diabetes Therapy 2019;10(2):649–662 — a published population model. Cross-checked against the Ozempic prescribing information, section 12.3.</item>
         <item>Liraglutide: FDA prescribing information for Victoza, section 12.3. Estimated from label values; no usable published population model.</item>
         <item>Dulaglutide: FDA prescribing information for Trulicity, section 12.3. Estimated from label values; no usable published population model.</item>
+        <item>Glemway: FDA prescribing information, section 12.3. Semaglutide and cagrilintide have almost the same profile on the label, so one curve stands for both. Estimated from label values; no published population model of the combination.</item>
         <item>Retatrutide: Jastreboff AM and colleagues, New England Journal of Medicine 2023;389:514–526. Not an approved medicine; its values are estimates.</item>
     </string-array>
 
