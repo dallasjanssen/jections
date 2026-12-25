@@ -54,4 +54,12 @@ endorsed by any drug maker.
 
 ## Licence
 
-No licence has been chosen yet. All rights reserved by the repository owner.
+[GNU General Public License v3.0](LICENSE).
+
+Copyleft is the point rather than the default here. This app's value is a claim you can check
+for yourself -- that your data never leaves your phone -- and the GPL means anyone who
+redistributes a modified Jections has to publish their changes too. A fork that quietly adds
+tracking cannot stay closed, so the claim survives the code being copied.
+
+You are free to use, study, modify and share it. If you distribute a modified version, it must
+carry the same licence and its source must be available.

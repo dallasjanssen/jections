@@ -175,3 +175,19 @@ adb -s emulator-5554 install -r app/build/outputs/apk/debug/app-debug.apk
 
 Seed synthetic data rather than importing anyone's real export, then
 `adb -s emulator-5554 exec-out screencap -p > docs/screenshots/NN-name.png`.
+
+Turn the status bar's notification icons off first, or they end up in the
+documentation. A location pin borrowed from whatever else is running looks, on
+an app whose whole claim is that it never asks for location, exactly like the
+thing being denied:
+
+```sh
+adb shell settings put global sysui_demo_allowed 1
+adb shell am broadcast -a com.android.systemui.demo -e command enter
+adb shell am broadcast -a com.android.systemui.demo -e command notifications -e visible false
+# ... capture ...
+adb shell am broadcast -a com.android.systemui.demo -e command exit
+```
+
+One UI honours the notification command but ignores the clock and battery
+overrides, so expect the real time and charge to show.
