@@ -33,6 +33,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
@@ -71,6 +72,7 @@ import app.jections.ui.rememberFmt
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.ZoneId
 import java.time.ZoneOffset
 
 @Composable
@@ -235,10 +237,22 @@ fun ShotEditScreen(shotId: Long?, planned: Boolean, copyFrom: Long?, initialDate
                             )
                             if (f.painLevel != null) TextButton(onClick = { vm.update { it.copy(painLevel = null) } }) { Text(stringResource(R.string.action_clear)) }
                         }
+                        // Nothing recorded and a recorded nought are different facts, and the
+                        // slider drew them identically: the handle sits at the left end either
+                        // way, so a painless shot and an unanswered question looked the same.
+                        // The label said which, but the control is what is looked at. Muted
+                        // until a value exists, it reads as not yet answered.
+                        val unset = f.painLevel == null
                         Slider(
                             value = (f.painLevel ?: 0).toFloat(),
                             onValueChange = { v -> vm.update { it.copy(painLevel = v.toInt()) } },
                             valueRange = 0f..10f, steps = 9,
+                            colors = if (unset) SliderDefaults.colors(
+                                thumbColor = MaterialTheme.colorScheme.outline,
+                                activeTrackColor = MaterialTheme.colorScheme.outlineVariant,
+                                activeTickColor = MaterialTheme.colorScheme.outline,
+                                inactiveTickColor = MaterialTheme.colorScheme.outline,
+                            ) else SliderDefaults.colors(),
                         )
                         errorText(f.errors["pain"])?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
                     }
@@ -258,6 +272,23 @@ fun ShotEditScreen(shotId: Long?, planned: Boolean, copyFrom: Long?, initialDate
                 if (!f.wasTaken) {
                     Spacer(Modifier.height(8.dp))
                     InfoNote(stringResource(R.string.shot_planned_hint))
+                }
+                // A taken shot is dated now, which is right when the shot is being logged as it
+                // is taken and wrong when it is being caught up days later. The date is not
+                // changed for the user -- a shot cannot have been taken on a date still in the
+                // future, and guessing would put a wrong date in the record silently. Instead the
+                // schedule is stated next to the date that was chosen, so a catch-up entry is
+                // visibly a catch-up. Mis-dated shots move the level curve, the rotation pointer
+                // and every figure computed from them.
+                if (f.wasTaken && f.id == null) {
+                    val dueDate = remember(d) {
+                        d.nextShot(System.currentTimeMillis())?.dueAtEpochMs
+                            ?.let { Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()).toLocalDate() }
+                    }
+                    if (dueDate != null && dueDate != f.date) {
+                        Spacer(Modifier.height(8.dp))
+                        InfoNote(stringResource(R.string.shot_date_vs_schedule, fmt.date(dueDate), fmt.date(f.date)))
+                    }
                 }
                 Spacer(Modifier.height(16.dp))
                 Button(onClick = vm::save, enabled = !f.saving, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.action_save)) }

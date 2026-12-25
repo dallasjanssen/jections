@@ -42,7 +42,13 @@ fun schemeFor(seed: Color, dark: Boolean): ColorScheme = if (!dark) {
     lightColorScheme(
         primary = seed,
         onPrimary = White,
-        primaryContainer = lerp(seed, White, 0.82f),
+        // 0.82 put the container at about 1.15:1 against the light surface, so the selected
+        // calendar day, the navigation indicator and the slider track were all effectively
+        // invisible as fills. A tonal container cannot reach the 3:1 a state indicator needs
+        // without becoming a filled button, so the fill is only deepened here and the states
+        // that must be perceivable carry an outline instead, which is what actually satisfies
+        // WCAG 1.4.11.
+        primaryContainer = lerp(seed, White, 0.70f),
         onPrimaryContainer = lerp(seed, Ink, 0.6f),
         secondary = lerp(seed, Color(0xFF55606A), 0.55f),
         onSecondary = White,
@@ -63,7 +69,10 @@ fun schemeFor(seed: Color, dark: Boolean): ColorScheme = if (!dark) {
         surfaceContainerHigh = Color(0xFFE4E9E8),
         surfaceContainerHighest = Color(0xFFDEE4E3),
         outline = Color(0xFF6F7978),
-        outlineVariant = Color(0xFFBEC9C7),
+        // Chip borders are drawn in this, and at #BEC9C7 they measured about 1.5:1 -- the only
+        // thing marking an unselected chip as a control at all. Text-field outlines on the same
+        // screen were 6-8:1, so the app was already inconsistent with itself.
+        outlineVariant = Color(0xFF8E9B99),
         error = Color(0xFFB3261E),
         errorContainer = Color(0xFFF9DEDC),
         onErrorContainer = Color(0xFF410E0B),

@@ -114,6 +114,15 @@ private fun MonthGrid(month: YearMonth, selected: LocalDate, today: LocalDate, d
     val shotsByDate = remember(d) {
         d.shots.groupBy { java.time.Instant.ofEpochMilli(it.occurredAtEpochMs).atZone(zone).toLocalDate() }
     }
+    // The predicted next shot, which is not a stored shot and so was in no group above. The
+    // summary announced "Next shot, Dec 28" and the calendar's own key offered a Planned mark,
+    // but the day itself carried nothing: three reviewers went looking for it and found the
+    // legend describing a mark that appeared nowhere in the month.
+    val predictedDate = remember(d) {
+        d.nextShot(System.currentTimeMillis())?.dueAtEpochMs
+            ?.let { java.time.Instant.ofEpochMilli(it).atZone(zone).toLocalDate() }
+            ?.takeIf { pd -> shotsByDate[pd].orEmpty().none { !it.wasTaken } }
+    }
     val fmt = rememberFmt()
     Row(Modifier.fillMaxWidth()) {
         (0 until 7).forEach { i ->
@@ -135,16 +144,26 @@ private fun MonthGrid(month: YearMonth, selected: LocalDate, today: LocalDate, d
                         val isSel = date == selected
                         val isToday = date == today
                         val shots = shotsByDate[date].orEmpty()
+                        val isPredicted = date == predictedDate
                         val hasRecord = d.recordsByDate[date.toString()] != null
                         val desc = buildString {
                             append(fmt.date(date))
                             if (shots.isNotEmpty()) append(", ").append(stringResource(R.string.calendar_has_shot))
+                            if (isPredicted) append(", ").append(stringResource(R.string.calendar_key_planned))
                             if (hasRecord) append(", ").append(stringResource(R.string.calendar_has_record))
                         }
                         Column(
                             Modifier.padding(2.dp).fillMaxWidth().aspectRatio(1f)
                                 .background(if (isSel) MaterialTheme.colorScheme.primaryContainer else androidx.compose.ui.graphics.Color.Transparent, CircleShape)
-                                .then(if (isToday && !isSel) Modifier.border(1.5.dp, MaterialTheme.colorScheme.primary, CircleShape) else Modifier)
+                                // Selected and today both carry a ring. The selected disc was a
+                                // pale fill at about 1.15:1 against the page, which is a third of
+                                // what a state indicator needs; the ring is the primary colour at
+                                // roughly 5:1 and is what makes the state perceivable.
+                                .then(when {
+                                    isSel -> Modifier.border(2.dp, MaterialTheme.colorScheme.primary, CircleShape)
+                                    isToday -> Modifier.border(1.5.dp, MaterialTheme.colorScheme.outline, CircleShape)
+                                    else -> Modifier
+                                })
                                 .clickable { onSelect(date) }
                                 .semantics { contentDescription = desc; this.selected = isSel },
                             horizontalAlignment = Alignment.CenterHorizontally,
@@ -155,6 +174,7 @@ private fun MonthGrid(month: YearMonth, selected: LocalDate, today: LocalDate, d
                             Row(horizontalArrangement = Arrangement.spacedBy(3.dp), modifier = Modifier.height(8.dp),
                                 verticalAlignment = Alignment.CenterVertically) {
                                 shots.take(2).forEach { s -> ShotTick(taken = s.wasTaken) }
+                                if (isPredicted) ShotTick(taken = false)
                                 if (hasRecord) EntryDot()
                             }
                         }
@@ -183,11 +203,13 @@ private fun ShotTick(taken: Boolean) {
     // small, being greyscale, and being looked at by someone who cannot separate the two hues.
     val colour = MaterialTheme.colorScheme.tertiary
     if (taken) {
-        Box(Modifier.width(3.dp).height(8.dp).background(colour, RoundedCornerShape(1.5.dp)))
+        Box(Modifier.width(4.dp).height(8.dp).background(colour, RoundedCornerShape(2.dp)))
     } else {
-        Column(Modifier.width(3.dp).height(8.dp), verticalArrangement = Arrangement.SpaceBetween) {
-            repeat(2) { Box(Modifier.width(3.dp).height(3.dp).background(colour, RoundedCornerShape(1.5.dp))) }
-        }
+        // A ring, not a bar with a gap in it. The broken bar was 3dp wide with a 1dp gap, which
+        // an accessibility specialist measured and called not a reliable distinction -- at that
+        // size the gap is a pixel or two and disappears into antialiasing. Filled against hollow
+        // survives any size, greyscale, and a screen in sunlight.
+        Box(Modifier.size(8.dp).border(1.5.dp, colour, CircleShape))
     }
 }
 
@@ -277,12 +299,16 @@ private fun DayPanel(date: LocalDate, d: TrackerData, nav: Nav) {
             val now = System.currentTimeMillis()
             if (start <= now && d.taken.first().occurredAtEpochMs < end) {
                 val color = MaterialTheme.colorScheme.primary.toArgb()
+                val mgUnit = stringResource(R.string.unit_mg)
                 val spec = remember(d, date, color) {
-                    LevelCharts.spec(d, typeId, start, end, now, color, formatX = { fmt.time(it) }, formatY = { fmt.number(it, 1) }, maxPoints = 96)
+                    LevelCharts.spec(d, typeId, start, end, now, color, formatX = { fmt.time(it) }, formatY = { fmt.number(it, 1) }, maxPoints = 96,
+                        yUnit = mgUnit)
                 }
                 val noon = d.engine.levelAt(d.events(typeId), minOf(now, start + 12 * 3_600_000L))
                 Spacer(Modifier.height(8.dp))
-                Text(stringResource(R.string.calendar_level, fmt.levelApprox(noon)), style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(R.string.calendar_level,
+                    fmt.levelShare(noon, d.steadyStateMg) ?: fmt.levelApprox(noon)),
+                    style = MaterialTheme.typography.bodyMedium)
                 ChartView(spec, stringResource(R.string.levels_chart_description, fmt.levelApprox(noon)), height = 110.dp,
                     describe = { x, y -> fmt.time(x) + " · " + fmt.levelApprox(y) })
             }

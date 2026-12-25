@@ -128,7 +128,7 @@ class LevelCompactWidget : GlanceAppWidget() {
                     verticalAlignment = Alignment.Vertical.CenterVertically,
                 ) {
                     Text(context.getString(R.string.widget_level_label), style = TextStyle(fontSize = 11.sp, color = GlanceTheme.colors.onSurfaceVariant))
-                    Text(fmt.levelApprox(level), style = TextStyle(fontSize = 20.sp, fontWeight = FontWeight.Bold, color = GlanceTheme.colors.onSurface))
+                    Text(fmt.levelShare(level, data.steadyStateMg) ?: fmt.levelApprox(level), style = TextStyle(fontSize = 20.sp, fontWeight = FontWeight.Bold, color = GlanceTheme.colors.onSurface))
                     if (data.taken.isNotEmpty() && size.height > 70.dp) {
                         val bmp = renderSparkline(context, data, typeId, now,
                             widthDp = (size.width.value - 20).coerceAtLeast(40f),
@@ -164,7 +164,7 @@ class LevelFullWidget : GlanceAppWidget() {
                 ) {
                     Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.Vertical.CenterVertically) {
                         Column(GlanceModifier.defaultWeight()) {
-                            Text(fmt.levelApprox(level), style = TextStyle(fontSize = 18.sp, fontWeight = FontWeight.Bold, color = GlanceTheme.colors.onSurface))
+                            Text(fmt.levelShare(level, data.steadyStateMg) ?: fmt.levelApprox(level), style = TextStyle(fontSize = 18.sp, fontWeight = FontWeight.Bold, color = GlanceTheme.colors.onSurface))
                             Text(data.typesById[typeId]?.name.orEmpty(), style = TextStyle(fontSize = 11.sp, color = GlanceTheme.colors.onSurfaceVariant))
                         }
                         if (next != null) {

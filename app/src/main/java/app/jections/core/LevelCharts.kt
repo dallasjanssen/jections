@@ -38,6 +38,7 @@ object LevelCharts {
         formatX: (Long) -> String,
         formatY: (Double) -> String,
         showAxes: Boolean = true,
+        yUnit: String? = null,
         maxPoints: Int = 480,
     ): ChartSpec {
         val s = series(data, typeId, startMs, endMs, nowMs, maxPoints)
@@ -52,7 +53,7 @@ object LevelCharts {
                 ChartSeries(s.projected.map { ChartPoint(it.atEpochMs, it.mg) }, color, dashed = true, strokeWidth = 2f),
             ),
             xStart = startMs, xEnd = endMs, markers = markers,
-            formatX = formatX, formatY = formatY, showAxes = showAxes,
+            formatX = formatX, formatY = formatY, showAxes = showAxes, yUnit = yUnit,
             nowX = nowMs.takeIf { endMs > nowMs },
         )
     }

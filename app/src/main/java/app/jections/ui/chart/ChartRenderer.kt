@@ -53,6 +53,13 @@ data class ChartSpec(
     val showAxes: Boolean = true,
     /** Vertical "now" line. */
     val nowX: Long? = null,
+    /**
+     * What the y numbers are in, drawn once at the top of the axis. The charts read "0 / 5 / 10",
+     * "200 / 210 / 220" and "0 / 1,000 / 2,000" with the unit stated only in the prose around
+     * them, so a chart read on its own -- or by a screen reader moving between the axis labels --
+     * carried no unit at all.
+     */
+    val yUnit: String? = null,
 )
 
 /**
@@ -128,6 +135,7 @@ object ChartRenderer {
                 canvas.drawText(label, l.plot.left - 6 * d - text.measureText(label), py + text.textSize / 3, text)
                 y += step
             }
+            spec.yUnit?.let { canvas.drawText(it, l.plot.left + 2 * d, l.plot.top + text.textSize, text) }
             val n = spec.xTickCount.coerceAtLeast(2)
             for (i in 0 until n) {
                 val x = spec.xStart + (spec.xEnd - spec.xStart) * i / (n - 1)

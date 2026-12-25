@@ -33,6 +33,7 @@
     <string name="shot_site_deleted">Recorded site: %1$s (removed from your list)</string>
     <string name="shot_med_deleted">%1$s (deleted)</string>
     <string name="shot_planned_hint">Planned shots appear on your Summary with a countdown and a one-tap button to mark them taken.</string>
+    <string name="shot_date_vs_schedule">Your schedule puts this shot on %1$s. This one is being recorded for %2$s &#8212; change the date above if that is not right.</string>
     <string name="shot_delete_title">Delete this shot?</string>
     <string name="shot_delete_body">This removes the shot from your history and from level estimates. It can\'t be undone.</string>
     <string name="shots_empty_title">No shots yet</string>
@@ -107,6 +108,7 @@
     <string name="levels_peak_future">Peaks %1$s</string>
     <string name="levels_estimated_now">%1$s, estimated now</string>
     <string name="levels_estimate_caveat">A population estimate, not a measurement of your blood.</string>
+    <string name="levels_in_body">About %1$s in your body. That is an amount, not a dose &#8212; do not compare it with the dose you take.</string>
     <string name="levels_chart_description">Estimated medication level over time. Currently %1$s.</string>
     <string name="levels_dashed_note">The dashed line projects forward, including any planned shots.</string>
     <string name="levels_empty_title">No estimates yet</string>
@@ -141,11 +143,13 @@
     <string name="results_total_change_scoped">Total change · %1$s</string>
     <string name="results_total_change_all">Total change · all time</string>
     <string name="results_percent_change">Percent of start</string>
+    <string name="results_percent_change_scoped">Percent change \u00b7 %1$s</string>
     <string name="results_avg_week">Average per week</string>
     <string name="results_bmi">BMI</string>
     <string name="results_remaining">To goal</string>
     <string name="results_goal_progress">%1$s of the way to %2$s</string>
     <string name="results_start">Start: %1$s on %2$s</string>
+    <string name="results_start_scoped">First in this period: %1$s on %2$s</string>
     <string name="results_calories">Calories</string>
     <string name="results_calories_avg">Average calories: %1$s per recorded day</string>
     <string name="results_protein_avg">Average protein: %1$s per recorded day</string>
@@ -160,7 +164,14 @@
     <string name="results_maintenance_since">Since %1$s, not the period above</string>
     <string name="results_maintenance_range">Target range: %1$s</string>
     <string name="results_maintenance_days">In range on %1$d of %2$d recorded days (%3$s)</string>
-    <string name="results_maintenance_duration">Maintaining for %1$d days · at or below goal on %2$d days</string>
+    <plurals name="results_maintenance_duration">
+        <item quantity="one">Maintaining for %1$d day</item>
+        <item quantity="other">Maintaining for %1$d days</item>
+    </plurals>
+    <plurals name="results_maintenance_at_goal">
+        <item quantity="one">at or below goal on %1$d day</item>
+        <item quantity="other">at or below goal on %1$d days</item>
+    </plurals>
     <string name="maintenance_at_or_below">at or below %1$s</string>
     <string name="maintenance_plus_minus">%1$s to %2$s</string>
     <string name="maintenance_mode_range">Range around goal</string>
@@ -173,6 +184,7 @@
     <string name="results_col_total">Change while in use</string>
     <string name="results_col_percent">Percent while in use</string>
     <string name="results_col_severity">Severity</string>
+    <string name="results_col_pain">Pain at the needle</string>
     <string name="results_col_avg_dose">Avg dose</string>
     <string name="results_settings_charts">Charts to show</string>
     <string name="results_settings_metrics">Metrics to show</string>
@@ -264,7 +276,10 @@
     <string name="side_effects_trend_same">About the same from the first month to the latest</string>
     <string name="side_effects_trend_month">%1$s/10 · %2$dd</string>
     <string name="side_effects_by_dose">By dose</string>
-    <string name="side_effects_trend_dose">%1$s %2$s: average %3$s/10 over %4$d days</string>
+    <plurals name="side_effects_trend_dose">
+        <item quantity="one">%1$s %2$s: average %3$s/10 over %4$d day</item>
+        <item quantity="other">%1$s %2$s: average %3$s/10 over %4$d days</item>
+    </plurals>
     <string name="side_effects_add">Add side effect</string>
     <string name="side_effects_hint">Switch on the ones you want to see in the day editor, and add your own.</string>
     <string name="side_effects_delete_title">Delete %1$s?</string>
@@ -377,7 +392,10 @@
     </plurals>
     <string name="health_import_now">Import health data</string>
     <!-- Formatted in code after an import finishes; keep %d and both %s in this order. -->
-    <string name="health_import_success_format">Updated %1$d days (%2$s to %3$s).</string>
+    <plurals name="health_import_success_format">
+        <item quantity="one">Updated %1$d day (%2$s to %3$s).</item>
+        <item quantity="other">Updated %1$d days (%2$s to %3$s).</item>
+    </plurals>
     <!-- Formatted in code after an import finishes; keep the %s. -->
     <string name="health_import_failed_format">Import failed: %s</string>
     <string name="health_last_import">Last imported %1$s</string>
@@ -474,13 +492,31 @@
     <string name="report_levels_current">Estimated now: %1$s (%2$s)</string>
     <string name="report_levels_source">Estimates are modelled from published pharmacokinetics. Source: %1$s</string>
     <string name="report_nutrition">Nutrition</string>
-    <string name="report_calories">Average calories: %1$s over %2$d recorded days</string>
-    <string name="report_protein">Average protein: %1$s over %2$d recorded days</string>
-    <string name="report_carbs">Average carbs: %1$s over %2$d recorded days</string>
-    <string name="report_fiber">Average fiber: %1$s over %2$d recorded days</string>
-    <string name="report_water">Average water: %1$s over %2$d recorded days</string>
+    <plurals name="report_calories">
+        <item quantity="one">Average calories: %1$s over %2$d recorded day</item>
+        <item quantity="other">Average calories: %1$s over %2$d recorded days</item>
+    </plurals>
+    <plurals name="report_protein">
+        <item quantity="one">Average protein: %1$s over %2$d recorded day</item>
+        <item quantity="other">Average protein: %1$s over %2$d recorded days</item>
+    </plurals>
+    <plurals name="report_carbs">
+        <item quantity="one">Average carbs: %1$s over %2$d recorded day</item>
+        <item quantity="other">Average carbs: %1$s over %2$d recorded days</item>
+    </plurals>
+    <plurals name="report_fiber">
+        <item quantity="one">Average fiber: %1$s over %2$d recorded day</item>
+        <item quantity="other">Average fiber: %1$s over %2$d recorded days</item>
+    </plurals>
+    <plurals name="report_water">
+        <item quantity="one">Average water: %1$s over %2$d recorded day</item>
+        <item quantity="other">Average water: %1$s over %2$d recorded days</item>
+    </plurals>
     <string name="report_side_effects">Side effects</string>
-    <string name="report_side_effect_line">%1$s — average severity %2$s over %3$d days</string>
+    <plurals name="report_side_effect_line">
+        <item quantity="one">%1$s — average severity %2$s over %3$d day</item>
+        <item quantity="other">%1$s — average severity %2$s over %3$d days</item>
+    </plurals>
     <string name="report_shots">Shots</string>
     <string name="report_and_n_more">and %1$d more</string>
     <string name="report_preset_3m">Last 3 months</string>
@@ -512,7 +548,10 @@
     <string name="onboarding_already_help">Log your most recent shot once you finish setup and your levels chart will fill in.</string>
     <string name="onboarding_planning_help">You can plan a future shot and Jections will remind you when it\'s due.</string>
     <string name="onboarding_medication_title">Your medication</string>
-    <string name="onboarding_frequency">Shot every %1$d days</string>
+    <plurals name="onboarding_frequency">
+        <item quantity="one">Shot every day</item>
+        <item quantity="other">Shot every %1$d days</item>
+    </plurals>
     <string name="onboarding_units_title">Units and goals</string>
     <string name="onboarding_current_weight">Current weight (optional)</string>
     <string name="onboarding_reminders_title">Reminders</string>

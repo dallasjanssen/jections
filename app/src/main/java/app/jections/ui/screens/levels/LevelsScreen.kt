@@ -75,9 +75,10 @@ fun LevelsScreen(vm: MainViewModel, nav: Nav) {
                 val endMs = now + 7 * 86_400_000L
                 val summary = remember(d, selectedType) { d.engine.summary(d.events(selectedType), now) }
                 val color = MaterialTheme.colorScheme.primary.toArgb()
+                val mgUnit = stringResource(R.string.unit_mg)
                 val spec = remember(d, selectedType, period, color) {
                     LevelCharts.spec(d, selectedType, startMs, endMs, now, color,
-                        formatX = { fmt.shortDate(fmt.localDate(it)) }, formatY = { fmt.number(it, 1) })
+                        formatX = { fmt.shortDate(fmt.localDate(it)) }, formatY = { fmt.number(it, 1) }, yUnit = mgUnit)
                 }
 
                 SegmentedSelector(Period.entries, period, { stringResource(it.labelRes) }, { periodName = it.name })
@@ -95,12 +96,16 @@ fun LevelsScreen(vm: MainViewModel, nav: Nav) {
                 SectionCard(null) {
                     Row {
                         Column(Modifier.weight(1f)) {
-                            Text(fmt.levelApprox(summary.currentMg), style = MaterialTheme.typography.headlineMedium)
+                            // A share of where this regimen settles, not milligrams. See
+                            // Fmt.levelShare for why the unit was changed.
+                            Text(fmt.levelShare(summary.currentMg, d.steadyStateMg) ?: fmt.levelApprox(summary.currentMg),
+                                style = MaterialTheme.typography.headlineMedium)
                             Text(stringResource(R.string.levels_current), style = MaterialTheme.typography.bodySmall)
                         }
                         summary.peakMg?.let { peak ->
                             Column(Modifier.weight(1f)) {
-                                Text(fmt.levelApprox(peak), style = MaterialTheme.typography.headlineMedium)
+                                Text(fmt.levelShare(peak, d.steadyStateMg) ?: fmt.levelApprox(peak),
+                                    style = MaterialTheme.typography.headlineMedium)
                                 Text(
                                     summary.peakAtEpochMs?.let {
                                         stringResource(if (it > now) R.string.levels_peak_future else R.string.levels_peak_past, fmt.dateTimeKeepingTime(it))
@@ -114,6 +119,10 @@ fun LevelsScreen(vm: MainViewModel, nav: Nav) {
                     // still below, but a reviewer found a user could take the headline and leave
                     // before reaching it.
                     Spacer(Modifier.height(6.dp))
+                    if (d.steadyStateMg != null) {
+                        Text(stringResource(R.string.levels_in_body, fmt.levelApprox(summary.currentMg)),
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                     Text(stringResource(R.string.levels_estimate_caveat), style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.height(12.dp))

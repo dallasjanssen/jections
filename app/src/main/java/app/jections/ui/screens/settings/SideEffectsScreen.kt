@@ -195,8 +195,8 @@ private fun TrendCard(t: SideEffectTrend, fmt: Fmt, monthFmt: java.time.format.D
             Spacer(Modifier.height(6.dp))
             Text(stringResource(R.string.side_effects_by_dose), style = MaterialTheme.typography.labelMedium)
             t.byDose.forEach { d: DoseSeverity ->
-                Text(stringResource(R.string.side_effects_trend_dose, d.medicationName, fmt.dose(d.doseMg),
-                    fmt.number(d.avgSeverity, 1), d.days), style = MaterialTheme.typography.bodySmall)
+                Text(pluralStringResource(R.plurals.side_effects_trend_dose, d.days, d.medicationName,
+                    fmt.dose(d.doseMg), fmt.number(d.avgSeverity, 1), d.days), style = MaterialTheme.typography.bodySmall)
             }
         }
         HorizontalDivider(Modifier.padding(top = 8.dp))

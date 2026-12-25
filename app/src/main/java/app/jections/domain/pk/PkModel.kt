@@ -1,6 +1,7 @@
 package app.jections.domain.pk
 
 import kotlin.math.abs
+import kotlin.math.ceil
 import kotlin.math.exp
 import kotlin.math.ln
 import kotlin.math.pow
@@ -387,6 +388,36 @@ class LevelEngine(profiles: Collection<PkProfile>, val bodyWeightKg: Double? = n
         val points = sample(past, latest.atEpochMs, windowEnd, 15 * 60_000L)
         val peak = points.maxByOrNull { it.mg }
         return LevelSummary(levelAt(past, nowMs), peak?.mg, peak?.atEpochMs)
+    }
+
+    /**
+     * Mean amount in the body per 1 mg of dose, once a fixed [intervalHours] schedule has settled.
+     *
+     * This is the reference the UI expresses levels against. The amount itself is in milligrams,
+     * the same unit as the dose, and a clinician reading the app worked through the consequence:
+     * "my level is 11 mg and my dose is 10 mg, so I already have more than a dose in me, I will
+     * skip this week." An amount in the body and a dose are not addable quantities, and 11 mg on
+     * board at steady state on 10 mg weekly is the intended state, not an overdose. Expressed
+     * against this reference the figure cannot collide with the dose, because it is not in
+     * milligrams at all.
+     *
+     * Computed rather than derived in closed form so that it works for both curve shapes: enough
+     * past doses to reach steady state are superposed and averaged across one interval.
+     */
+    fun steadyStateMeanPerMg(typeId: String, intervalHours: Double): Double? {
+        if (intervalHours <= 0.0) return null
+        val curve = curves[typeId] ?: return null
+        val doses = ceil(curve.cutoffHours / intervalHours).toInt().coerceIn(1, 500)
+        val samples = 96
+        var total = 0.0
+        for (i in 0 until samples) {
+            val t = intervalHours * i / samples
+            var sum = 0.0
+            for (n in 0..doses) sum += curve.amountPerMg(t + n * intervalHours)
+            total += sum
+        }
+        val mean = total / samples
+        return mean.takeIf { it > 0.0 }
     }
 
     companion object {

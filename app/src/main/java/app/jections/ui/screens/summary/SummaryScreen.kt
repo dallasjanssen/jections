@@ -203,21 +203,32 @@ private fun LevelsCard(d: TrackerData, nav: Nav) {
     val typeId = d.defaultTypeId
     val summary = d.engine.summary(d.events(typeId), now)
     val color = MaterialTheme.colorScheme.primary.toArgb()
+    val mgUnit = stringResource(R.string.unit_mg)
     val spec = remember(d, typeId, color) {
         LevelCharts.spec(d, typeId, now - 28 * 86_400_000L, now + 7 * 86_400_000L, now, color,
-            formatX = { fmt.shortDate(fmt.localDate(it)) }, formatY = { fmt.number(it, 1) }, maxPoints = 240)
+            formatX = { fmt.shortDate(fmt.localDate(it)) }, formatY = { fmt.number(it, 1) }, maxPoints = 240,
+            yUnit = mgUnit)
     }
     SectionCard(stringResource(R.string.summary_levels), onClick = { nav.go(Routes.LEVELS) }) {
         // The label sits under the figure rather than beside it. Alongside, a name as long as
         // "Tirzepatide, estimated now" broke across two lines mid-phrase on a 1080px screen and
         // ran under the floating action button; stacked, it reads as one line at any width.
-        Text(fmt.levelApprox(summary.currentMg), style = MaterialTheme.typography.displaySmall, maxLines = 1)
+        // Stated as a share of where this regimen settles, not in milligrams. In mg the figure
+        // shares a unit with the dose, and a clinician traced the consequence: "11 mg on board,
+        // 10 mg dose, so I already have more than a dose in me and I will skip this week." The
+        // milligrams stay below, labelled as an amount and marked as not comparable to a dose.
+        Text(fmt.levelShare(summary.currentMg, d.steadyStateMg) ?: fmt.levelApprox(summary.currentMg),
+            style = MaterialTheme.typography.displaySmall, maxLines = 1)
         Text(stringResource(R.string.levels_estimated_now, d.typesById[typeId]?.name.orEmpty()),
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         // The caveat belongs beside the figure, not under the chart. A clinical reviewer found the
         // number travelled without it: the general disclaimer sat below the fold, so the largest
         // text on the home screen read as a blood measurement.
+        if (d.steadyStateMg != null) {
+            Text(stringResource(R.string.levels_in_body, fmt.levelApprox(summary.currentMg)),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
         Text(stringResource(R.string.levels_estimate_caveat), style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(4.dp))

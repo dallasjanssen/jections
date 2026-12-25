@@ -79,7 +79,9 @@ fun HealthScreen(vm: MainViewModel, nav: Nav) {
 
     // Format strings are read during composition (so a locale change recomposes) and formatted
     // later, when the import finishes.
-    val importSuccessFormat = stringResource(R.string.health_import_success_format)
+    // A plural, so the count is only known when the import finishes. Resources come from
+    // LocalContext, which is itself replaced on a locale change, so this recomposes too.
+    val res = androidx.compose.ui.platform.LocalContext.current.resources
     val importFailedFormat = stringResource(R.string.health_import_failed_format)
     val noPermissionText = stringResource(R.string.health_no_permission)
     val unsupportedText = stringResource(R.string.health_unsupported)
@@ -131,8 +133,9 @@ fun HealthScreen(vm: MainViewModel, nav: Nav) {
                                         busy = true
                                         val result = importer.import()
                                         message = when (result) {
-                                            is HealthImportResult.Success -> importSuccessFormat
-                                                .format(result.daysChanged, fmt.date(result.from), fmt.date(result.to))
+                                            is HealthImportResult.Success -> res.getQuantityString(
+                                                R.plurals.health_import_success_format, result.daysChanged,
+                                                result.daysChanged, fmt.date(result.from), fmt.date(result.to))
                                             HealthImportResult.NoPermission -> noPermissionText
                                             is HealthImportResult.Unavailable -> unsupportedText
                                             is HealthImportResult.Failed -> importFailedFormat.format(result.message)

@@ -47,6 +47,21 @@ data class TrackerData(
      */
     val engine: LevelEngine by lazy { LevelEngine(types.map { it.toProfile() }, latestWeightKg) }
 
+    /**
+     * The level the current regimen settles at: the mean amount in the body, in mg, once the
+     * latest dose taken at the configured interval has reached steady state. Null until there is
+     * a dose to work from.
+     *
+     * Levels are shown as a share of this rather than as a bare milligram figure, so that the
+     * number on the screen cannot be read as a dose. See [LevelEngine.steadyStateMeanPerMg].
+     */
+    val steadyStateMg: Double? by lazy {
+        val latest = taken.maxByOrNull { it.occurredAtEpochMs } ?: return@lazy null
+        val perMg = engine.steadyStateMeanPerMg(latest.typeId, settings.daysBetweenShots * 24.0)
+            ?: return@lazy null
+        (latest.dosageStrengthMg * perMg).takeIf { it > 0.0 }
+    }
+
     /** Most recent recorded weight in kg, or null if none has been entered. */
     val latestWeightKg: Double? by lazy { weights.lastOrNull()?.kg }
     val taken: List<ShotEntity> by lazy { shots.filter { it.wasTaken }.sortedBy { it.occurredAtEpochMs } }
@@ -76,6 +91,7 @@ data class TrackerData(
                 it.occurredAtEpochMs, it.dosageStrengthMg, it.medicationName, it.dosageColorHex,
                 it.injectionSiteId, it.siteName ?: it.injectionSiteId?.let { id -> sitesById[id]?.name },
                 siteColorHex = it.injectionSiteId?.let { id -> sitesById[id]?.colorHex },
+                painLevel = it.painLevel,
             )
         }
     }

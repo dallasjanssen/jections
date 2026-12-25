@@ -15,7 +15,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.automirrored.outlined.EventNote
 import androidx.compose.material.icons.outlined.Vaccines
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -54,10 +53,13 @@ fun ShotsScreen(vm: MainViewModel, nav: Nav) {
             IconButton(onClick = { nav.go(Routes.newShot(planned = true)) }) {
                 Icon(Icons.AutoMirrored.Outlined.EventNote, stringResource(R.string.summary_plan_shot))
             }
-        },
-        floatingActionButton = {
-            ExtendedFloatingActionButton(onClick = { nav.go(Routes.newShot()) }, icon = { Icon(Icons.Default.Add, null) },
-                text = { Text(stringResource(R.string.action_log_shot)) })
+            // In the app bar, not floating. The list's bottom padding cleared the FAB at the end
+            // of the list but nothing stops a floating button covering the middle of it, and on
+            // this screen it sat over a row's "Log again". The three settings lists moved their
+            // Add here for the same reason, so all four now agree.
+            IconButton(onClick = { nav.go(Routes.newShot()) }) {
+                Icon(Icons.Default.Add, stringResource(R.string.action_log_shot))
+            }
         },
     ) { padding ->
         val d = data ?: return@ScreenScaffold
@@ -69,7 +71,7 @@ fun ShotsScreen(vm: MainViewModel, nav: Nav) {
             }
             val sorted = d.shots.sortedByDescending { it.occurredAtEpochMs }
             // Flat, dense list with the date inline: weekly shots no longer cost one header per row.
-            LazyColumn(contentPadding = PaddingValues(bottom = 96.dp)) {
+            LazyColumn(contentPadding = PaddingValues(bottom = 16.dp)) {
                 items(sorted, key = { it.id }) { shot ->
                     Column(Modifier.padding(horizontal = 16.dp)) {
                         ShotRow(shot, d, onClick = { nav.go(Routes.editShot(shot.id)) },

@@ -45,6 +45,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -182,7 +183,7 @@ fun OnboardingScreen(vm: MainViewModel, onDone: () -> Unit) {
                                 }
                             }
                             Spacer(Modifier.height(24.dp))
-                            Text(stringResource(R.string.onboarding_frequency, settings.daysBetweenShots), style = MaterialTheme.typography.titleSmall)
+                            Text(pluralStringResource(R.plurals.onboarding_frequency, settings.daysBetweenShots, settings.daysBetweenShots), style = MaterialTheme.typography.titleSmall)
                             Slider(
                                 value = settings.daysBetweenShots.toFloat(),
                                 onValueChange = { v -> vm.updateSettings { it.copy(daysBetweenShots = v.toInt().coerceIn(1, 30)) } },

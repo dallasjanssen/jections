@@ -13,6 +13,7 @@ import app.jections.data.db.JectionsDatabase
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -61,6 +62,45 @@ class DatabaseTest {
         catalog.ensureSeeded(testNames)
         assertEquals(10, catalog.medications().size)
         assertEquals(15, catalog.sites().size)
+    }
+
+    @Test
+    fun `an investigational medication is seeded switched off`() = runTest {
+        catalog.ensureSeeded(testNames)
+        val reta = catalog.medications().first { it.name == "Retatrutide" }
+        assertFalse("retatrutide shipped enabled beside the approved products", reta.visible)
+        // Everything approved is still on, so this hides one entry rather than the list.
+        assertTrue(catalog.medications().filter { it.name != "Retatrutide" }.all { it.visible })
+    }
+
+    @Test
+    fun `an investigational medication already enabled and unused is switched off`() = runTest {
+        catalog.ensureSeeded(testNames)
+        val reta = catalog.medications().first { it.name == "Retatrutide" }
+        // Put the database back into the state older installs are in.
+        db.catalogDao().updateMedication(reta.copy(visible = true))
+
+        catalog.ensureSeeded(testNames)
+        assertFalse(catalog.medications().first { it.name == "Retatrutide" }.visible)
+    }
+
+    @Test
+    fun `an investigational medication the user has actually used is left alone`() = runTest {
+        catalog.ensureSeeded(testNames)
+        val reta = catalog.medications().first { it.name == "Retatrutide" }
+        db.catalogDao().updateMedication(reta.copy(visible = true))
+        shots.save(ShotEntity(
+            medicationId = reta.id, medicationName = reta.name, typeId = reta.typeId,
+            dosageStrengthMg = 4.0, dosageColorHex = "#2BA59B", occurredAtEpochMs = 1_700_000_000_000L,
+            zoneId = "UTC", wasTaken = true, injectionSiteId = null, siteName = null,
+            painLevel = null, notes = "", createdAtEpochMs = 1_700_000_000_000L,
+            updatedAtEpochMs = 1_700_000_000_000L,
+        ))
+
+        catalog.ensureSeeded(testNames)
+        // By now this is the user's record of what they took. Hiding it would be the app
+        // overruling them about their own history.
+        assertTrue(catalog.medications().first { it.name == "Retatrutide" }.visible)
     }
 
     @Test

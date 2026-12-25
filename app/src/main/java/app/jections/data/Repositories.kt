@@ -44,7 +44,15 @@ class CatalogRepository(private val db: JectionsDatabase) {
         if (dao.medications().isEmpty()) {
             Catalog.products.forEachIndexed { i, p ->
                 val id = dao.insertMedication(
-                    MedicationEntity(name = p.name, typeId = p.typeId, visible = true, isBuiltIn = true, sortOrder = i),
+                    // Investigational molecules start switched off. Retatrutide is not approved
+                    // anywhere, and shipping it enabled in the same list as Zepbound and Wegovy
+                    // was read by a clinician and a product reviewer as the app endorsing it --
+                    // complete with a 1-12 mg ladder that looks like dosing guidance. The
+                    // confirmation already guarding the medication editor never covered the
+                    // seeded entry, because that entry was never chosen by anyone.
+                    MedicationEntity(name = p.name, typeId = p.typeId,
+                        visible = p.typeId !in Catalog.investigationalTypeIds,
+                        isBuiltIn = true, sortOrder = i),
                 )
                 p.dosesMg.forEachIndexed { j, mg ->
                     dao.insertDosage(DosageEntity(medicationId = id, strengthMg = mg, colorHex = Catalog.colorForIndex(j), sortOrder = j))
@@ -84,6 +92,7 @@ class CatalogRepository(private val db: JectionsDatabase) {
             }
         }
         placeRedFlags(names)
+        hideUnusedInvestigational()
     }
 
     /**
@@ -97,6 +106,21 @@ class CatalogRepository(private val db: JectionsDatabase) {
      * back once is a smaller harm than leaving everyone else unable to find the symptom that
      * matters.
      */
+    /**
+     * Switches off a seeded investigational medication that the user has never logged a shot
+     * with. Databases created before these were seeded hidden still carry Retatrutide enabled
+     * beside the approved products, which reads as endorsement.
+     *
+     * A medication with shots against it is left alone: by then it is the user's record of what
+     * they actually took, and hiding it would be the app overruling them about their own history.
+     * Built-in only, so a medication the user created is never touched.
+     */
+    private suspend fun hideUnusedInvestigational() {
+        dao.medications()
+            .filter { it.isBuiltIn && it.visible && it.typeId in Catalog.investigationalTypeIds }
+            .forEach { if (dao.shotCountForMedication(it.id) == 0) dao.updateMedication(it.copy(visible = false)) }
+    }
+
     private suspend fun placeRedFlags(names: SeedNames) {
         val all = dao.sideEffects().sortedBy { it.sortOrder }
         val flags = all.filter { it.isRedFlag && it.isBuiltIn }

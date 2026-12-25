@@ -37,6 +37,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -158,7 +159,7 @@ private fun ChartsTab(d: TrackerData, period: Period, nav: Nav) {
                     ChartSpec(
                         series = listOf(ChartSeries(weightsInPeriod.map { ChartPoint(dayX(it.date, zone, startMs, now), Units.kgTo(s.weightUnit, it.kg)) },
                             color, dots = weightsInPeriod.size < 40)),
-                        xStart = startMs, xEnd = now, yMinFloor = null,
+                        xStart = startMs, xEnd = now, yMinFloor = null, yUnit = fmt.weightUnitLabel(s.weightUnit),
                         formatX = { fmt.shortDate(fmt.localDate(it)) }, formatY = { fmt.number(it, 1) },
                         markers = if (s.showShotAnnotations) d.taken.filter { it.occurredAtEpochMs >= startMs }
                             .map { app.jections.ui.chart.ChartMarker(it.occurredAtEpochMs, parseColor(it.dosageColorHex).toArgb()) } else emptyList(),
@@ -177,9 +178,10 @@ private fun ChartsTab(d: TrackerData, period: Period, nav: Nav) {
         val typeId = d.defaultTypeId
         val color = MaterialTheme.colorScheme.primary.toArgb()
         val summary = remember(d) { d.engine.summary(d.events(typeId), now) }
-        val spec = remember(d, period, color) {
+        val mgUnit = stringResource(R.string.unit_mg)
+        val spec = remember(d, period, color, mgUnit) {
             LevelCharts.spec(d, typeId, startMs, now + 7 * 86_400_000L, now, color,
-                formatX = { fmt.shortDate(fmt.localDate(it)) }, formatY = { fmt.number(it, 1) })
+                formatX = { fmt.shortDate(fmt.localDate(it)) }, formatY = { fmt.number(it, 1) }, yUnit = mgUnit)
         }
         SectionCard(stringResource(R.string.summary_levels), trailing = {
             androidx.compose.material3.TextButton(onClick = { nav.go(Routes.LEVELS) }) { Text(stringResource(R.string.results_details)) }
@@ -196,10 +198,15 @@ private fun ChartsTab(d: TrackerData, period: Period, nav: Nav) {
         SectionCard(stringResource(R.string.results_calories)) {
             if (cals.size < 2) NotEnoughData() else {
                 val color = MaterialTheme.colorScheme.tertiary.toArgb()
-                val spec = remember(d, period, color) {
+                val kcalUnit = stringResource(R.string.unit_kcal)
+                val spec = remember(d, period, color, kcalUnit) {
                     ChartSpec(
                         series = listOf(ChartSeries(cals.map { ChartPoint(dayX(LocalDate.parse(it.date), zone, startMs, now), it.caloriesKcal!!) }, color, dots = cals.size < 40)),
-                        xStart = startMs, xEnd = now, formatX = { fmt.shortDate(fmt.localDate(it)) }, formatY = { fmt.number(it, 0) },
+                        // Not zero-based. Intake sits in a narrow band well above zero, so a
+                        // 0-based axis spent most of its height on empty space and drew real
+                        // day-to-day variation as a flat line.
+                        xStart = startMs, xEnd = now, yMinFloor = null, yUnit = kcalUnit,
+                        formatX = { fmt.shortDate(fmt.localDate(it)) }, formatY = { fmt.number(it, 0) },
                     )
                 }
                 val avg = cals.mapNotNull { it.caloriesKcal }.average()
@@ -257,6 +264,7 @@ private fun ChartsTab(d: TrackerData, period: Period, nav: Nav) {
                                 parseColor(s.maintenanceColorHex).copy(alpha = 0.22f).toArgb(),
                             ),
                             formatX = { fmt.shortDate(fmt.localDate(it)) }, formatY = { fmt.number(it, 1) },
+                            yUnit = fmt.weightUnitLabel(s.weightUnit),
                         )
                     }
                     ChartView(spec, stringResource(R.string.results_maintenance), describe = { x, y -> fmt.date(fmt.localDate(x)) + " · " + fmt.number(y, 1) })
@@ -265,7 +273,8 @@ private fun ChartsTab(d: TrackerData, period: Period, nav: Nav) {
                         if (s.maintenanceMode == MaintenanceMode.AT_OR_BELOW) stringResource(R.string.maintenance_at_or_below, fmt.weight(stats.highKg, s.weightUnit))
                         else stringResource(R.string.maintenance_plus_minus, fmt.weight(stats.lowKg, s.weightUnit), fmt.weight(stats.highKg, s.weightUnit))))
                     Text(stringResource(R.string.results_maintenance_days, stats.daysInRange, stats.weighInDays, fmt.percent(stats.percentInRange)))
-                    Text(stringResource(R.string.results_maintenance_duration, stats.durationDays, stats.daysAtOrBelowGoal))
+                    Text(pluralStringResource(R.plurals.results_maintenance_duration, stats.durationDays.toInt(), stats.durationDays) +
+                        " \u00b7 " + pluralStringResource(R.plurals.results_maintenance_at_goal, stats.daysAtOrBelowGoal, stats.daysAtOrBelowGoal))
                 }
             }
             Spacer(Modifier.height(12.dp))
@@ -287,7 +296,15 @@ private fun WeightMetricsGrid(m: app.jections.domain.WeightMetrics, d: TrackerDa
         val changeLabel = if (period == Period.ALL) stringResource(R.string.results_total_change_all)
             else stringResource(R.string.results_total_change_scoped, stringResource(period.labelRes))
         add(Metric(changeLabel, fmt.weightChange(m.changeKg, s.weightUnit)))
-        if (ResultsMetric.PERCENT !in hidden) add(Metric(stringResource(R.string.results_percent_change), fmt.percent(m.percentChange)))
+        if (ResultsMetric.PERCENT !in hidden) {
+            // Scoped the same way as the change above it, and now says so. "Percent of start"
+            // over a 3M window meant percent of the window's first weigh-in, not of the weight
+            // the user actually started at -- a third of the real figure, under a label that
+            // claimed otherwise. The sibling metric was reworded for this and this one was missed.
+            val percentLabel = if (period == Period.ALL) stringResource(R.string.results_percent_change)
+                else stringResource(R.string.results_percent_change_scoped, stringResource(period.labelRes))
+            add(Metric(percentLabel, fmt.percent(m.percentChange)))
+        }
         if (ResultsMetric.AVG_PER_WEEK !in hidden) {
             // The last dash on this screen. A rate needs two weights at different times; with
             // fewer, say so.
@@ -331,7 +348,10 @@ private fun WeightMetricsGrid(m: app.jections.domain.WeightMetrics, d: TrackerDa
         Text(stringResource(R.string.results_goal_progress, fmt.percent(p * 100), fmt.weight(m.goalKg!!, s.weightUnit)),
             style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp))
     }
-    Text(stringResource(R.string.results_start, fmt.weight(m.startKg, s.weightUnit), fmt.date(m.startDate)),
+    // Named for what it is. Over a window this is the first weigh-in inside the window, which
+    // is only the user's actual start when the window is All.
+    Text(stringResource(if (period == Period.ALL) R.string.results_start else R.string.results_start_scoped,
+        fmt.weight(m.startKg, s.weightUnit), fmt.date(m.startDate)),
         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(top = 8.dp))
 }
@@ -384,7 +404,12 @@ private fun DataTab(d: TrackerData, period: Period) {
             }
             val doseByKey = shots.groupBy { it.siteId?.toString() ?: it.siteName ?: "unknown" }
                 .mapValues { (_, l) -> l.map { it.doseMg }.average() }
-            if (stats.isEmpty()) NotEnoughData() else StatsTable(stats, d, showSeverity = true, showWeight = false, avgDose = doseByKey)
+            // Pain, not side-effect severity. Grouping systemic side effects by injection site
+            // asserted that the quadrant changes how nauseated you are, which is not a mechanism
+            // that exists; a specialist nurse's objection was that a reader acting on it drops
+            // sites one at a time until the rotation collapses. Pain at the needle really is a
+            // property of where the needle went, so that is what this card compares.
+            if (stats.isEmpty()) NotEnoughData() else StatsTable(stats, d, showSeverity = false, showPain = true, showWeight = false, avgDose = doseByKey)
         }
         Spacer(Modifier.height(12.dp))
     }
@@ -408,7 +433,8 @@ private fun DataTab(d: TrackerData, period: Period) {
 private fun fmtMg(v: Double) = String.format(java.util.Locale.ROOT, "%.3f", v).trimEnd('0').trimEnd('.') + " mg"
 
 @Composable
-private fun StatsTable(stats: List<GroupStats>, d: TrackerData, showSeverity: Boolean, showWeight: Boolean, avgDose: Map<String, Double>? = null) {
+private fun StatsTable(stats: List<GroupStats>, d: TrackerData, showSeverity: Boolean, showWeight: Boolean,
+                       showPain: Boolean = false, avgDose: Map<String, Double>? = null) {
     val fmt = rememberFmt()
     val unit = d.settings.weightUnit
     // One block per group rather than a table. The table was 810dp wide on a 384dp screen, so it
@@ -438,8 +464,15 @@ private fun StatsTable(stats: List<GroupStats>, d: TrackerData, showSeverity: Bo
                         g.percentChange?.let { fmt.percent(it) }, noWeights))
                 }
                 if (showSeverity) {
+                    // Scored out of ten, and said so. A bare "5" was read as a count of days by
+                    // two reviewers, which is the other thing a number on this card could mean.
                     add(cellOrNote(stringResource(R.string.results_col_severity),
-                        g.avgSideEffectSeverity?.let { fmt.number(it, 1) },
+                        g.avgSideEffectSeverity?.let { fmt.outOfTen(it) },
+                        stringResource(R.string.results_none_logged)))
+                }
+                if (showPain) {
+                    add(cellOrNote(stringResource(R.string.results_col_pain),
+                        g.avgPain?.let { fmt.outOfTen(it) },
                         stringResource(R.string.results_none_logged)))
                 }
             }

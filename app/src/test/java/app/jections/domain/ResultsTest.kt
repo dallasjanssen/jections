@@ -125,6 +125,38 @@ class ResultsTest {
     }
 
     @Test
+    fun `a site group averages the pain recorded at the needle`() {
+        // What replaced side-effect severity on the by-site card. Systemic side effects grouped
+        // by injection site asserted a mechanism that does not exist; pain at the needle really
+        // is a property of where the needle went.
+        val shots = listOf(
+            TakenShot(Results.noonMs(d(0), zone), 10.0, "Zepbound", "#AAAAAA", 1L, "Left arm", painLevel = 2),
+            TakenShot(Results.noonMs(d(7), zone), 10.0, "Zepbound", "#AAAAAA", 1L, "Left arm", painLevel = 4),
+            TakenShot(Results.noonMs(d(14), zone), 10.0, "Zepbound", "#AAAAAA", 2L, "Right arm", painLevel = 7),
+        )
+        val stats = Results.groupStats(shots, emptyList(), emptyList(), Results.noonMs(d(21), zone), zone,
+            keyOf = { it.siteId.toString() }, labelOf = { it.siteName.orEmpty() })
+
+        assertEquals(3.0, stats.first { it.label == "Left arm" }.avgPain!!, 1e-9)
+        assertEquals(7.0, stats.first { it.label == "Right arm" }.avgPain!!, 1e-9)
+    }
+
+    @Test
+    fun `a site with no pain recorded reports none rather than zero`() {
+        // Zero out of ten is a real reading -- a painless shot -- and must not be what the app
+        // shows when nothing was recorded at all.
+        val shots = listOf(
+            TakenShot(Results.noonMs(d(0), zone), 10.0, "Zepbound", "#AAAAAA", 1L, "Left arm", painLevel = null),
+            TakenShot(Results.noonMs(d(7), zone), 10.0, "Zepbound", "#AAAAAA", 2L, "Right arm", painLevel = 0),
+        )
+        val stats = Results.groupStats(shots, emptyList(), emptyList(), Results.noonMs(d(14), zone), zone,
+            keyOf = { it.siteId.toString() }, labelOf = { it.siteName.orEmpty() })
+
+        assertNull(stats.first { it.label == "Left arm" }.avgPain)
+        assertEquals(0.0, stats.first { it.label == "Right arm" }.avgPain!!, 1e-9)
+    }
+
+    @Test
     fun `a group takes its swatch from the selector, not always from the dose`() {
         // Sites grouped by site took the colour of whichever dose happened to be the first shot
         // in the group, so the Results screen drew the dose palette twice and one of the two

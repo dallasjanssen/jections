@@ -18,6 +18,8 @@ data class TakenShot(
     val siteName: String?,
     /** The injection site's own colour, so a group of sites is not coloured by dose. */
     val siteColorHex: String? = null,
+    /** Pain recorded at the needle, 0-10, if any. */
+    val painLevel: Int? = null,
 )
 
 data class DaySideEffects(val date: LocalDate, val effects: List<Pair<String, Int>>)
@@ -50,6 +52,18 @@ data class GroupStats(
     val avgChangePerWeekKg: Double?,
     val avgSideEffectSeverity: Double?,
     val sideEffectCounts: Map<String, Int>,
+    /**
+     * Mean injection pain recorded for this group, 0-10, null if none was recorded.
+     *
+     * This is the only symptom figure a per-injection-site grouping may honestly carry. Systemic
+     * side effects were grouped by site too, until a specialist nurse pointed out that the
+     * implied claim -- that which abdominal quadrant the needle enters changes how nauseated you
+     * are -- is not a mechanism that exists, and that acting on it means abandoning sites one at
+     * a time until the rotation collapses, which is the one injection-technique mistake with a
+     * real consequence (lipohypertrophy). Pain at the needle is genuinely a property of where it
+     * went in, so it stays.
+     */
+    val avgPain: Double?,
 )
 
 data class MaintenanceStats(
@@ -137,7 +151,9 @@ object Results {
         val effectsByDate = sideEffects.associateBy { it.date }
 
         data class Acc(var shots: Int = 0, var ms: Long = 0, var change: Double? = null, var base: Double? = null,
-                       var sevSum: Double = 0.0, var sevN: Int = 0, val counts: MutableMap<String, Int> = mutableMapOf())
+                       var sevSum: Double = 0.0, var sevN: Int = 0,
+                       var painSum: Double = 0.0, var painN: Int = 0,
+                       val counts: MutableMap<String, Int> = mutableMapOf())
         val acc = linkedMapOf<String, Acc>()
         val first = mutableMapOf<String, TakenShot>()
 
@@ -148,6 +164,7 @@ object Results {
             val end = if (i + 1 < sorted.size) sorted[i + 1].atEpochMs else maxOf(nowMs, shot.atEpochMs)
             a.shots++
             a.ms += end - shot.atEpochMs
+            shot.painLevel?.let { a.painSum += it; a.painN++ }
             if (wp.isNotEmpty()) {
                 val s = maxOf(shot.atEpochMs, wp.first().first)
                 val e = minOf(end, wp.last().first)
@@ -182,6 +199,7 @@ object Results {
                 avgChangePerWeekKg = a.change?.takeIf { days >= 1 }?.let { it / (days / 7.0) },
                 avgSideEffectSeverity = if (a.sevN > 0) a.sevSum / a.sevN else null,
                 sideEffectCounts = a.counts.toMap(),
+                avgPain = if (a.painN > 0) a.painSum / a.painN else null,
             )
         }
     }

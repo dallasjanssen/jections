@@ -53,7 +53,9 @@ fun ChartView(
     val fontScale = LocalDensity.current.fontScale
     val style = ChartStyle(
         axisText = MaterialTheme.colorScheme.onSurfaceVariant.toArgb(),
-        grid = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f).toArgb(),
+        // The reference lines were about 1.15:1 against the light surface -- present in the
+        // file and not on the screen, on charts whose purpose is reading a value off them.
+        grid = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.85f).toArgb(),
         highlight = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f).toArgb(),
         density = density,
         textSizeSp = 13f * fontScale.coerceAtMost(1.4f),

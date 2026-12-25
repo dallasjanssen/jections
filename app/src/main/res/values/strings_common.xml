@@ -5,7 +5,9 @@
     <string name="app_tagline">A private GLP-1 shot and progress journal</string>
 
     <string name="fmt_mg">%1$s mg</string>
+    <string name="fmt_out_of_ten">%1$s/10</string>
     <string name="fmt_mg_approx">≈%1$s mg</string>
+    <string name="fmt_level_share">≈%1$s%% of usual</string>
     <string name="fmt_kg">%1$s kg</string>
     <string name="fmt_lb">%1$s lb</string>
     <string name="fmt_st_lb">%1$d st %2$s lb</string>

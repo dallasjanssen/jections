@@ -39,6 +39,27 @@ class Fmt(private val context: Context) {
      * the largest type on the screen reads as a blood measurement. Precision is kept by magnitude
      * so that a 0.25 mg semaglutide dose does not round away to nothing.
      */
+    /**
+     * A level as a share of where the current regimen settles, which is how the app states it.
+     *
+     * Milligrams are the dose's unit, and a clinician reading the app traced the consequence:
+     * "11 mg on board, 10 mg dose, so I already have more than a dose in me and I will skip this
+     * week." An amount in the body and a dose are not addable, and the collision is manufactured
+     * entirely by printing both in mg. A share of the usual level cannot be mistaken for a dose,
+     * and answers the question a patient actually has -- am I where I normally am -- which a
+     * milligram figure never did.
+     *
+     * [steadyStateMg] null means there is no regimen to compare against yet; the caller falls
+     * back to [levelApprox].
+     */
+    fun levelShare(mg: Double, steadyStateMg: Double?): String? {
+        if (steadyStateMg == null || steadyStateMg <= 0.0) return null
+        return context.getString(R.string.fmt_level_share, number(mg / steadyStateMg * 100, 0, 0))
+    }
+
+    /** A 0-10 score with its scale attached. A bare "5" was read as a count of days. */
+    fun outOfTen(value: Double): String = context.getString(R.string.fmt_out_of_ten, number(value, 1))
+
     fun levelApprox(mg: Double): String {
         val decimals = when {
             mg >= 10 -> 0

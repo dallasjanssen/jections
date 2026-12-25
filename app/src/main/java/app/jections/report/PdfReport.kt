@@ -221,7 +221,9 @@ class PdfReport internal constructor(
                 text(context.getString(R.string.report_levels), heading)
                 val type = data.typesById[typeId]
                 val summary = data.engine.summary(data.events(typeId), nowMs)
-                text(context.getString(R.string.report_levels_current, fmt.levelApprox(summary.currentMg), type?.name.orEmpty()))
+                text(context.getString(R.string.report_levels_current,
+                    fmt.levelShare(summary.currentMg, data.steadyStateMg) ?: fmt.levelApprox(summary.currentMg),
+                    type?.name.orEmpty()))
                 if (y + chartHeight > pageHeight - margin - 24) newPage()
                 canvas.withTranslation(margin, y) {
                     ChartRenderer.draw(this, LevelCharts.spec(data, typeId, startMs, endMs, nowMs, 0xFF2B66B8.toInt(),
@@ -246,11 +248,11 @@ class PdfReport internal constructor(
                 if (cal.isEmpty() && pro.isEmpty() && carb.isEmpty() && fib.isEmpty() && wat.isEmpty()) {
                     text(context.getString(R.string.report_no_data))
                 }
-                if (cal.isNotEmpty()) text(context.getString(R.string.report_calories, fmt.kcal(cal.average()), cal.size))
-                if (pro.isNotEmpty()) text(context.getString(R.string.report_protein, fmt.grams(pro.average()), pro.size))
-                if (carb.isNotEmpty()) text(context.getString(R.string.report_carbs, fmt.grams(carb.average()), carb.size))
-                if (fib.isNotEmpty()) text(context.getString(R.string.report_fiber, fmt.grams(fib.average()), fib.size))
-                if (wat.isNotEmpty()) text(context.getString(R.string.report_water, fmt.fluid(wat.average(), data.settings.fluidUnit), wat.size))
+                if (cal.isNotEmpty()) text(context.resources.getQuantityString(R.plurals.report_calories, cal.size, fmt.kcal(cal.average()), cal.size))
+                if (pro.isNotEmpty()) text(context.resources.getQuantityString(R.plurals.report_protein, pro.size, fmt.grams(pro.average()), pro.size))
+                if (carb.isNotEmpty()) text(context.resources.getQuantityString(R.plurals.report_carbs, carb.size, fmt.grams(carb.average()), carb.size))
+                if (fib.isNotEmpty()) text(context.resources.getQuantityString(R.plurals.report_fiber, fib.size, fmt.grams(fib.average()), fib.size))
+                if (wat.isNotEmpty()) text(context.resources.getQuantityString(R.plurals.report_water, wat.size, fmt.fluid(wat.average(), data.settings.fluidUnit), wat.size))
                 space(10f)
             }
 
@@ -261,7 +263,7 @@ class PdfReport internal constructor(
                 val top = ranked.take(ReportSelection.MAX_SIDE_EFFECTS)
                 if (top.isEmpty()) text(context.getString(R.string.report_no_data)) else {
                     top.forEach { r ->
-                        text("• " + context.getString(R.string.report_side_effect_line, r.name, fmt.number(r.avgSeverity, 1), r.daysLogged))
+                        text("• " + context.resources.getQuantityString(R.plurals.report_side_effect_line, r.daysLogged, r.name, fmt.number(r.avgSeverity, 1), r.daysLogged))
                     }
                     if (ranked.size > top.size) text(context.getString(R.string.report_and_n_more, ranked.size - top.size), small)
                 }
