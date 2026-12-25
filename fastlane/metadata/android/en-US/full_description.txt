@@ -1,0 +1,12 @@
+Jections is a free, offline GLP-1 injection and progress journal for Android. There is no account, no server, no ads, and no analytics — the app does not request the INTERNET permission, so your health data never leaves your phone.
+
+What you can do:
+
+* Log shots with medication, dose, injection site, pain level, and notes. The next site in your rotation (ordered or longest unused) is pre-selected automatically, and the app warns you if a dose is already recorded for the same day.
+* Track compounded vials and calculate U-100 syringe units from a vial's concentration or reconstitution powder/diluent values, with safety advisories for small draws, syringe capacity, rounding, concentration mismatches, and beyond-use discard countdowns.
+* Estimate medication levels over time using published pharmacokinetic models (two-compartment population PK scaled to your body weight for tirzepatide and semaglutide, and one-compartment Bateman models for others), with direct links to the source publications.
+* Track daily weight, calories, protein, fat, carbohydrates, fibre, water, and tiered side effects — with clear escalation notes for red-flag, urgent, and emergency symptoms.
+* Review progress on the calendar and results charts, export A4 PDF appointment summaries, back up and restore your full history as JSON (or import from legacy tracker exports), export CSV files, and optionally import weight, nutrition, and hydration from on-device Health Connect.
+* Stay on schedule with local AlarmManager shot reminders and home-screen widgets.
+
+Jections is a personal log and does not provide medical advice, diagnosis, or dosing recommendations.
