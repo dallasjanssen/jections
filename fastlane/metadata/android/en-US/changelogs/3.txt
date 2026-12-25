@@ -1,0 +1,2 @@
+- Prepare release builds for F-Droid by removing Google Play's encrypted dependency info block
+- Add Fastlane store metadata, icon, and screenshots for F-Droid
