@@ -25,9 +25,22 @@ import androidx.compose.ui.unit.sp
 import app.jections.data.Accent
 import app.jections.data.ThemeMode
 
-/** Seed colors for each accent; tuned for ≥4.5:1 contrast of on-primary text. */
+/**
+ * Seed colors for each accent.
+ *
+ * Two different contrast criteria apply to a seed and it is easy to check only the first:
+ * white text ON the color (buttons), and the color used AS text on the page (section headers,
+ * "Open today's entry", "Edit day", every text button). The second is the harder bar because
+ * the page is #F6F8F8 rather than white, and the earlier note here claimed the seeds were
+ * tuned for 4.5:1 while measuring only the first. Sampled from rendered frames, TIDE came to
+ * 4.27:1 as text on the page -- a real 1.4.3 failure across roughly a dozen strings on six
+ * screens -- while the other five measure 4.71:1 to 5.58:1 and needed no change.
+ *
+ * TIDE is 4% darker than it was, which clears 4.55:1 on the page and 4.85:1 on a card.
+ * Any new accent must be checked against the page, not against white.
+ */
 fun Accent.seed(): Color = when (this) {
-    Accent.TIDE, Accent.SYSTEM -> Color(0xFF17847A)
+    Accent.TIDE, Accent.SYSTEM -> Color(0xFF167F75)
     Accent.OCEAN -> Color(0xFF2B66B8)
     Accent.VIOLET -> Color(0xFF6A4FC4)
     Accent.ROSE -> Color(0xFFB23C78)

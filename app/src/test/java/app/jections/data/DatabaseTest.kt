@@ -54,7 +54,7 @@ class DatabaseTest {
         assertEquals(6, catalog.types().size)
         assertEquals(15, catalog.sites().size)
         // 15 visible + 4 hidden + the 7 red flags.
-        assertEquals(29, catalog.sideEffects().size)
+        assertEquals(32, catalog.sideEffects().size)
         // Zepbound, Mounjaro and Tirzepatide each carry the six tirzepatide doses.
         assertEquals(6, catalog.dosagesFor(meds.first { it.name == "Zepbound" }.id).size)
         assertEquals(listOf(0.25, 0.5, 1.0, 2.0), catalog.dosagesFor(meds.first { it.name == "Ozempic" }.id).map { it.strengthMg })
@@ -115,6 +115,25 @@ class DatabaseTest {
     }
 
     @Test
+    fun `every flagged symptom is reachable from an anchor and no anchor carries two flags`() = runTest {
+        catalog.ensureSeeded(testNames)
+        val names = catalog.sideEffects().map { it.name }
+
+        // weaveRedFlags puts each flag at anchor + 1, so two flags on one anchor cannot both
+        // land and one silently displaces the other. This caught exactly that when a second
+        // symptom was hung off "injection site reaction".
+        val anchors = Catalog.redFlagAfter.map { it.first }
+        assertEquals("an anchor carries more than one flag", anchors.distinct().size, anchors.size)
+
+        Catalog.redFlagAfter.forEach { (anchorKey, flagKey) ->
+            val anchor = names.indexOf(testNames.name("side_effect", anchorKey))
+            val flag = names.indexOf(testNames.name("side_effect", flagKey))
+            assertTrue("$flagKey should follow $anchorKey, got $anchor then $flag",
+                anchor >= 0 && flag == anchor + 1)
+        }
+    }
+
+    @Test
     fun `a bare molecule entry is seeded off but is left alone once it has been used`() = runTest {
         catalog.ensureSeeded(testNames)
         val generic = catalog.medications().first { it.name == "Tirzepatide" }
@@ -165,7 +184,7 @@ class DatabaseTest {
     fun `seeded side effects are visible except the optional extras`() = runTest {
         catalog.ensureSeeded(testNames)
         val defs = catalog.sideEffects()
-        assertEquals(25, defs.count { it.visible })
+        assertEquals(28, defs.count { it.visible })
         assertEquals(4, defs.count { !it.visible })
     }
 

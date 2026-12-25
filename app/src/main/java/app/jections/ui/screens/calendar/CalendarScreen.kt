@@ -346,7 +346,7 @@ private fun DayPanel(date: LocalDate, d: TrackerData, nav: Nav) {
                     describe = { x, y -> fmt.time(x) + " · " + fmt.levelApprox(y) })
                 // The milligram amount is already in the line above and on the axis, so only the
                 // meaning is repeated here, not the figure.
-                LevelCaveat(noon, d.steadyStateMgFor(typeId), fmt, showAmount = false)
+                LevelCaveat(noon, d.steadyStateMgFor(typeId), fmt, showAmount = false, full = false)
             }
         }
         if (!date.isAfter(LocalDate.now())) {

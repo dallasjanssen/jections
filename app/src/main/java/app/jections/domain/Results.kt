@@ -207,10 +207,21 @@ object Results {
     fun doseKey(s: TakenShot) = "${s.medicationName}|${"%.3f".format(java.util.Locale.ROOT, s.doseMg)}"
 
     /** Average severity per side-effect name, highest first. */
-    fun sideEffectAverages(days: List<DaySideEffects>): List<Pair<String, Double>> =
+    /**
+     * Mean severity per symptom, with the number of days each mean is taken over.
+     *
+     * The count is not decoration. This list is sorted, and the sort order is what a reader
+     * takes away -- "my worst side effect is X". A mean over one day outranks a mean over
+     * forty with nothing on screen to separate them, so the ranking can invert the actual
+     * burden. Returning the count forces the caller to show it.
+     */
+    fun sideEffectAverages(days: List<DaySideEffects>): List<SideEffectAverage> =
         days.flatMap { it.effects }.groupBy({ it.first }, { it.second })
-            .map { (name, sev) -> name to sev.average() }
-            .sortedByDescending { it.second }
+            .map { (name, sev) -> SideEffectAverage(name, sev.average(), sev.size) }
+            .sortedByDescending { it.mean }
+
+    /** A symptom's mean severity and the number of logged days behind it. */
+    data class SideEffectAverage(val name: String, val mean: Double, val days: Int)
 
     fun maintenance(
         weights: List<WeightPoint>,

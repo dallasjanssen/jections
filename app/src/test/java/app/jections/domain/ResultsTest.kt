@@ -188,7 +188,11 @@ class ResultsTest {
             DaySideEffects(d(0), listOf("Nausea" to 3, "Fatigue" to 9)),
             DaySideEffects(d(1), listOf("Nausea" to 5)),
         )
-        assertEquals(listOf("Fatigue" to 9.0, "Nausea" to 4.0), Results.sideEffectAverages(days))
+        val avgs = Results.sideEffectAverages(days)
+        assertEquals(listOf("Fatigue" to 9.0, "Nausea" to 4.0), avgs.map { it.name to it.mean })
+        // The denominator travels with the mean. Fatigue outranks nausea on one logged day
+        // against two, which is exactly the inversion the count exists to make visible.
+        assertEquals(listOf(1, 2), avgs.map { it.days })
         assertTrue(Results.sideEffectAverages(emptyList()).isEmpty())
     }
 

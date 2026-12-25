@@ -199,8 +199,20 @@ object Catalog {
         // fluids down is the commonest serious event in this population: acute kidney injury
         // from volume depletion, which arrives via ordinary vomiting rather than via anything
         // the list already flags. Low mood sat under "Mood swings" with no flag at all.
-        "injection_site_lump" to "allergic_reaction",
+        "injection_site_lump" to "injection_site_infection",
+        "injection_site_infection" to "allergic_reaction",
         "vomiting" to "cannot_keep_fluids",
+        // Three more from a consultant endocrinologist, all gaps a user could not work around
+        // because the nearest existing chip is the benign version of the same thing.
+        //
+        // Constipation is on the list and untiered, and nothing bridges it to obstruction --
+        // ileus is on both labels and is a real cause of admission. "Cannot keep fluids down"
+        // catches the patient who vomits and misses the one losing it the other way, so
+        // dehydration needs its own chip off diarrhea. And both injection-site chips are
+        // benign-tiered, which leaves spreading redness with fever -- cellulitis, which needs
+        // antibiotics -- reading as a lump.
+        "constipation" to "no_bowel_movement",
+        "diarrhea" to "dehydration",
         "mood_swings" to "low_mood",
     )
 
@@ -224,6 +236,9 @@ object Catalog {
         "low_blood_sugar",
         "allergic_reaction",
         "cannot_keep_fluids",
+        "no_bowel_movement",
+        "dehydration",
+        "injection_site_infection",
         "low_mood",
     )
 

@@ -19,6 +19,7 @@ import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.Button
 import androidx.compose.foundation.background
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
@@ -242,6 +243,22 @@ fun DayEditScreen(date: LocalDate, vm: MainViewModel, nav: Nav) {
                             // the marker means nothing. The urgent set gets a warning triangle in
                             // the error colour; the rest keep the quieter info mark.
                             leadingIcon = when {
+                                // Three tiers, three glyphs. Emergency and same-day shared one
+                                // triangle, under a legend that said "the same day" -- so the two
+                                // symptoms in the app that are measured in minutes, anaphylaxis
+                                // and self-harm, were labelled as things to deal with today. The
+                                // filled triangle differs from the outlined one in shape as well
+                                // as weight, so the tier survives greyscale and colour blindness.
+                                def.isEmergency -> {
+                                    {
+                                        Icon(
+                                            Icons.Filled.Warning,
+                                            contentDescription = stringResource(R.string.day_emergency_label, def.name),
+                                            tint = MaterialTheme.colorScheme.error,
+                                            modifier = Modifier.size(18.dp),
+                                        )
+                                    }
+                                }
                                 def.isUrgent -> {
                                     {
                                         Icon(
@@ -276,7 +293,10 @@ fun DayEditScreen(date: LocalDate, vm: MainViewModel, nav: Nav) {
                         Icon(Icons.Outlined.Info, contentDescription = null, modifier = Modifier.size(14.dp),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         Spacer(Modifier.width(6.dp))
-                        Text(stringResource(R.string.day_red_flag_key), style = MaterialTheme.typography.bodySmall,
+                        // Names its own glyph. The triangle line said "a warning triangle" and
+                        // this one said only "marked symptoms", so read aloud the two lines were
+                        // indistinguishable and neither told a listener which mark was which.
+                        Text(stringResource(R.string.day_red_flag_key_named), style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
@@ -287,6 +307,16 @@ fun DayEditScreen(date: LocalDate, vm: MainViewModel, nav: Nav) {
                             tint = MaterialTheme.colorScheme.error)
                         Spacer(Modifier.width(6.dp))
                         Text(stringResource(R.string.day_urgent_key), style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+                if (defs.any { it.isEmergency }) {
+                    Spacer(Modifier.height(4.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Filled.Warning, contentDescription = null, modifier = Modifier.size(14.dp),
+                            tint = MaterialTheme.colorScheme.error)
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(R.string.day_emergency_key), style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }

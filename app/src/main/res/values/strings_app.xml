@@ -621,4 +621,11 @@
         <item>No. The app has no internet permission, so it cannot transmit anything. Only files you export yourself, and where you choose to put them, ever leave the device.</item>
     </string-array>
     <string name="not_affiliated_notice">Not affiliated with or endorsed by Eli Lilly, Novo Nordisk or any manufacturer; brand names belong to their owners.</string>
+    <plurals name="side_effects_days_logged">
+        <item quantity="one">%1$d day logged</item>
+        <item quantity="other">%1$d days logged</item>
+    </plurals>
+    <string name="day_emergency_key">Symptoms marked with a filled red triangle need help straight away, not today.</string>
+    <string name="day_red_flag_key_named">Symptoms marked with an information circle are worth raising with your prescriber.</string>
+    <string name="day_emergency_label">%1$s &#8212; needs emergency help now</string>
 </resources>

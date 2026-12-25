@@ -44,6 +44,9 @@
     <string name="side_effect_allergic_reaction">Allergic reaction</string>
     <string name="side_effect_cannot_keep_fluids">Cannot keep fluids down</string>
     <string name="side_effect_low_mood">Low mood or self-harm thoughts</string>
+    <string name="side_effect_no_bowel_movement">No bowel movement with a swollen belly</string>
+    <string name="side_effect_dehydration">Dehydrated or passing little urine</string>
+    <string name="side_effect_injection_site_infection">Spreading redness or fever at the site</string>
     <string name="side_effect_injection_site_lump">Injection site lump</string>
     <string name="side_effect_other">Other</string>
 </resources>

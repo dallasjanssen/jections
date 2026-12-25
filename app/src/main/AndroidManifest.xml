@@ -11,6 +11,19 @@
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
+    <!--
+      Removed, not used. WorkManager arrives transitively through glance-appwidget and declares
+      these three, but the app enqueues no work at all: reminders go through AlarmManager, which
+      is why nothing here calls WorkManager directly. ACCESS_NETWORK_STATE is the one that
+      matters. It grants no socket and cannot carry data anywhere, but an app whose whole claim
+      is that it never touches the network should not ship a permission list that mentions the
+      network: the claim is checked by people reading that list, not by people reading this
+      comment. Removing them keeps the shipped list to exactly the permissions a feature needs.
+    -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" tools:node="remove" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" tools:node="remove" />
+
     <!-- Optional, read-only Health Connect import. The app works without it. -->
     <uses-permission android:name="android.permission.health.READ_NUTRITION" />
     <uses-permission android:name="android.permission.health.READ_HYDRATION" />

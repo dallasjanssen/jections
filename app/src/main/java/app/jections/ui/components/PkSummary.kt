@@ -70,9 +70,27 @@ fun PkSummaryText(
  *   model for this medication, in which case the share and its explanation are both omitted.
  */
 @Composable
-fun LevelCaveat(mg: Double, reference: Double?, fmt: Fmt, showAmount: Boolean = true) {
+fun LevelCaveat(
+    mg: Double,
+    reference: Double?,
+    fmt: Fmt,
+    showAmount: Boolean = true,
+    full: Boolean = true,
+) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     val small = MaterialTheme.typography.bodySmall
+    // The short form on screens that are not about the level.
+    //
+    // The full block ran verbatim on four surfaces. It is correct, and that is exactly why
+    // repeating it cost something: a reader who has met it twice stops reading it, so by the
+    // fourth copy the caveat is scroll rather than caution -- and on the summary it pushed the
+    // chart, the weight and the recent shots off the first screen. It stays in full where
+    // someone has gone to look at levels; the calendar day card and the results card get the
+    // one clause that does the real work, with the rest a tap away on either of those screens.
+    if (!full) {
+        Text(stringResource(R.string.levels_estimate_caveat), style = small, color = muted)
+        return
+    }
     if (reference != null) {
         if (showAmount) Text(stringResource(R.string.levels_in_body, fmt.levelRounded(mg)), style = small, color = muted)
         Text(stringResource(R.string.levels_usual_meaning), style = small, color = muted)

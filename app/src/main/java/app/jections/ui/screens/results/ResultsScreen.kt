@@ -197,7 +197,7 @@ private fun ChartsTab(d: TrackerData, period: Period, nav: Nav) {
             }
             ChartView(spec, stringResource(R.string.levels_chart_description, fmt.levelApprox(summary.currentMg)),
                 describe = { x, y -> fmt.dateTime(x) + " · " + fmt.levelApprox(y) })
-            LevelCaveat(summary.currentMg, levelRef, fmt)
+            LevelCaveat(summary.currentMg, levelRef, fmt, full = false)
         }
         Spacer(Modifier.height(12.dp))
     }
@@ -244,10 +244,28 @@ private fun ChartsTab(d: TrackerData, period: Period, nav: Nav) {
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(4.dp))
-                avgs.forEach { (name, sev) ->
+                avgs.forEach { a ->
+                    val sev = a.mean
                     Row(Modifier.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(name, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                        LinearProgressIndicator(progress = { (sev / 10).toFloat() }, modifier = Modifier.width(120.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(a.name, style = MaterialTheme.typography.bodyMedium)
+                            // The denominator, per row. The sentence above gives what the mean is
+                            // taken over; only this gives how much is behind each one, and without
+                            // it a one-day 5/10 outranks a forty-day 4/10 in a sorted list.
+                            Text(
+                                pluralStringResource(R.plurals.side_effects_days_logged, a.days, a.days),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        LinearProgressIndicator(
+                            progress = { (sev / 10).toFloat() },
+                            modifier = Modifier.width(120.dp),
+                            // Material 1.3 draws a filled dot at the end of the track by default.
+                            // On a static bar three screens from two real sliders it reads as a
+                            // draggable thumb on a control that does nothing.
+                            drawStopIndicator = {},
+                        )
                         Spacer(Modifier.width(8.dp))
                         // With its scale. A bare "5" beside a bar was read as a count of days by
                         // two reviewers, which is the other thing a number on this card could be.
