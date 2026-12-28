@@ -22,6 +22,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.jections.BuildConfig
 import app.jections.R
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.jections.ui.MainViewModel
+import app.jections.ui.components.SwitchRow
 import app.jections.ui.components.ContentColumn
 import app.jections.ui.components.ScreenScaffold
 import app.jections.ui.components.SectionCard
@@ -127,8 +130,8 @@ fun WhatsNewScreen(nav: Nav) {
 }
 
 @Composable
-fun WidgetsScreen(nav: Nav) {
-    val context = LocalContext.current
+fun WidgetsScreen(vm: MainViewModel, nav: Nav) {
+    val settings by vm.settings.collectAsStateWithLifecycle()
     ScreenScaffold(stringResource(R.string.settings_widgets), onBack = nav::back) { padding ->
         ContentColumn(padding) {
             Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp)) {
@@ -137,13 +140,19 @@ fun WidgetsScreen(nav: Nav) {
                 listOf(
                     R.string.widget_next_shot_name to R.string.widget_next_shot_description,
                     R.string.widget_level_compact_name to R.string.widget_level_compact_description,
-                    R.string.widget_level_full_name to R.string.widget_level_full_description,
                 ).forEach { (name, desc) ->
                     SectionCard(stringResource(name)) {
                         Text(stringResource(desc), style = MaterialTheme.typography.bodyMedium)
                     }
                     Spacer(Modifier.height(12.dp))
                 }
+                SwitchRow(
+                    title = stringResource(R.string.widget_show_weight),
+                    subtitle = stringResource(R.string.widget_show_weight_help),
+                    checked = settings.widgetShowWeight,
+                    onChange = { show -> vm.updateSettings { it.copy(widgetShowWeight = show) } },
+                )
+                Spacer(Modifier.height(12.dp))
                 Text(stringResource(R.string.widgets_how), style = MaterialTheme.typography.bodyMedium)
                 Spacer(Modifier.height(8.dp))
                 Text(stringResource(R.string.widgets_battery), style = MaterialTheme.typography.bodySmall,
