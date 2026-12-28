@@ -249,10 +249,10 @@ private fun NextShotCard(d: TrackerData, vm: MainViewModel, nav: Nav) {
                         vm.markTaken(planned.id)
                     }
                 }) { Text(stringResource(R.string.action_mark_taken)) }
-                OutlinedButton(onClick = { nav.go(Routes.editShot(planned.id)) }) { Text(stringResource(R.string.action_edit)) }
+                OutlinedButton(onClick = { nav.go(Routes.editShot(planned.id)) }) { Text(stringResource(R.string.action_change_date)) }
             } else {
                 Button(onClick = { nav.go(Routes.newShot()) }) { Text(stringResource(R.string.action_log_shot)) }
-                OutlinedButton(onClick = { nav.go(Routes.newShot(planned = true)) }) { Text(stringResource(R.string.summary_plan_shot)) }
+                OutlinedButton(onClick = { nav.go(Routes.newShot(planned = true)) }) { Text(stringResource(R.string.action_change_date)) }
             }
         }
     }

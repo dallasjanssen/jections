@@ -55,6 +55,7 @@ data class UserSettings(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val accent: Accent = Accent.TIDE,
     val appIcon: AppIcon = AppIcon.DEFAULT,
+    val widgetShowWeight: Boolean = true,
     val confetti: Boolean = true,
     val haptics: Boolean = true,
     val summaryOrder: List<SummarySection> = SummarySection.entries,

@@ -269,7 +269,7 @@ fun JectionsNavHost(vm: MainViewModel) {
                 composable(Routes.SIDE_EFFECTS) { SideEffectsScreen(vm, nav) }
                 composable(Routes.SCHEDULE) { ScheduleScreen(vm, nav) }
                 composable(Routes.NOTIFICATIONS) { NotificationsScreen(vm, nav) }
-                composable(Routes.WIDGETS) { WidgetsScreen(nav) }
+                composable(Routes.WIDGETS) { WidgetsScreen(vm, nav) }
                 composable(Routes.HEALTH) { HealthScreen(vm, nav) }
                 composable(Routes.BODY) { BodyScreen(vm, nav) }
                 composable(Routes.UNITS) { UnitsScreen(vm, nav) }

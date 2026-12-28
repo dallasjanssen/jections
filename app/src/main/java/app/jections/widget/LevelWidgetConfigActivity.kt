@@ -41,7 +41,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
-/** Configuration for the full Estimated Levels widget: medication type and chart period. */
+/** Optional configuration for the next shot widget's level chart: medication type and period. */
 class LevelWidgetConfigActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -99,7 +99,7 @@ class LevelWidgetConfigActivity : ComponentActivity() {
                                 scope.launch {
                                     val glanceId = GlanceAppWidgetManager(this@LevelWidgetConfigActivity).getGlanceIdBy(appWidgetId)
                                     WidgetConfigStore.write(this@LevelWidgetConfigActivity, glanceId, WidgetConfig(selectedType, weeks))
-                                    LevelFullWidget().updateAll(this@LevelWidgetConfigActivity)
+                                    NextShotWidget().updateAll(this@LevelWidgetConfigActivity)
                                     setResult(RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId))
                                     finish()
                                 }

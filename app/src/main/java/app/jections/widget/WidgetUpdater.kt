@@ -10,7 +10,6 @@ object WidgetUpdater {
         try {
             NextShotWidget().updateAll(context)
             LevelCompactWidget().updateAll(context)
-            LevelFullWidget().updateAll(context)
         } catch (e: CancellationException) {
             throw e
         } catch (_: Throwable) {

@@ -153,10 +153,16 @@ so the reminder arrives on time.
 
 Long-press your home screen, choose **Widgets**, and find Jections:
 
-- **Next shot** — countdown, with a button to mark a planned shot taken.
-- **Estimated level** — the current number with a small chart.
-- **Estimated level (large)** — a full chart plus your countdown; tap and hold to configure which
-  medication and period it shows.
+- **Next shot** shows more as you make it bigger. Small: the countdown and date. Medium: the
+  dose, injection site and **Mark as taken** for a planned shot. Large: your estimated level chart,
+  weight and its change this week, plus **Log shot** and **Change date**. Long-press it to choose
+  the chart's medication and period (where your launcher supports that).
+- **Estimated level** shows the current number with a small chart.
+
+To keep your weight off the home screen, turn off **Settings → Widgets → Show weight on widgets**.
+
+**Changing the date:** going to be away on shot day? Tap **Change date** on the Summary screen or
+the large widget and pick the day you will take it. The reminder moves with it.
 
 ## Your data
 
