@@ -11,6 +11,7 @@
     <string name="summary_welcome_body">Log a shot you have already taken, or plan your next one. Everything stays on this device.</string>
     <string name="summary_plan_first">Plan a future shot instead</string>
     <string name="summary_plan_shot">Plan a shot</string>
+    <string name="action_change_date">Change date</string>
     <string name="summary_today_weight">Weight today: %1$s</string>
     <string name="summary_today_no_effects">No side effects recorded today</string>
     <string name="summary_open_today">Open today\'s entry</string>
@@ -378,17 +379,20 @@
     <string name="notifications_next_none">No reminder scheduled. Log or plan a shot to set the next one.</string>
 
     <!-- Widgets -->
-    <string name="widgets_intro">Three widgets are available. Everything they show is calculated on this device.</string>
+    <string name="widgets_intro">Two widgets are available. Everything they show is calculated on this device.</string>
     <string name="widgets_how">To add one, long-press your home screen, choose Widgets, then find Jections.</string>
     <string name="widgets_battery">Widgets refresh when your data changes and at most twice an hour otherwise, so they use very little battery.</string>
     <string name="widget_next_shot_name">Next shot</string>
-    <string name="widget_next_shot_description">Time until your next shot, with a button to mark a planned shot as taken.</string>
+    <string name="widget_next_shot_description">Time until your next shot. Make it bigger to add dose, site, level chart, weight and buttons.</string>
     <string name="widget_level_compact_name">Estimated level</string>
     <string name="widget_level_compact_description">Your current estimated medication level with a small chart.</string>
-    <string name="widget_level_full_name">Estimated level (large)</string>
-    <string name="widget_level_full_description">A level chart with your next-shot countdown. Choose the medication and period.</string>
     <string name="widget_no_shots">No shots logged</string>
     <string name="widget_level_label">Estimated level</string>
+    <string name="widget_level_value">Estimated level: %1$s</string>
+    <string name="widget_weight_value">Weight %1$s</string>
+    <string name="widget_weight_week">%1$s this week</string>
+    <string name="widget_show_weight">Show weight on widgets</string>
+    <string name="widget_show_weight_help">Anyone who can see your home screen can see it.</string>
     <string name="widget_config_title">Widget settings</string>
     <string name="widget_config_type">Medication</string>
     <string name="widget_config_period">Period shown</string>

@@ -3,6 +3,14 @@ package app.jections.widget
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import androidx.compose.runtime.Composable
+import androidx.glance.action.Action
+import androidx.glance.layout.ColumnScope
+import androidx.glance.layout.width
+import app.jections.data.db.ShotEntity
+import app.jections.domain.WeightTrend
+import app.jections.domain.WidgetTier
+import java.time.LocalDate
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.graphics.createBitmap
@@ -22,7 +30,6 @@ import androidx.glance.appwidget.action.ActionCallback
 import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.action.actionStartActivity
 import androidx.glance.appwidget.appWidgetBackground
-import androidx.glance.appwidget.components.Scaffold
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
 import androidx.glance.background
@@ -54,61 +61,156 @@ import kotlinx.coroutines.flow.first
 
 private suspend fun loadData(context: Context): TrackerData = context.container.data.first()
 
-/** Widget 1: time until the next shot, with a one-tap "mark as taken" when one is planned. */
+/**
+ * Widget 1: the next shot. It says more as it is made bigger -- see [WidgetTier]. The large layout
+ * carries the level chart for the medication and period chosen in [LevelWidgetConfigActivity].
+ */
 class NextShotWidget : GlanceAppWidget() {
     override val sizeMode = SizeMode.Exact
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val data = loadData(context)
-        val fmt = Fmt(context)
+        val config = WidgetConfigStore.read(context, id)
         val now = System.currentTimeMillis()
-        val next = data.nextShot(now)
         provideContent {
             GlanceTheme {
-                Scaffold(
-                    titleBar = null,
-                    modifier = GlanceModifier.clickable(
-                        actionStartActivity<MainActivity>(
-                            actionParametersOf(destinationKey to MainActivity.DEST_LOG_SHOT),
-                        ),
-                    ),
-                ) {
-                    Column(GlanceModifier.fillMaxSize().padding(4.dp), verticalAlignment = Alignment.Vertical.CenterVertically) {
-                        if (next == null) {
-                            Text(context.getString(R.string.widget_no_shots), style = TextStyle(fontSize = 13.sp, color = GlanceTheme.colors.onSurface))
-                            Text(context.getString(R.string.action_log_shot), style = TextStyle(fontSize = 12.sp, color = GlanceTheme.colors.primary))
-                        } else {
-                            Text(
-                                fmt.dueHeadline(next),
-                                style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Medium,
-                                    color = if (next.state == DueState.PAST_DUE) GlanceTheme.colors.error else GlanceTheme.colors.onSurface),
-                            )
-                            Spacer(GlanceModifier.height(2.dp))
-                            Text(
-                                when (next.state) {
-                                    DueState.SHOT_DAY -> fmt.time(next.dueAtEpochMs)
-                                    else -> fmt.relative(next.dueAtEpochMs, now)
-                                },
-                                style = TextStyle(fontSize = 20.sp, fontWeight = FontWeight.Bold, color = GlanceTheme.colors.primary),
-                            )
-                            next.plannedShotId?.let { shotId ->
-                                Spacer(GlanceModifier.height(6.dp))
-                                Text(
-                                    context.getString(R.string.action_mark_taken),
-                                    style = TextStyle(fontSize = 12.sp, color = GlanceTheme.colors.onPrimaryContainer),
-                                    modifier = GlanceModifier
-                                        .background(GlanceTheme.colors.primaryContainer)
-                                        .cornerRadius(14.dp)
-                                        .padding(horizontal = 10.dp, vertical = 5.dp)
-                                        .clickable(actionRunCallback<MarkTakenAction>(actionParametersOf(shotIdKey to shotId))),
-                                )
-                            }
-                        }
-                    }
-                }
+                NextShotContent(context, data, config, now)
             }
         }
     }
+}
+
+@Composable
+private fun NextShotContent(context: Context, data: TrackerData, config: WidgetConfig, now: Long) {
+    val fmt = Fmt(context)
+    val next = data.nextShot(now)
+    val size = LocalSize.current
+    val tier = WidgetTier.forSize(size.width.value, size.height.value)
+    val planned = next?.plannedShotId?.let { id -> data.shots.firstOrNull { it.id == id } }
+    val logShot = actionStartActivity<MainActivity>(
+        if (planned == null) actionParametersOf(destinationKey to MainActivity.DEST_LOG_SHOT)
+        else actionParametersOf(destinationKey to MainActivity.DEST_LOG_SHOT, openShotKey to planned.id),
+    )
+    Column(
+        GlanceModifier.fillMaxSize().appWidgetBackground().background(GlanceTheme.colors.widgetBackground)
+            .cornerRadius(16.dp).padding(horizontal = 12.dp, vertical = if (tier == WidgetTier.SMALL) 4.dp else 12.dp)
+            .clickable(logShot),
+        verticalAlignment = if (tier == WidgetTier.LARGE) Alignment.Vertical.Top else Alignment.Vertical.CenterVertically,
+    ) {
+        if (next == null) {
+            Text(context.getString(R.string.widget_no_shots), style = TextStyle(fontSize = 14.sp, color = GlanceTheme.colors.onSurface))
+            Text(context.getString(R.string.action_log_shot), style = TextStyle(fontSize = 13.sp, color = GlanceTheme.colors.primary))
+            return@Column
+        }
+        val headlineColor = if (next.state == DueState.PAST_DUE) GlanceTheme.colors.error else GlanceTheme.colors.onSurface
+        val countdown = if (next.state == DueState.SHOT_DAY) fmt.time(next.dueAtEpochMs) else fmt.relative(next.dueAtEpochMs, now)
+        val date = fmt.dayHeaderShort(fmt.localDate(next.dueAtEpochMs))
+        Text(fmt.dueHeadline(next), maxLines = 1,
+            style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Medium, color = headlineColor))
+        Text(countdown, maxLines = 1,
+            style = TextStyle(fontSize = if (tier == WidgetTier.SMALL) 18.sp else 24.sp,
+                fontWeight = FontWeight.Bold, color = GlanceTheme.colors.primary))
+        if (tier == WidgetTier.SMALL) {
+            if (size.height >= 64.dp) {
+                Text(date, maxLines = 1, style = TextStyle(fontSize = 11.sp, color = GlanceTheme.colors.onSurfaceVariant))
+            }
+            return@Column
+        }
+        Text(if (next.state == DueState.SHOT_DAY) date else date + " · " + fmt.time(next.dueAtEpochMs), maxLines = 1,
+            style = TextStyle(fontSize = 13.sp, color = GlanceTheme.colors.onSurfaceVariant))
+        doseAndSite(context, data, planned)?.let {
+            Text(it, maxLines = 1, style = TextStyle(fontSize = 13.sp, color = GlanceTheme.colors.onSurface))
+        }
+        if (tier == WidgetTier.MEDIUM) {
+            if (planned != null) {
+                Spacer(GlanceModifier.height(6.dp))
+                WidgetButton(context.getString(R.string.action_mark_taken), markTaken(planned.id))
+            }
+            return@Column
+        }
+        LargeDetails(context, data, config, now, planned, logShot)
+    }
+}
+
+/** Level chart, weight trend and buttons. Fills whatever the header leaves. */
+@Composable
+private fun ColumnScope.LargeDetails(
+    context: Context, data: TrackerData, config: WidgetConfig, now: Long, planned: ShotEntity?, logShot: Action,
+) {
+    val fmt = Fmt(context)
+    val size = LocalSize.current
+    val typeId = config.typeId?.takeIf { it in data.typesById } ?: data.defaultTypeId
+    val weight = data.weightsUpTo(LocalDate.now()).lastOrNull()?.takeIf { data.settings.widgetShowWeight }
+    Column(
+        GlanceModifier.fillMaxWidth().defaultWeight().padding(top = 8.dp)
+            .clickable(actionStartActivity<MainActivity>(actionParametersOf(destinationKey to MainActivity.DEST_LEVELS))),
+    ) {
+        if (data.taken.isNotEmpty()) {
+            val level = data.engine.levelAt(data.events(typeId), now)
+            Text(
+                context.getString(R.string.widget_level_value,
+                    fmt.levelShare(level, data.steadyStateMgFor(typeId)) ?: fmt.levelApprox(level)),
+                maxLines = 1,
+                style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Medium, color = GlanceTheme.colors.onSurface),
+            )
+            // Header, level line, weight line and buttons take about this much between them.
+            val chartHeight = (size.height.value - if (weight == null) 190f else 214f).coerceAtLeast(40f)
+            val bmp = renderChart(context, data, typeId, now, config.weeks,
+                widthDp = (size.width.value - 24).coerceAtLeast(60f), heightDp = chartHeight, axes = true)
+            Image(ImageProvider(bmp), contentDescription = context.getString(R.string.widget_level_label),
+                contentScale = ContentScale.FillBounds, modifier = GlanceModifier.fillMaxWidth().height(chartHeight.dp))
+        }
+    }
+    if (weight != null) {
+        val unit = data.settings.weightUnit
+        val change = WeightTrend.weeklyChangeKg(data.weightsUpTo(LocalDate.now()))
+        val value = context.getString(R.string.widget_weight_value, fmt.weight(weight.kg, unit))
+        Text(
+            if (change == null) value
+            else value + " · " + context.getString(R.string.widget_weight_week, fmt.weightChange(change, unit)),
+            maxLines = 1,
+            style = TextStyle(fontSize = 13.sp, color = GlanceTheme.colors.onSurface),
+        )
+        Spacer(GlanceModifier.height(8.dp))
+    }
+    Row(GlanceModifier.fillMaxWidth()) {
+        if (planned != null) WidgetButton(context.getString(R.string.action_mark_taken), markTaken(planned.id))
+        else WidgetButton(context.getString(R.string.action_log_shot), logShot)
+        Spacer(GlanceModifier.width(8.dp))
+        WidgetButton(
+            context.getString(R.string.action_change_date),
+            actionStartActivity<MainActivity>(
+                if (planned == null) actionParametersOf(destinationKey to MainActivity.DEST_CHANGE_DATE)
+                else actionParametersOf(destinationKey to MainActivity.DEST_CHANGE_DATE, openShotKey to planned.id),
+            ),
+        )
+    }
+}
+
+/** The planned shot's dose and site, else the last dose and the next site in the rotation. */
+private fun doseAndSite(context: Context, data: TrackerData, planned: ShotEntity?): String? {
+    val fmt = Fmt(context)
+    val dose = (planned ?: data.taken.lastOrNull())?.dosageStrengthMg
+    val site = planned?.siteName
+        ?: (planned?.injectionSiteId ?: data.recommendedSiteId())?.let { data.sitesById[it]?.name }
+    return listOfNotNull(dose?.let(fmt::dose), site).joinToString(" · ").ifEmpty { null }
+}
+
+private fun markTaken(shotId: Long): Action =
+    actionRunCallback<MarkTakenAction>(actionParametersOf(shotIdKey to shotId))
+
+@Composable
+private fun WidgetButton(label: String, onClick: Action) {
+    Text(
+        label,
+        maxLines = 1,
+        style = TextStyle(fontSize = 13.sp, color = GlanceTheme.colors.onPrimaryContainer),
+        modifier = GlanceModifier
+            .background(GlanceTheme.colors.primaryContainer)
+            .cornerRadius(16.dp)
+            .padding(horizontal = 12.dp, vertical = 8.dp)
+            .clickable(onClick),
+    )
 }
 
 /** Widget 2: current estimated level with a small sparkline. */
@@ -138,58 +240,6 @@ class LevelCompactWidget : GlanceAppWidget() {
                             heightDp = (size.height.value - 58).coerceAtLeast(20f))
                         Image(ImageProvider(bmp), contentDescription = null, contentScale = ContentScale.FillBounds,
                             modifier = GlanceModifier.fillMaxWidth().height((size.height.value - 58).coerceAtLeast(20f).dp))
-                    }
-                }
-            }
-        }
-    }
-}
-
-/** Widget 3: full chart plus countdown; period and medication type are configurable. */
-class LevelFullWidget : GlanceAppWidget() {
-    override val sizeMode = SizeMode.Exact
-
-    override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val data = loadData(context)
-        val fmt = Fmt(context)
-        val config = WidgetConfigStore.read(context, id)
-        val now = System.currentTimeMillis()
-        val typeId = config.typeId?.takeIf { it in data.typesById } ?: data.defaultTypeId
-        val level = data.engine.levelAt(data.events(typeId), now)
-        val next = data.nextShot(now)
-        provideContent {
-            GlanceTheme {
-                val size = LocalSize.current
-                Column(
-                    GlanceModifier.fillMaxSize().appWidgetBackground().background(GlanceTheme.colors.widgetBackground)
-                        .cornerRadius(16.dp).padding(10.dp)
-                        .clickable(actionStartActivity<MainActivity>(actionParametersOf(destinationKey to MainActivity.DEST_LEVELS))),
-                ) {
-                    Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.Vertical.CenterVertically) {
-                        Column(GlanceModifier.defaultWeight()) {
-                            Text(fmt.levelShare(level, data.steadyStateMgFor(typeId)) ?: fmt.levelApprox(level), style = TextStyle(fontSize = 18.sp, fontWeight = FontWeight.Bold, color = GlanceTheme.colors.onSurface))
-                            Text(data.displayNameFor(typeId), style = TextStyle(fontSize = 11.sp, color = GlanceTheme.colors.onSurfaceVariant))
-                        }
-                        if (next != null) {
-                            Column(horizontalAlignment = Alignment.Horizontal.End) {
-                                Text(fmt.dueHeadline(next), style = TextStyle(fontSize = 11.sp, color = GlanceTheme.colors.onSurfaceVariant))
-                                Text(
-                                    if (next.state == DueState.SHOT_DAY) fmt.time(next.dueAtEpochMs) else fmt.relative(next.dueAtEpochMs, now),
-                                    style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Medium,
-                                        color = if (next.state == DueState.PAST_DUE) GlanceTheme.colors.error else GlanceTheme.colors.primary),
-                                )
-                            }
-                        }
-                    }
-                    Spacer(GlanceModifier.height(6.dp))
-                    val chartHeight = (size.height.value - 58).coerceAtLeast(40f)
-                    if (data.taken.isNotEmpty()) {
-                        val bmp = renderChart(context, data, typeId, now, config.weeks,
-                            widthDp = (size.width.value - 20).coerceAtLeast(60f), heightDp = chartHeight, axes = true)
-                        Image(ImageProvider(bmp), contentDescription = context.getString(R.string.widget_level_label),
-                            contentScale = ContentScale.FillBounds, modifier = GlanceModifier.fillMaxWidth().height(chartHeight.dp))
-                    } else {
-                        Text(context.getString(R.string.widget_no_shots), style = TextStyle(fontSize = 12.sp, color = GlanceTheme.colors.onSurfaceVariant))
                     }
                 }
             }
@@ -233,7 +283,9 @@ private fun renderChart(
 }
 
 val shotIdKey = ActionParameters.Key<Long>("shotId")
-val destinationKey = ActionParameters.Key<String>("destination")
+val destinationKey = ActionParameters.Key<String>(MainActivity.EXTRA_DESTINATION)
+/** Arrives in [MainActivity] as the shot to open. */
+private val openShotKey = ActionParameters.Key<Long>(MainActivity.EXTRA_SHOT_ID)
 
 /**
  * Marks the planned shot taken straight from the widget -- unless a dose is already recorded for
@@ -280,8 +332,4 @@ class NextShotWidgetReceiver : GlanceAppWidgetReceiver() {
 
 class LevelCompactWidgetReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = LevelCompactWidget()
-}
-
-class LevelFullWidgetReceiver : GlanceAppWidgetReceiver() {
-    override val glanceAppWidget: GlanceAppWidget = LevelFullWidget()
 }
