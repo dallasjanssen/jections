@@ -205,10 +205,6 @@ pre code {
   fill: var(--accent);
 }
 
-.brand-mark .mark-tide {
-  fill: light-dark(#0b4f49, #a6dfd8);
-}
-
 .site-nav {
   display: flex;
   align-items: center;
