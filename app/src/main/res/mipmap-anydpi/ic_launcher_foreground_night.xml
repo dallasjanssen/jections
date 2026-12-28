@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- Jections: a drop cut by the level curve after a shot. Source: docs/brand/mark.svg. Lighter teal for the dark icon. -->
+    <group android:scaleX="0.25" android:scaleY="0.25" android:translateX="22" android:translateY="22">
+        <path android:fillColor="#FF6EC4BA"
+            android:pathData="M128 16 195.09 95.06C208.59 110.96 216 131.14 216 152C216 155.68 215.77 159.31 215.33 162.87Q185.03 156.84 164.62 146.76Q151.73 140.4 141.94 132.07Q132.99 124.47 125.95 114.61C123.89 111.72 120.55 110 117 110Q104.94 110 96.88 124.15Q94.56 128.22 92.11 134.27Q90.73 137.68 88.16 144.74Q83.48 157.61 81 161.96Q79.81 164.05 78.91 165H40.95C40.33 160.76 40 156.42 40 152C40 131.14 47.41 110.96 60.91 95.06ZM209.92 184.22C197.06 216.88 165.23 240 128 240C91.84 240 60.77 218.19 47.24 187H80Q92.06 187 100.12 172.85Q102.44 168.78 104.89 162.73Q106.27 159.32 108.84 152.26Q112.84 141.25 115.23 136.48Q131.28 154.84 154.88 166.49Q177.45 177.63 209.92 184.22Z" />
+    </group>
+</vector>
