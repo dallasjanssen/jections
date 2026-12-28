@@ -34,4 +34,5 @@ The name is set in Inter SemiBold (SIL Open Font Licence) and converted to outli
 ## Where else the mark appears
 
 Keep these in step when the mark changes: the launcher foregrounds and `ic_notification.xml` under
-`app/src/main/res/`, `docs/favicon.svg`, the header of `docs/index.html`, and the Fastlane `icon.png`.
+`app/src/main/res/`, `docs/favicon.svg`, the header of `docs/index.html`, `docs/apple-touch-icon.png`, `docs/social.png`, the lockup at the top of
+the root `README.md`, and the Fastlane `icon.png`.

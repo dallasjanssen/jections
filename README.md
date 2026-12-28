@@ -1,5 +1,12 @@
 # Jections
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/lockup-horizontal-dark.svg">
+    <img src="docs/brand/lockup-horizontal.svg" width="320" alt="Jections logo">
+  </picture>
+</p>
+
 **A GLP-1 shot and progress journal for Android. Free, offline, no account, no tracking.**
 
 [![Licence: GPL v3](https://img.shields.io/badge/licence-GPL--3.0-blue.svg)](LICENSE)
