@@ -6,7 +6,7 @@ renders all of them at one width, so none of them is bigger than its neighbours 
 `01`–`13`, `16` and `17` are the light theme; `14`–`15` are the dark one.
 
 The set was recaptured whole rather than patched, because the earlier one was taken on a phone
-that now holds real test data -- and because a documentation set photographed across two devices
+that now holds real test data, and because a documentation set photographed across two devices
 and two aspect ratios reads as carelessness whatever the reason for it.
 
 All of them use **synthetic sample data**: a generated tirzepatide journey. No real person's

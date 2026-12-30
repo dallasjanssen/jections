@@ -1,6 +1,6 @@
 # Importing from another tracker
 
-Jections reads day-keyed JSON exports produced by other GLP-1 tracker apps — files with a
+Jections reads day-keyed JSON exports produced by other GLP-1 tracker apps: files with a
 `.shotsyjson` extension, and anything else of the same shape. It **reads** this format and never
 writes it: exports are always in Jections's own format.
 
@@ -62,7 +62,7 @@ appear twice; the importer handles each entry independently.
 
 ### Measurements: the capitalised form is the one that is trusted
 
-Each metric can appear twice — a capitalised key carrying SI units with an explicit `unit` string,
+Each metric can appear twice: a capitalised key carrying SI units with an explicit `unit` string,
 and sometimes a lowercase twin carrying the same figure in whatever units the user had on display.
 
 **Only the capitalised SI form is read.** The display form states no unit, and a bare `306.1` could
@@ -80,11 +80,11 @@ Conversions, all exact:
 | Source | Unit seen | Jections stores |
 |---|---|---|
 | `Weight` | `kg` (also `g`, `lb`) | kg |
-| `Calories` | `J` (also `kJ`, `kcal`) | kcal — `J / 4184` |
-| `Protein` | `kg` (also `g`, `oz`) | g — `kg × 1000` |
+| `Calories` | `J` (also `kJ`, `kcal`) | kcal (`J / 4184`) |
+| `Protein` | `kg` (also `g`, `oz`) | g (`kg × 1000`) |
 | `Water` | `L`, `mL`, `fl_oz` | mL |
-| `Carbs` | none stated | g — see below |
-| `Fiber` | none stated | g — see below |
+| `Carbs` | none stated | g (see below) |
+| `Fiber` | none stated | g (see below) |
 
 An unrecognised or absent unit is refused rather than assumed.
 
@@ -103,7 +103,7 @@ median 200; fibre 1–60, median 13). They are imported as grams into `day_recor
 `day_record.fiberG`.
 
 This is a judgement, not a declared unit, and it is a weaker guarantee than the SI measures carry.
-It is made because the alternative — discarding roughly 220 days of each — is worse, and because
+It is made because the alternative, discarding roughly 220 days of each, is worse, and because
 grams is the only plausible reading. If a future export is found using different units, the values
 would be wrong by a constant factor and visibly so.
 
@@ -133,11 +133,11 @@ That alias step is what lets `"Stomach - Upper Mid"` reach Jections's "Stomach u
 
 What happens when nothing matches:
 
-- **Medication** — if the name matches a *type* (e.g. "Semaglutide"), a medication of that name is
+- **Medication:** if the name matches a *type* (e.g. "Semaglutide"), a medication of that name is
   created under it; otherwise one is created under the Custom type so the shot still charts.
-- **Injection site** — created, if the name passes Jections's own validation.
-- **Side effect** — created.
-- **Dose strength** — added to that medication's presets, so an imported 2.5 mg becomes selectable
+- **Injection site:** created, if the name passes Jections's own validation.
+- **Side effect:** created.
+- **Dose strength:** added to that medication's presets, so an imported 2.5 mg becomes selectable
   for future shots. Compounded doses are routinely strengths no brand pen offers.
 
 Everything created is listed in the restore summary.
@@ -164,13 +164,13 @@ A 279 KB export covering 2025-01-15 to 2026-12-18 was imported in full:
 | Days in file | 510 |
 | Shots | 100 imported, 0 failed, 0 skipped |
 | Day records created | 478 (the other 32 days held only shots) |
-| Weights / calories / protein | 426 / 389 / 388 — matching the file exactly |
-| Medications created | none — "Semaglutide" and "Tirzepatide" matched seeded entries |
-| Injection sites created | none — all six stomach zones matched seeded entries |
-| Side effects created | none — "Belching" matched |
-| Dose presets added | 6 — semaglutide 2.0, 2.5, 3.5, 5.0 mg; tirzepatide 4.5, 7.0 mg |
+| Weights / calories / protein | 426 / 389 / 388, matching the file exactly |
+| Medications created | none ("Semaglutide" and "Tirzepatide" matched seeded entries) |
+| Injection sites created | none (all six stomach zones matched seeded entries) |
+| Side effects created | none ("Belching" matched) |
+| Dose presets added | 6: semaglutide 2.0, 2.5, 3.5, 5.0 mg; tirzepatide 4.5, 7.0 mg |
 | Carbs / fibre | 225 / 223 days, all stored as grams |
-| Not imported | Exercise (218 days), by choice — no unit stated and no field for it |
+| Not imported | Exercise (218 days), by choice: no unit stated and no field for it |
 
 The test asserts this field by field: for weight, calories, protein, carbs, fibre and side effects
 it counts the values the file holds and the values the database ends up with, and requires them to

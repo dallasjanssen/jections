@@ -9,7 +9,7 @@ size at maximum and once in dark mode.
 
 ## Shots
 
-- [ ] Log a shot: date, time, medication, preset dose, site, pain, notes — appears in Shots and on the dashboard.
+- [ ] Log a shot: date, time, medication, preset dose, site, pain, notes. It appears in Shots and on the dashboard.
 - [ ] The recommended site is pre-selected and follows the rotation order after each shot.
 - [ ] Custom dose: enter a value not in the presets; it saves and shows in history.
 - [ ] Dose validation: `0`, `-1`, `1001` and `abc` are each rejected with a clear message.
@@ -48,7 +48,7 @@ size at maximum and once in dark mode.
 
 - [ ] Weight, levels, calories, side-effect and maintenance charts render; hidden ones disappear.
 - [ ] Metrics match hand calculation for a small data set.
-- [ ] Dose and site tables scroll horizontally and show "—" where data is missing.
+- [ ] Dose and site tables scroll horizontally and show "-" where data is missing.
 - [ ] Sparse data shows "not enough data yet" rather than a broken chart.
 - [ ] Maintenance appears only once configured and with weigh-ins after its start date.
 
@@ -92,7 +92,7 @@ size at maximum and once in dark mode.
 - [ ] Enter a weight manually for a date the foreign export also covers, then import: the typed value survives.
 - [ ] The daily CSV has carbs_g and fiber_g columns and they line up with the header.
 - [ ] CSV exports open in a spreadsheet with correct columns; a note starting with `=` is not a formula.
-- [ ] PDF report: pick a range, toggle sections, add a name and notes, share — the PDF is paginated, charts render, the footer and disclaimer are present, and the name is not stored anywhere.
+- [ ] PDF report: pick a range, toggle sections, add a name and notes, share. The PDF is paginated, charts render, the footer and disclaimer are present, and the name is not stored anywhere.
 - [ ] All Records: filter each type, multi-select, delete, and confirm the charts update.
 - [ ] Delete all data asks twice-over and leaves a usable seeded catalog.
 
@@ -127,7 +127,7 @@ during composition**. Opening Settings pushed all twelve sub-screens onto the ba
 
 Because each tab switch also saves the popped entry's state, the back stack grew without bound and
 `onSaveInstanceState` passed the 1 MB Binder limit: the app then died with
-`TransactionTooLargeException` the moment it was backgrounded — including when the file picker
+`TransactionTooLargeException` the moment it was backgrounded, including when the file picker
 opened, which is why restoring a backup appeared to "do nothing".
 
 - [ ] Open Settings. It shows the settings list, not a sub-screen.
@@ -149,7 +149,7 @@ The same seeding used a helper that trimmed trailing zeros unconditionally, so 1
 written into the field as "1" and saved back as 1 g.
 
 - [ ] Record a day with 1,368 kcal, 100 g protein, 2,000 ml water.
-- [ ] Reopen it: the fields read 1368, 100 and the water in your unit — not 1.368 or 1.
+- [ ] Reopen it: the fields read 1368, 100 and the water in your unit, not 1.368 or 1.
 - [ ] Press Save without editing anything, reopen, and confirm every value is unchanged.
 
 `Validators.plainNumber` formats numbers for editable fields and `Validators.parseDecimal` reads
@@ -197,7 +197,7 @@ of them, which is one reason the published set comes from there.
 Capture the whole set on one device in one pass. Every published screenshot is
 1080x2400 and the README renders them all at a single width, so a file from a
 different device is visible as an odd one out even when nothing about its
-content is wrong. Check for accidental duplicates before committing -- a swipe
+content is wrong. Check for accidental duplicates before committing: a swipe
 on a screen that has already bottomed out captures the same pixels twice, and
 four such pairs reached the repository once:
 

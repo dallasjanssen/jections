@@ -284,8 +284,8 @@ class PdfReport internal constructor(
                             fmt.date(fmt.localDate(s.occurredAtEpochMs)),
                             s.medicationName,
                             fmt.dose(s.dosageStrengthMg),
-                            s.injectionSiteId?.let { data.sitesById[it]?.name } ?: s.siteName ?: "—",
-                            s.painLevel?.toString() ?: "—",
+                            s.injectionSiteId?.let { data.sitesById[it]?.name } ?: s.siteName ?: "-",
+                            s.painLevel?.toString() ?: "-",
                         ).joinToString("   ")
                         text(ellipsize(row, body, contentWidth))
                     }

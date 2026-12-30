@@ -11,8 +11,8 @@ Tests with hand-checkable golden values: `app/src/test/java/app/jections/domain/
 
 | Model | Used for | Source of parameters |
 |---|---|---|
-| **Two-compartment population PK** | Tirzepatide, semaglutide | Published popPK analyses — absorption rate *estimated* from measured concentrations |
-| **One-compartment Bateman** | Glemway, retatrutide, liraglutide, dulaglutide, Custom | Label tmax, half-life and bioavailability — absorption rate *inferred* |
+| **Two-compartment population PK** | Tirzepatide, semaglutide | Published popPK analyses. Absorption rate *estimated* from measured concentrations |
+| **One-compartment Bateman** | Glemway, retatrutide, liraglutide, dulaglutide, Custom | Label tmax, half-life and bioavailability. Absorption rate *inferred* |
 
 The app says which model backs each medication on the Estimated levels screen, in plain language,
 along with the citation. The two-compartment model is preferred wherever a population analysis
@@ -30,7 +30,7 @@ dAp/dt =  k12·Ac − k21·Ap
 ```
 
 with `k10 = CL/Vc`, `k12 = Q/Vc`, `k21 = Q/Vp`. The amount in the body is `Ac + Ap`, which has a
-closed form: a sum of three exponentials in `ka` and the hybrid rate constants λ1, λ2 — the roots of
+closed form: a sum of three exponentials in `ka` and the hybrid rate constants λ1, λ2, the roots of
 
 ```
 λ² − (k10 + k12 + k21)·λ + k10·k21 = 0
@@ -42,7 +42,7 @@ compartment system` asserts at six checkpoints per medication.
 
 ### Published parameters
 
-**Tirzepatide** — Schneck K, Urva S. *Population pharmacokinetics of the GIP/GLP receptor agonist
+**Tirzepatide:** Schneck K, Urva S. *Population pharmacokinetics of the GIP/GLP receptor agonist
 tirzepatide.* CPT Pharmacometrics Syst Pharmacol. 2024;13(3):494–503.
 [doi:10.1002/psp4.13099](https://doi.org/10.1002/psp4.13099). NONMEM 7.4.2, FOCE with interaction;
 39,644 observations from 5,802 participants across 19 trials (phase 1 through SURPASS-5).
@@ -58,7 +58,7 @@ tirzepatide.* CPT Pharmacometrics Syst Pharmacol. 2024;13(3):494–503.
 | Weight exponent, CL and Q | 0.8, fixed |
 | Weight exponent, Vc and Vp | 1, fixed |
 
-**Semaglutide** — Overgaard RV, Delff PH, Petri KCC, Anderson TW, Flint A, Ingwersen SH. *Population
+**Semaglutide:** Overgaard RV, Delff PH, Petri KCC, Anderson TW, Flint A, Ingwersen SH. *Population
 Pharmacokinetics of Semaglutide for Type 2 Diabetes.* Diabetes Ther. 2019;10(2):649–662.
 [doi:10.1007/s13300-019-0581-y](https://doi.org/10.1007/s13300-019-0581-y). Nine clinical
 pharmacology trials with frequent sampling; all parameters estimated with RSE ≤ 11 %.
@@ -104,11 +104,11 @@ peripheral compartment, so body burden keeps rising afterwards. For tirzepatide 
 
 | | Time | Value |
 |---|---|---|
-| Peak concentration | 29.6 h | — |
+| Peak concentration | 29.6 h | n/a |
 | Peak amount in body | 62.0 h | 5.41 mg |
 
 29.6 h sits inside the Mounjaro label's stated 8–72 h. For semaglutide the model puts peak
-concentration at 73.5 h, marginally past the Ozempic label's "1 to 3 days" — a real, small
+concentration at 73.5 h, marginally past the Ozempic label's "1 to 3 days". That is a real, small
 disagreement between the two sources, noted here rather than smoothed over.
 
 **This distinction was the reason for adopting these models.** Earlier versions of Jections fitted a
@@ -181,7 +181,7 @@ doses, split doses and dose changes need no special handling; a 4 mg + 6 mg spli
 equals a single 10 mg dose exactly, which the tests assert for both model structures.
 
 **Normalisation.** Values are an estimated *amount in the body* in milligrams, on the same scale as
-the dose — not a plasma concentration. "4.2 mg of the 7.5 mg I injected" is interpretable; a
+the dose, not a plasma concentration. "4.2 mg of the 7.5 mg I injected" is interpretable; a
 normalised fraction of peak is not.
 
 One consequence of weight scaling is worth knowing: because volume scales faster than clearance
@@ -196,7 +196,7 @@ a year.
 **Performance.** `cutoffHours` is the point at which one dose contributes under 10⁻⁵ of its size
 (`ln(1/1e-5) / min(ka, λ2)`), and older doses are skipped. `LevelEngine.sample` sorts once and
 advances a sliding window, so cost is linear in (samples + doses). Two years of weekly doses sampled
-hourly — 17,473 points over 104 doses — is asserted under 200 ms; it runs in single-digit
+hourly (17,473 points over 104 doses) is asserted under 200 ms; it runs in single-digit
 milliseconds. Charts request at most ~480 samples regardless of range.
 
 ## Edge cases

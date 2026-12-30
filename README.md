@@ -65,9 +65,9 @@ Medication, dose, injection site, pain and a note. The next site in your rotatio
 pre-selected, and you can always pick a different one. If you log a shot on a day that is not
 the scheduled one, the app says so rather than silently moving your schedule.
 
-If a dose is already recorded for today, every way of logging a shot says so first — the button
-on the dashboard, **Mark as taken**, **Log again**, and the widget — naming the dose and the time
-it was given. It is a note rather than a rule, because two doses in one day can be right: a split
+If a dose is already recorded for today, every way of logging a shot says so first and names the dose
+and the time it was given. That covers the button on the dashboard, **Mark as taken**, **Log again**
+and the widget. It is a note rather than a rule, because two doses in one day can be right: a split
 dose, a correction being re-entered, a missed week being caught up. The app states what it knows
 and leaves the decision to you.
 
@@ -83,7 +83,7 @@ switched off without losing its history.
 ### Draw from a vial
 
 If your medication comes in a vial rather than a pen, your prescription is in milligrams and your
-syringe is marked in units. Two things bridge that.
+syringe is marked in units. Jections has two tools for that.
 
 <p align="center">
   <img src="docs/screenshots/16-vials.png" width="250" alt="The vials screen, showing each vial's strength, how much is left and its discard countdown">
@@ -91,19 +91,19 @@ syringe is marked in units. Two things bridge that.
 </p>
 <p align="center"><sub>Vials · Syringe units</sub></p>
 
-**Syringe units** converts a dose into units and millilitres — either from the mg/ml on the label,
+**Syringe units** converts a dose into units and millilitres, either from the mg/ml on the label
 or from the vial's contents and the water you added. It assumes a U-100 insulin syringe and says
 so, and it warns that a U-40 or veterinary barrel would deliver about 2.5 times the dose, because
 that error runs one way.
 
 It flags a figure worth a second look: a draw that will not fit a 1 ml syringe, one too small to
-measure accurately, a strength unlike any vial you have saved, or — when you keep more than one
-strength — which of them the answer was worked out for. When a dose does not land on a whole mark
+measure accurately, or a strength unlike any vial you have saved. When you keep more than one
+strength, it also says which of them the answer was worked out for. When a dose does not land on a whole mark
 it says what the nearest mark actually delivers, and asks you to check with your prescriber only
 if rounding would move the dose by more than 5%. It never changes the number itself.
 
 **Vials** records a vial once: strength, volume and the date you opened it, with an optional
-beyond-use countdown. A name is optional — left blank, the vial is called after its strength and
+beyond-use countdown. A name is optional. Left blank, the vial is called after its strength and
 open date. The shot form then gains a **Drawn from** row that shows exactly what to draw and warns
 if the vial is short or past its date.
 
@@ -113,8 +113,8 @@ counter, so correcting a dose or deleting a shot corrects the volume too.
 ### Track the days between
 
 Weight, calories, protein, carbohydrate, fibre, water and symptoms. Symptoms carry three tiers,
-and the tier changes what the app shows you — see
-[safety](#safety-and-what-this-app-will-not-do) below.
+and the tier changes what the app shows you (see
+[safety](#safety-and-what-this-app-will-not-do) below).
 
 <p align="center">
   <img src="docs/screenshots/03-calendar.png" width="250" alt="A month grid with distinct marks for logged shots, predicted shots and day entries">
@@ -122,8 +122,8 @@ and the tier changes what the app shows you — see
 </p>
 <p align="center"><sub>Calendar · Results</sub></p>
 
-The calendar distinguishes three marks — a **shot** you logged, a **predicted** upcoming shot
-and a **day entry** — so a prediction is never mistaken for something that happened.
+The calendar distinguishes three marks (a **shot** you logged, a **predicted** upcoming shot
+and a **day entry**), so a prediction is never mistaken for something that happened.
 
 ### Share a summary with your prescriber
 
@@ -135,7 +135,7 @@ are optional, appear in the PDF only, and are never written to the database.
 </p>
 
 You can also export daily metrics as CSV, back up everything to a file you control, and restore
-from a backup — including from another tracker's export.
+from a backup, including from another tracker's export.
 
 ### Both themes
 
@@ -148,8 +148,8 @@ from a backup — including from another tracker's export.
 Light, dark, or follow the system. Contrast is measured against the rendered pixels rather than
 assumed: one accent was darkened after it failed that check, and so was the token that draws an
 unselected chip's border, which is the only thing marking it as a control. On the default accent
-Android builds the whole palette from your wallpaper, so the same floor is re-applied over it —
-otherwise none of that work would reach the people who never change the setting.
+Android builds the whole palette from your wallpaper, so the same floor is re-applied over it.
+Otherwise none of that work would reach the people who never change the setting.
 
 ### Supported medications
 
@@ -166,7 +166,7 @@ Zepbound, not "Tirzepatide".
 
 ## Your data never leaves your phone
 
-**The shipped release APK declares eight permissions. These are all of them:**
+**The release APK declares these eight permissions and no others:**
 
 | Permission | What it is for |
 |---|---|
@@ -202,7 +202,7 @@ aapt2 dump permissions app-release.apk | grep uses-permission
 - **Cloud backup excludes your health data.** Android's device-to-device transfer carries the
   database so a new phone keeps your history, while `backup_rules.xml` and
   `data_extraction_rules.xml` exclude it from Google's cloud backup.
-- **Deletion actually deletes.** The database runs with `PRAGMA secure_delete = ON` and is
+- **Deletion overwrites the data.** The database runs with `PRAGMA secure_delete = ON` and is
   vacuumed after a wipe, so deleted rows are overwritten rather than left in free pages.
 
 Exports leave the app only through the Android file picker, to a location you choose.
@@ -219,15 +219,15 @@ language, with its citation.
 
 | Medication | Model | Parameter source |
 |---|---|---|
-| Tirzepatide, semaglutide | Two-compartment population PK | Published popPK analyses — absorption rate **measured** from concentration-time data, and exposure scales with your body weight |
-| Glemway, liraglutide, dulaglutide, retatrutide, Custom | One-compartment Bateman | Label tmax, half-life and bioavailability — absorption rate **inferred** |
+| Tirzepatide, semaglutide | Two-compartment population PK | Published popPK analyses. Absorption rate **measured** from concentration-time data, and exposure scales with your body weight |
+| Glemway, liraglutide, dulaglutide, retatrutide, Custom | One-compartment Bateman | Label tmax, half-life and bioavailability. Absorption rate **inferred** |
 
-**Tirzepatide** — Schneck K, Urva S. *Population pharmacokinetics of the GIP/GLP receptor
+**Tirzepatide:** Schneck K, Urva S. *Population pharmacokinetics of the GIP/GLP receptor
 agonist tirzepatide.* CPT Pharmacometrics Syst Pharmacol. 2024;13(3):494–503.
-[doi:10.1002/psp4.13099](https://doi.org/10.1002/psp4.13099) — fitted to 39,644 observations
+[doi:10.1002/psp4.13099](https://doi.org/10.1002/psp4.13099), fitted to 39,644 observations
 from 5,802 participants across 19 trials.
 
-**Semaglutide** — Overgaard RV et al. *Population Pharmacokinetics of Semaglutide for Type 2
+**Semaglutide:** Overgaard RV et al. *Population Pharmacokinetics of Semaglutide for Type 2
 Diabetes.* Diabetes Ther. 2019;10(2):649–662.
 [doi:10.1007/s13300-019-0581-y](https://doi.org/10.1007/s13300-019-0581-y)
 
@@ -255,8 +255,8 @@ Symptom logging carries three tiers, each with its own glyph and its own wording
 | Urgent | ⚠ (outline) | Worth contacting someone today |
 | Emergency | ⚠ (filled, red) | Needs help straight away |
 
-Logging a symptom reveals the more serious one it can progress to — constipation surfaces "no
-bowel movement with a swollen belly", diarrhoea surfaces "dehydrated or passing little urine" —
+Logging a symptom reveals the more serious one it can progress to. Constipation surfaces "no
+bowel movement with a swollen belly" and diarrhoea surfaces "dehydrated or passing little urine",
 so the escalation is visible at the moment it is relevant rather than buried in a list.
 
 The app **will not** suggest a dose, recommend a change, or tell you to skip or delay an
@@ -360,7 +360,7 @@ environment variables instead, which is how CI does it. See
 
 ## How it is put together
 
-One Gradle module, one activity, packages as boundaries — about 14,900 lines of Kotlin across 71
+One Gradle module, one activity, packages as boundaries: about 14,900 lines of Kotlin across 71
 files.
 
 ```
@@ -384,7 +384,7 @@ so its tests are plain JVM tests.
 - **UI:** Jetpack Compose, Material 3, Navigation Compose
 - **Storage:** Room over SQLite, with DataStore for settings
 - **Widgets:** Glance
-- **Dependency injection:** manual, in `AppContainer` — roughly ten objects that never vary did
+- **Dependency injection:** manual, in `AppContainer`, because roughly ten objects that never vary did
   not justify a compiler plugin
 - **Health Connect:** optional, read-only
 
@@ -437,7 +437,7 @@ endorsed by or sponsored by any drug maker.
 This app's value is a claim you can check for yourself: that your data never leaves your phone.
 The GPL means anyone who redistributes a modified Jections has to publish their changes too, so
 a fork that quietly adds tracking cannot stay closed. The claim survives the code being copied,
-which is why copyleft rather than a permissive licence.
+which is why the licence is copyleft rather than permissive.
 
 You are free to use, study, modify and share it. If you distribute a modified version, it must
 carry the same licence and its source must be available.
