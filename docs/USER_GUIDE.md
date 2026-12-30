@@ -30,15 +30,15 @@ the same details.
 asks before adding a second dose. The widget has no room for a question, so it opens the app
 instead of recording anything.
 
-This is a note, not a rule: two doses in one day can be right. A split dose, a correction being
-re-entered, a missed week being caught up. The app states what it knows and leaves the decision to
+This is a note, not a rule, because two doses in one day can be right: a split dose, a correction
+being re-entered or a missed week being caught up. The app states what it knows and leaves the decision to
 you. The dashboard's **Today** card says the same thing without being asked: whether a shot has
 been given today, and at what time.
 
 ## Vials and syringe units
 
 If your medication comes in a vial rather than a pen, your prescription is in milligrams and your
-syringe is marked in units. Two things here bridge that.
+syringe is marked in units. Jections has two tools for that.
 
 **Settings → Syringe units** converts one into the other. Enter the strength, either the mg/ml from
 the label, or the vial's contents and the water you added, which the app divides for you. Then enter the
