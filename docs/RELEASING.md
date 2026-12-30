@@ -1,15 +1,25 @@
 # Releasing
 
-A tagged push builds, verifies and publishes a signed APK. Nothing else produces
-a release artifact.
+There are two ways to publish a signed APK. Both build, run every check below and
+then create the GitHub release. Raise the version first (see "Bumping the version").
+
+**From GitHub, no terminal needed.** Actions > Release > Run workflow, on `main`,
+with "Publish a release" ticked. The version comes from `app/build.gradle.kts`, and
+the tag is created along with the release. It refuses to run on another branch or
+for a version that already has a tag.
+
+**By pushing a tag.**
 
 ```
 git tag v1.0.0
 git push origin v1.0.0
 ```
 
-`workflow_dispatch` runs the same job without publishing, which is the way to
-find out the release path is broken before the day you need it.
+Running the workflow without the box ticked does the same job without publishing,
+which is the way to find out the release path is broken before the day you need it.
+
+Don't create the release by hand on GitHub. That also creates the tag, which starts
+the workflow, which then fails because the release already exists.
 
 ## The signing key
 
@@ -72,5 +82,5 @@ The keystore is shredded in a step that runs even when the build fails.
 ## Bumping the version
 
 `versionCode` and `versionName` are in `app/build.gradle.kts`. Raise both, commit,
-then tag. `versionCode` must increase for every build you ship; `versionName` is
+then release. `versionCode` must increase for every build you ship; `versionName` is
 what the tag is checked against, so `v1.1.0` requires `versionName = "1.1.0"`.
