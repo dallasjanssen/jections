@@ -1,7 +1,7 @@
 # Architecture
 
 One Gradle module (`:app`), one activity, packages as boundaries. There is no multi-module split:
-the app is a few thousand lines of Kotlin with no build-time problem to solve, and modules would buy
+the app is about 15,200 lines of Kotlin with no build-time problem to solve, and modules would buy
 indirection rather than clarity.
 
 ```
@@ -22,8 +22,8 @@ indirection rather than clarity.
 validators, site rotation, next-shot scheduling and the results analytics. It imports no Android
 classes, so its tests are plain JVM tests.
 
-`domain/pk` carries two model structures behind one `DoseCurve` interface — a two-compartment
-population PK model and a one-compartment Bateman fallback — so `LevelEngine`, the charts, the PDF
+`domain/pk` carries two model structures behind one `DoseCurve` interface (a two-compartment
+population PK model and a one-compartment Bateman fallback), so `LevelEngine`, the charts, the PDF
 and the widgets are all indifferent to which a medication uses. See `PK_MODEL.md`.
 
 ## Dependency injection
@@ -35,8 +35,8 @@ get the container through a `viewModelFactory` initializer.
 
 ## State
 
-`AppContainer.data` combines ten flows — shots, types, medications, dosages, sites, side-effect
-definitions, day records, day side effects, settings and reminder settings — into a single
+`AppContainer.data` combines ten flows (shots, types, medications, dosages, sites, side-effect
+definitions, day records, day side effects, settings and reminder settings) into a single
 [`TrackerData`](../app/src/main/java/app/jections/core/TrackerData.kt) snapshot. Screens observe that
 one value.
 
@@ -56,7 +56,7 @@ invalid intermediate states, which a snapshot of the database cannot represent.
 database at any past version and have Room perform the upgrade. Version 2 added the population PK
 columns; 3 carbohydrate and fibre; 4 fat; 5 and 6 the urgent and emergency side-effect tiers; 7 the
 emergency flag; 8 the `vial` table and the shot's link to it. There is deliberately no
-`fallbackToDestructiveMigration` — losing a user's health history to a schema change is not
+`fallbackToDestructiveMigration`: losing a user's health history to a schema change is not
 acceptable, so every future version must ship a `Migration`. Migration DDL is copied verbatim from
 the exported schema JSON, because Room validates the upgraded file against it on open and a
 mismatch down to a declared column type leaves the database unopenable.
@@ -69,14 +69,14 @@ Design points:
   app can offer a real delete rather than a soft "archived" flag.
 - **Vials carry the concentration, not medications.** Compounded medication is supplied as a vial
   whose strength changes between refills, so a figure stored against the medication would be one
-  refill away from being silently wrong — and wrong here is a dosing error, not a stale label.
+  refill away from being silently wrong, and wrong here is a dosing error, not a stale label.
   `ShotEntity` snapshots `concentrationMgPerMl` for the same reason it snapshots the dose: correcting
   a vial later must not restate how much every past shot drew from it.
 - **Remaining volume is derived, never stored.** `domain/Vials.kt` recomputes it from the shots
   assigned to a vial every time it is asked. A stored counter would need decrementing on save,
   crediting on delete and adjusting on every dose edit; the first of those missed would leave the
   figure wrong for good. Derived, deleting a shot restores the volume with no bookkeeping at all.
-  Only taken shots consume — a plan is a forecast, not a draw.
+  Only taken shots consume, since a plan is a forecast, not a draw.
 - **Day records keyed by local date** (ISO `yyyy-MM-dd`), because "my weight on Tuesday" is a
   calendar fact, not an instant. Shots keep a UTC instant plus the zone they were logged in, because
   "how long ago was that injection" is an elapsed-time fact.
@@ -111,7 +111,7 @@ wall-clock time under Doze. Exact alarms are used when permitted, otherwise
 re-arms after boot, app update, timezone change and clock change.
 
 `JectionsApp` watches shots, day records and settings, debounced by 750 ms, and on any change
-reschedules the alarm and refreshes widgets — so an import of 200 shots causes one refresh, not 200.
+reschedules the alarm and refreshes widgets, so an import of 200 shots causes one refresh, not 200.
 
 ## File formats
 
@@ -143,13 +143,13 @@ no concentration rather than a fabricated zero.
 The version was raised to 2 when vials were added, for the other direction. At version 1 a build
 predating vials would have read a file containing them as its own format, ignored the array it did
 not know, and reported a complete restore with every vial gone. It now refuses the file and names
-the version. A refusal is the worse experience and the better outcome.
+the version. Refusing is more annoying, but nothing gets lost without you knowing.
 
 Import has two modes. **Merge** keeps everything local and adds what is missing: medications, sites
 and side effects match on name (case-insensitive); vials match on label + open date; shots match on
 instant + medication + dose + taken-state; day fields fill only where the local value is empty. **Replace** wipes user data, then
 restores exactly, including settings. Row ids are remapped on insert, never trusted from the file.
-Invalid rows are skipped and counted — a single bad shot never aborts a restore — and the summary
+Invalid rows are skipped and counted (a single bad shot never aborts a restore), and the summary
 dialog reports added / already-present / skipped per record type. The whole restore is one SQLite
 transaction; settings are written only after it commits, since DataStore cannot join the transaction.
 
@@ -170,7 +170,7 @@ that cannot represent the data faithfully; JSON already does that job.
 ### PDF
 
 `report/PdfReport.kt` draws A4 pages with `PdfDocument`, paginating as content grows, and shares
-through `FileProvider` from `cacheDir/reports` — the only directory the provider exposes. Name and
+through `FileProvider` from `cacheDir/reports`, the only directory the provider exposes. Name and
 date of birth are rendered into the file and never stored.
 
 ## Accessibility and localisation

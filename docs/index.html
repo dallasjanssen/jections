@@ -12,9 +12,9 @@
       }
     } catch (e) {}
   </script>
-  <title>Jections — Offline, open-source GLP-1 journal for Android</title>
+  <title>Jections: Offline, open-source GLP-1 journal for Android</title>
   <meta name="description" content="A GLP-1 shot and progress journal for Android. Free, offline, open source under GPL-3.0, with no account, no tracking and no INTERNET permission.">
-  <meta property="og:title" content="Jections — A GLP-1 shot and progress journal for Android">
+  <meta property="og:title" content="Jections: A GLP-1 shot and progress journal for Android">
   <meta property="og:description" content="Free, offline, GPL-3.0 GLP-1 shot and progress journal for Android. No account, no tracking, no INTERNET permission.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://dallasjanssen.github.io/jections/">
@@ -87,7 +87,7 @@
             </a>
           </div>
           <p class="hero-meta">
-            Android 8.0+ · No Google Play Services required · GPL-3.0 · 313 unit tests
+            Android 8.0+ · No Google Play Services required · GPL-3.0 · 327 unit tests
           </p>
         </div>
 
@@ -496,14 +496,14 @@
           <div class="oss-card">
             <h3>How it is put together</h3>
             <p>
-              One Gradle module, one activity and packages as boundaries: about 14,900 lines of Kotlin across 71 files. Everything in <code>domain/</code> (PK models, unit conversions, validators, site rotation, scheduling and results) imports no Android classes and runs as plain JVM tests.
+              One Gradle module, one activity and packages as boundaries: about 15,200 lines of Kotlin across 72 files. Everything in <code>domain/</code> (PK models, unit conversions, validators, site rotation, scheduling and results) imports no Android classes and runs as plain JVM tests.
             </p>
             <ul class="stack-list">
               <li><strong>UI:</strong> Jetpack Compose, Material 3, Navigation Compose</li>
               <li><strong>Storage:</strong> Room over SQLite, DataStore for settings</li>
               <li><strong>Widgets:</strong> Glance</li>
               <li><strong>DI:</strong> Manual <code>AppContainer</code> (roughly ten objects)</li>
-              <li><strong>Tests:</strong> 313 unit tests across 29 files</li>
+              <li><strong>Tests:</strong> 327 unit tests across 30 files</li>
             </ul>
             <div class="oss-links">
               <a href="https://github.com/dallasjanssen/jections/blob/main/docs/ARCHITECTURE.md">Architecture</a>

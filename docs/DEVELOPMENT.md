@@ -9,9 +9,9 @@
 - Android cloud backup is disabled for the database; device-to-device transfer is allowed.
 - Health Connect integration is optional and read-only. Health Connect is an on-device store.
 
-`ACCESS_NETWORK_STATE`, `WAKE_LOCK` and `FOREGROUND_SERVICE` appear in the merged manifest because
-Jetpack Glance (the widget library) depends on WorkManager. Without `INTERNET` they grant no network
-access.
+Jetpack Glance (the widget library) depends on WorkManager, which declares `ACCESS_NETWORK_STATE`,
+`WAKE_LOCK` and `FOREGROUND_SERVICE`. The app enqueues no work, so `AndroidManifest.xml` removes all
+three from the merged manifest.
 
 ## Moving from Tidemark
 
@@ -27,8 +27,8 @@ app and does not pick up Tidemark's data automatically. To move over:
 Requirements: JDK 17+ (Android Studio's bundled JBR works), Android SDK with API 36 installed.
 
 ```bash
-git clone https://github.com/dallasjanssen/dosage2.git
-cd dosage2
+git clone https://github.com/dallasjanssen/jections.git
+cd jections
 echo "sdk.dir=$HOME/Library/Android/sdk" > local.properties   # or set ANDROID_HOME
 ./gradlew assembleDebug
 ./gradlew testDebugUnitTest

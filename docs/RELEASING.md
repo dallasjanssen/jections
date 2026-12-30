@@ -46,7 +46,7 @@ above API 24 and this app's minSdk is 26.
 
 ## Repository secrets
 
-The workflow needs five, under Settings -> Secrets and variables -> Actions:
+The workflow needs five, under Settings > Secrets and variables > Actions:
 
 | Secret | What it is |
 | --- | --- |
