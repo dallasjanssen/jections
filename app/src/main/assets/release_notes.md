@@ -1,9 +1,10 @@
 # Jections
 
-## Next version
+## 1.0.3
 - The Next shot widget shows more as you make it bigger: dose, injection site, estimated level chart, weight and buttons.
 - Change date on the Summary screen and widget, so the reminder moves to the day you will take your shot.
 - The large Estimated level widget is now part of Next shot. If you had it on your home screen, add Next shot and resize it.
+- New app icon.
 
 ## 1.0.0
 - First release.
