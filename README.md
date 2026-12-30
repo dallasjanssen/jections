@@ -12,7 +12,7 @@
 [![Licence: GPL v3](https://img.shields.io/badge/licence-GPL--3.0-blue.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Android%208.0%2B-3DDC84.svg)](#requirements)
 [![No internet permission](https://img.shields.io/badge/INTERNET%20permission-none-success.svg)](#your-data-never-leaves-your-phone)
-[![Tests](https://img.shields.io/badge/tests-313-success.svg)](#testing)
+[![Tests](https://img.shields.io/badge/tests-327-success.svg)](#testing)
 
 Jections keeps track of your injections, how you feel and how your weight changes, entirely on
 your own phone. There is no account and no server, and the app cannot send your health data
@@ -360,7 +360,7 @@ environment variables instead, which is how CI does it. See
 
 ## How it is put together
 
-One Gradle module, one activity, packages as boundaries: about 14,900 lines of Kotlin across 71
+One Gradle module, one activity, packages as boundaries: about 15,200 lines of Kotlin across 72
 files.
 
 ```
@@ -396,7 +396,7 @@ Full reasoning in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 ./gradlew :app:testDebugUnitTest :app:lintRelease
 ```
 
-313 unit tests across 29 files cover the PK maths against hand-checked golden values, database
+327 unit tests across 30 files cover the PK maths against hand-checked golden values, database
 migrations, backup and legacy-import round trips, unit conversions, scheduling, site rotation,
 syringe arithmetic, the same-day dose check and the contrast floor applied to generated palettes.
 

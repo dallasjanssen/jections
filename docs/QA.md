@@ -75,10 +75,11 @@ size at maximum and once in dark mode.
 
 ## Widgets
 
-- [ ] All three widgets can be added and resized.
+- [ ] Both widgets (Next shot and Estimated level) can be added and resized.
+- [ ] Next Shot shows more as it grows: dose and site at medium size, then the level chart, weight and "Change date" when large.
 - [ ] Next Shot shows upcoming, shot-day and past-due states correctly.
 - [ ] "Mark as taken" on the widget updates the app and the widget.
-- [ ] The full level widget's configuration screen sets medication and period.
+- [ ] The Next Shot widget's configuration screen sets the chart's medication and period.
 - [ ] Widgets refresh after logging a shot and read correctly on light and dark wallpapers.
 
 ## Data

@@ -1,7 +1,7 @@
 # Architecture
 
 One Gradle module (`:app`), one activity, packages as boundaries. There is no multi-module split:
-the app is a few thousand lines of Kotlin with no build-time problem to solve, and modules would buy
+the app is about 15,200 lines of Kotlin with no build-time problem to solve, and modules would buy
 indirection rather than clarity.
 
 ```
